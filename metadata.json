@@ -1,0 +1,6 @@
+{
+  "name": "BLACK JACK",
+  "description": "最大8人で遊べるカジノテーブル風ブラックジャックゲーム",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BLACK JACK</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Noto+Sans+JP:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* 基本フォント・画面全体のスクロール防止と100dvhフィット */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100dvh;
+            width: 100vw;
+            overflow: hidden;
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: #052e16;
+            color: #f8fafc;
+            user-select: none;
+        }
+
+        /* カジノフェルトテーブルの背景グラデーション */
+        .casino-felt {
+            background:
+                radial-gradient(ellipse at 50% 25%, rgba(22, 163, 74, 0.35) 0%, rgba(6, 78, 59, 0.72) 55%, rgba(2, 24, 15, 0.96) 100%);
+            position: relative;
+        }
+
+        /* フェルト上の装飾ライン */
+        .felt-arc-ring {
+            border: 1px dashed rgba(251, 191, 36, 0.2);
+            pointer-events: none;
+        }
+
+        /* 1〜2人プレイ時のレイアウト */
+        .players-arc-1to2 {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: flex-end;
+            gap: 0.5rem 0.75rem;
+            width: 100%;
+            max-width: 44rem;
+        }
+
+        /* 3〜4人プレイ時の2列配置 */
+        .players-arc-2col {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.35rem 0.5rem;
+            width: 100%;
+            max-width: 48rem;
+            align-items: center;
+        }
+
+        /* 5〜8人プレイ時のグリッド配置 */
+        .players-arc-4col {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.25rem 0.4rem;
+            width: 100%;
+            max-width: 64rem;
+            align-items: center;
+        }
+
+        @media (min-width: 640px) {
+            .players-arc-4col {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 0.35rem 0.5rem;
+            }
+        }
+
+        /* カードデザイン */
+        .card-tile {
+            width: 2.35rem;
+            height: 3.35rem;
+            border-radius: 0.375rem;
+            background: linear-gradient(145deg, #ffffff 0%, #f1f5f9 100%);
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 0.14rem 0.18rem;
+            position: relative;
+            flex-shrink: 0;
+            transition: transform 0.2s ease, opacity 0.2s ease;
+        }
+
+        @media (min-width: 640px) {
+            .card-tile {
+                width: 2.85rem;
+                height: 4rem;
+                padding: 0.2rem 0.24rem;
+            }
+        }
+
+        /* 5〜8人表示時はカードをコンパクト化 */
+        .players-arc-4col .card-tile {
+            width: 1.9rem;
+            height: 2.7rem;
+            padding: 0.1rem 0.14rem;
+        }
+
+        @media (min-width: 640px) {
+            .players-arc-4col .card-tile {
+                width: 2.25rem;
+                height: 3.2rem;
+                padding: 0.14rem 0.18rem;
+            }
+        }
+
+        /* 裏向きカード */
+        .card-back {
+            background:
+                repeating-linear-gradient(
+                    45deg,
+                    #991b1b,
+                    #991b1b 5px,
+                    #7f1d1d 5px,
+                    #7f1d1d 10px
+                );
+            border: 2px solid #f8fafc;
+        }
+
+        /* モーダル内のスクロール */
+        .modal-scroll {
+            max-height: 86dvh;
+            overflow-y: auto;
+        }
+
+        /* PCでは半円形のフェルト卓を全面に表示 */
+        #casino-field { width: 100%; }
+        @media (min-width: 900px) {
+            body.casino-felt { background: radial-gradient(ellipse at 70% 45%, #13543b 0%, #0a2a1d 58%, #071b14 100%); }
+            #game-header { min-height: 68px; padding: 0 5.5vw; border-color: #786323; background: #0d2419; }
+            #game-header > div:first-child span:first-child { font-size: 1.45rem; color: #d7b537; letter-spacing: .15em; }
+            #table-main:not(.hidden) { display: block; position: relative; }
+            #casino-field { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: hidden; isolation: isolate; background: radial-gradient(ellipse at 50% 35%, #116040 0%, #0b4b34 58%, #073824 100%); }
+            #casino-field::after { content: '♠  ♥  ♦  ♣'; position: absolute; left: 50%; top: 54%; transform: translate(-50%,-50%); font: 900 clamp(25px,3vw,48px) Georgia,serif; letter-spacing: .6em; color: rgba(226,196,102,.1); pointer-events: none; z-index: 0; white-space: nowrap; }
+            #casino-field::before { content: ''; position: absolute; left: -8%; right: -8%; top: -10%; bottom: -20%; border: 15px solid #56401f; border-bottom: 0; border-radius: 50% 50% 0 0 / 62% 62% 0 0; background: transparent; box-shadow: inset 0 0 0 2px #d0b3577a, 0 18px 35px #0006; pointer-events: none; z-index: 1; }
+            #dealer-section { position: absolute; top: 13%; left: 50%; transform: translateX(-50%); width: 100%; max-width: none; padding-top: 4px; z-index: 2; }
+            #dealer-section > div:first-child span:first-child { display:none; }
+            #dealer-score-badge { border:0; background:transparent; color:#fff2bd; font-size:1.2rem; }
+            #center-banner { display:none; }
+            #dealer-cards .card-tile { width: 3.6rem; height: 5rem; background: linear-gradient(145deg,#fffef8,#eadfca); box-shadow: 0 8px 18px #00140fa3; }
+            #players-seat-area { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; display: block; pointer-events: none; }
+            #players-seat-area .rounded-xl { position: absolute; width: max-content; min-width: 0; max-width: 240px; padding: 0; border: 0; background: transparent; box-shadow: none; pointer-events: auto; }
+            #players-seat-area .rounded-xl > div:first-child { margin:0; }
+            #players-seat-area .score-total-row { display:block!important; margin:4px 0 0!important; text-align:center; font-size:1.15rem; font-weight:900; color:#fff1b9; }
+            #players-seat-area .card-tile { width: 3.2rem; height: 4.5rem; background: linear-gradient(145deg,#fffef8,#eadfca); box-shadow: 0 7px 16px #00140fa3; }
+            #players-seat-area.players-arc-4col .rounded-xl { max-width:140px; }
+            #players-seat-area.players-arc-4col .card-tile { width:2.5rem; height:3.6rem; }
+            #center-stage { position: absolute; top: 39%; left: 50%; transform: translate(-50%,-50%); width: 100%; max-width: none; margin: 0; z-index: 3; pointer-events: none; }
+            #center-banner { padding: 9px 20px; color: #f4dda0; background: rgba(4,28,19,.78); border-color: rgba(215,181,55,.4); }
+            #action-footer { width: min(52vw, 900px); margin-left: auto; padding: 0 5vw 18px 10px; background: transparent; border: 0; }
+            #action-footer > div { max-width: none; border: 1px solid #756323; border-radius: 18px; padding: 13px 16px; background: rgba(10,32,22,.95); box-shadow: 0 10px 25px #0005; }
+            #betting-controls > div:first-child { align-items: center; }
+            .bet-arrow-pad { display: grid; grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(3, 34px); gap: 3px; align-items: center; justify-items: center; }
+            .bet-arrow { width: 36px; height: 32px; border: 1px solid #bba04e; border-radius: 9px; background: linear-gradient(#284634,#142c20); color: #f5d872; font-size: 15px; font-weight: 900; box-shadow: 0 2px 5px #0006; cursor: pointer; }
+            .bet-arrow:hover:not(:disabled) { background: #46653b; }
+            .bet-arrow:disabled { opacity: .38; cursor: not-allowed; }
+            .bet-arrow[data-bet-step="10"] { grid-column: 2; grid-row: 1; }
+            .bet-arrow[data-bet-step="-1"] { grid-column: 1; grid-row: 2; }
+            .bet-arrow[data-bet-step="1"] { grid-column: 3; grid-row: 2; }
+            .bet-arrow[data-bet-step="-10"] { grid-column: 2; grid-row: 3; }
+            #current-bet-display { display: block; min-width: 98px; padding: 4px 10px; border-radius: 10px; background: #081d14; font-size: 1.45rem; }
+        }
+        @media (max-width: 899px) { .bet-arrow-pad { display:grid; grid-template-columns:repeat(3,32px);grid-template-rows:repeat(3,29px);gap:2px } .bet-arrow{width:30px;height:27px;font-size:13px} }
+        @media (max-width: 540px) { #betting-controls > div:first-child { flex-wrap:wrap; justify-content:center; } #betting-controls > div:first-child > div:first-child { width:100%; justify-content:center; } #betting-controls > div:first-child > div:last-child { display:flex; align-items:center; gap:8px; } }
+    </style>
+    <style>
+        #header-menu-panel:not(.hidden){display:flex}
+        #header-menu-panel{min-width:210px}
+        #center-banner{display:none}
+        #round-ranking-panel{pointer-events:auto}
+        @media (min-width:900px){#casino-field{position:absolute}#dealer-section,#players-seat-area,#center-stage{pointer-events:none}#dealer-section .card-tile,#players-seat-area .rounded-xl{pointer-events:auto}#players-seat-area .rounded-xl{z-index:2;outline:0}}
+        #arcane-start-frame,#arcane-end-frame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:1000;background:#0b1021;display:none}
+        #arcane-start-frame.is-visible,#arcane-end-frame.is-visible{display:block}
+    </style>
+</head>
+<body class="casino-felt flex flex-col justify-between">
+    <iframe id="arcane-start-frame" class="is-visible" title="ゲーム開始画面" src="開始画面.html"></iframe>
+    <iframe id="arcane-end-frame" title="ゲーム終了画面"></iframe>
+
+    <!-- 上部ヘッダーバー -->
+    <header id="game-header" class="hidden w-full px-3 py-1.5 bg-slate-950/75 backdrop-blur-md border-b border-emerald-800/60 flex items-center justify-between gap-2 z-20 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+            <span class="text-xs sm:text-sm font-black tracking-wider text-amber-400 truncate">BLACK JACK</span>
+            <span id="round-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-900/90 text-emerald-200 border border-emerald-700/70 shrink-0">
+                ROUND 1
+            </span>
+        </div>
+
+        <div id="turn-status-pill" class="px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-extrabold bg-amber-400/20 text-amber-300 border border-amber-400/40 truncate">
+            準備中
+        </div>
+
+        <div class="relative flex items-center gap-1.5 shrink-0">
+            <button id="header-menu-btn" type="button" aria-label="メニューを開く" aria-expanded="false" class="w-11 h-10 rounded-xl bg-slate-800/95 hover:bg-slate-700 text-white text-2xl font-black border border-slate-600 transition cursor-pointer">☰</button>
+            <div id="header-menu-panel" class="hidden absolute right-0 top-full mt-2 min-w-48 p-2 rounded-xl bg-slate-950 border border-amber-400/40 shadow-2xl z-50 flex-col gap-2">
+            <button id="sound-toggle-btn" type="button" title="効果音切替" class="w-full p-2 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer flex items-center gap-2">
+                <!-- 単色スピーカーSVG -->
+                <svg id="sound-on-icon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                </svg>
+                <svg id="sound-off-icon" class="w-4 h-4 hidden text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <line x1="23" y1="9" x2="17" y2="15"></line>
+                    <line x1="17" y1="9" x2="23" y2="15"></line>
+                </svg>
+            </button>
+            <button id="header-guide-btn" type="button" title="ゲームの遊び方" class="w-full p-2 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-100 text-xs font-bold border border-slate-700 flex items-center gap-2 transition cursor-pointer">
+                <!-- 本のマークSVG -->
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                </svg>
+            </button>
+            <button id="header-reset-btn" type="button" title="初期画面へ戻る" class="w-full px-2 py-2 rounded-lg bg-slate-800/90 hover:bg-rose-900/80 text-slate-100 text-xs font-bold border border-slate-700 hover:border-rose-600/70 flex items-center gap-2 transition cursor-pointer">
+                <span>↩ 初期画面へ戻る</span>
+            </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインテーブル領域（ディーラー・中央情報・プレイヤー席） -->
+    <main id="table-main" class="hidden flex-1 w-full flex flex-col justify-between items-center px-2 py-1.5 sm:px-4 sm:py-2 min-h-0 relative overflow-hidden">
+
+        <div id="casino-field">
+
+        <!-- ディーラーエリア -->
+        <section id="dealer-section" class="w-full max-w-xl flex flex-col items-center shrink-0 z-10">
+            <div class="flex items-center gap-2 mb-1">
+                <span id="dealer-score-badge" class="px-2 py-0.5 rounded-md text-xs font-black bg-slate-950/80 text-white border border-emerald-700/60">
+                    -
+                </span>
+            </div>
+            <div id="dealer-cards" class="flex items-center justify-center -space-x-2 min-h-[3.4rem] sm:min-h-[4.05rem]"></div>
+        </section>
+
+        <!-- 中央ステータス / ラウンド終了時ランキング表示エリア -->
+        <section id="center-stage" class="w-full max-w-lg flex flex-col items-center justify-center my-auto z-20 px-1 min-h-0">
+            <!-- 通常時の簡潔なステータス案内 -->
+            <div id="center-banner" class="px-3 py-1 rounded-full bg-slate-950/65 border border-emerald-700/50 text-xs sm:text-sm font-bold text-emerald-100 text-center shadow">
+                ベット額を選択してください
+            </div>
+
+            <!-- ラウンド終了時の中央ランキングカード＋「次のラウンドへ」ボタン -->
+            <div id="round-ranking-panel" class="hidden w-full max-w-md bg-slate-950/92 backdrop-blur-md border border-amber-400/50 rounded-2xl p-3 sm:p-4 shadow-2xl flex flex-col items-center">
+                <div class="text-xs font-black tracking-wider uppercase text-amber-400 mb-2" id="ranking-title">
+                    ROUND RESULT RANKING
+                </div>
+                <div id="ranking-list" class="w-full space-y-1.5 max-h-[34dvh] overflow-y-auto pr-0.5"></div>
+                <button id="next-round-btn" type="button" class="mt-3 w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black text-sm shadow-lg transition cursor-pointer">
+                    次のラウンドへ
+                </button>
+            </div>
+        </section>
+
+        <!-- プレイヤー席エリア -->
+        <section id="players-seat-area" class="players-arc-1to2 shrink-0 z-10"></section>
+        </div>
+    </main>
+
+    <!-- 下部アクションコントロール領域 -->
+    <footer id="action-footer" class="hidden w-full bg-slate-950/85 backdrop-blur-md border-t border-emerald-800/70 px-2.5 py-2 sm:px-4 sm:py-2.5 z-20 shrink-0">
+        <div class="max-w-2xl mx-auto">
+            <div id="betting-controls" class="space-y-2">
+                <!-- 上段（少し上側に配置）：クリア・MAX・ベット確定・現在のベット表示 -->
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5">
+                        <button id="clear-bet-btn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-600 transition cursor-pointer">
+                            クリア
+                        </button>
+                        <button id="max-bet-btn" type="button" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-600 via-yellow-600 to-amber-700 hover:from-amber-500 hover:to-yellow-600 disabled:bg-slate-800 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-500 text-amber-50 text-xs font-black border border-amber-500/70 shadow transition cursor-pointer">
+                            MAX
+                        </button>
+                        <button id="confirm-bet-btn" type="button" class="px-4 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:bg-slate-700 disabled:text-slate-400 text-slate-950 text-xs sm:text-sm font-black shadow transition cursor-pointer">
+                            ベット確定
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div class="bet-arrow-pad" aria-label="ベット額調整">
+                            <button type="button" class="bet-arrow" data-bet-step="10" aria-label="ベットを10増やす" title="+10">▲</button>
+                            <button type="button" class="bet-arrow" data-bet-step="-1" aria-label="ベットを1減らす" title="-1">◀</button>
+                            <button type="button" class="bet-arrow" data-bet-step="1" aria-label="ベットを1増やす" title="+1">▶</button>
+                            <button type="button" class="bet-arrow" data-bet-step="-10" aria-label="ベットを10減らす" title="-10">▼</button>
+                        </div>
+                    <div class="text-right">
+                        <span class="text-[11px] text-slate-400 block leading-none">現在のベット</span>
+                        <span id="current-bet-display" class="text-base sm:text-lg font-black text-amber-400">$0</span>
+                    </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- プレイヤーターン用コントロール（位置を固定して移動させない） -->
+            <div id="turn-controls" class="hidden grid grid-cols-4 gap-1.5 sm:gap-2">
+                <button id="hit-btn" type="button" class="py-2.5 sm:py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-black text-xs sm:text-base shadow-md transition cursor-pointer">
+                    ヒット
+                </button>
+                <button id="stand-btn" type="button" class="py-2.5 sm:py-3 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-black text-xs sm:text-base shadow-md transition cursor-pointer">
+                    スタンド
+                </button>
+                <button id="double-btn" type="button" class="py-2.5 sm:py-3 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-black text-xs sm:text-base shadow-md transition cursor-pointer">
+                    ダブル
+                </button>
+                <button id="split-btn" type="button" class="py-2.5 sm:py-3 rounded-xl bg-purple-500 hover:bg-purple-400 disabled:bg-slate-800 disabled:text-slate-500 text-white font-black text-xs sm:text-base shadow-md transition cursor-pointer">
+                    スプリット
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 初期スタート画面オーバーレイ -->
+    <div id="start-screen" class="fixed inset-0 z-30 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
+        <div class="modal-scroll w-full max-w-lg bg-gradient-to-b from-slate-900 to-emerald-950/90 border border-amber-400/40 rounded-3xl p-4 sm:p-6 shadow-2xl flex flex-col items-center text-center">
+            <div class="text-xs font-extrabold tracking-[0.25em] text-amber-400/90 mb-0.5">CASINO TABLE</div>
+            <h1 class="text-2xl sm:text-3xl font-black tracking-wider text-white mb-3">BLACK JACK</h1>
+
+            <!-- ゲーム開始前インライン設定フォーム -->
+            <div class="w-full bg-slate-950/75 border border-emerald-800/60 rounded-2xl p-3 sm:p-4 mb-4 text-left space-y-3">
+                <!-- プレイヤー人数（1〜8人） -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1.5">プレイヤー人数（1〜8人）</label>
+                    <div id="start-count-selector" class="grid grid-cols-4 gap-1.5">
+                        <button type="button" data-count="1" class="start-count-opt py-1.5 rounded-xl text-xs font-black border bg-slate-900 text-slate-300 border-slate-700 cursor-pointer">1人</button>
+                        <button type="button" data-count="2" class="start-count-opt py-1.5 rounded-xl text-xs font-black border bg-amber-400 text-slate-950 border-amber-300 cursor-pointer">2人</button>
+                        <button type="button" data-count="3" class="start-count-opt py-1.5 rounded-xl text-xs font-black border bg-slate-900 text-slate-300 border-slate-700 cursor-pointer">3人</button>
+                        <button type="button" data-count="4" class="start-count-opt py-1.5 rounded-xl text-xs font-black border bg-slate-900 text-slate-300 border-slate-700 cursor-pointer">4人</button>
+                        <button type="button" data-count="5" class="start-count-opt py-1.5 rounded-xl text-xs font-black border bg-slate-900 text-slate-300 border-slate-700 cursor-pointer">5人</button>
+                        <button type="button" data-count="6" class="start-count-opt py-1.5 rounded-xl text-xs font-black border bg-slate-900 text-slate-300 border-slate-700 cursor-pointer">6人</button>
+                        <button type="button" data-count="7" class="start-count-opt py-1.5 rounded-xl text-xs font-black border bg-slate-900 text-slate-300 border-slate-700 cursor-pointer">7人</button>
+                        <button type="button" data-count="8" class="start-count-opt py-1.5 rounded-xl text-xs font-black border bg-slate-900 text-slate-300 border-slate-700 cursor-pointer">8人</button>
+                    </div>
+                </div>
+
+                <!-- プレイヤー名（1P〜8P） -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">プレイヤー名</label>
+                    <div id="start-name-fields" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5"></div>
+                </div>
+
+                <!-- 初期チップ＆ラウンド数 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label for="start-initial-chips" class="block text-xs font-bold text-slate-300 mb-1">初期チップ ($)</label>
+                        <input id="start-initial-chips" type="number" min="10" max="100000" step="10" class="w-full px-2.5 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm font-bold text-white focus:outline-none focus:border-amber-400">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">ラウンド数</label>
+                        <div id="start-rounds-selector" class="grid grid-cols-5 gap-1">
+                            <button type="button" data-rounds="5" class="start-round-opt py-1.5 rounded-xl text-xs font-black border bg-amber-400 text-slate-950 border-amber-300 cursor-pointer">5</button>
+                            <button type="button" data-rounds="10" class="start-round-opt py-1.5 rounded-xl text-xs font-black border bg-slate-900 text-slate-300 border-slate-700 cursor-pointer">10</button>
+                            <button type="button" data-rounds="15" class="start-round-opt py-1.5 rounded-xl text-xs font-black border bg-slate-900 text-slate-300 border-slate-700 cursor-pointer">15</button>
+                            <button type="button" data-rounds="20" class="start-round-opt py-1.5 rounded-xl text-xs font-black border bg-slate-900 text-slate-300 border-slate-700 cursor-pointer">20</button>
+                            <button type="button" data-rounds="0" class="start-round-opt py-1.5 rounded-xl text-xs font-black border bg-slate-900 text-slate-300 border-slate-700 cursor-pointer">∞</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ルール導入設定（ダブルダウン・スプリット・インシュアランス） -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1.5">導入ルール設定</label>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button id="start-rule-double" type="button" class="py-1.5 px-2 rounded-xl text-[11px] sm:text-xs font-black border transition cursor-pointer">
+                            ダブルダウン
+                        </button>
+                        <button id="start-rule-split" type="button" class="py-1.5 px-2 rounded-xl text-[11px] sm:text-xs font-black border transition cursor-pointer">
+                            スプリット
+                        </button>
+                        <button id="start-rule-insurance" type="button" class="py-1.5 px-2 rounded-xl text-[11px] sm:text-xs font-black border transition cursor-pointer">
+                            インシュアランス
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 現在の設定サマリー（既存参照互換用） -->
+            <div id="start-summary" class="hidden">
+                <span id="summary-players"></span>
+                <span id="summary-chips"></span>
+                <span id="summary-rounds"></span>
+            </div>
+
+            <div class="w-full space-y-2">
+                <button id="start-game-btn" type="button" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-black text-base shadow-xl transition cursor-pointer">
+                    ゲーム開始
+                </button>
+
+                <button id="start-guide-btn" type="button" class="w-full py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-slate-700 flex items-center justify-center gap-1.5 transition cursor-pointer">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                    </svg>
+                    <span>ゲームの遊び方</span>
+                </button>
+
+                <!-- 単色SVGアイコン＋「設定変更」のシンプルな表記 -->
+                <button id="open-settings-btn" type="button" class="hidden">
+                    <span>設定変更</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ゲームの遊び方モーダル -->
+    <div id="guide-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+        <div class="modal-scroll w-full max-w-lg bg-slate-900 border border-amber-400/40 rounded-2xl p-4 sm:p-5 shadow-2xl space-y-3 text-left">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                <h2 class="text-base sm:text-lg font-black text-amber-400 flex items-center gap-1.5">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                    </svg>
+                    <span>ゲームの遊び方</span>
+                </h2>
+                <button id="close-guide-btn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 cursor-pointer">
+                    閉じる
+                </button>
+            </div>
+            <div class="space-y-2.5 text-xs sm:text-sm text-slate-200 leading-relaxed">
+                <p><strong class="text-amber-300">基本ルール：</strong>手札の合計を21に近づけ、ディーラーより高い合計を目指すゲームです。21を超えるとバスト（負け）になります。J・Q・Kは10、Aは1または11として数えます。</p>
+                <p><strong class="text-emerald-300">アクション：</strong>「ヒット」でカードを1枚引き、「スタンド」で現在の手札で確定します。</p>
+                <p><strong class="text-sky-300">ダブルダウン：</strong>最初の2枚の時にベット額を2倍にし、カードを1枚だけ引いて勝負します（導入設定で有効化時）。</p>
+                <p><strong class="text-purple-300">スプリット：</strong>最初の2枚が同じランクの時に手札を2つに分け、追加ベットしてそれぞれプレイします（導入設定で有効化時）。</p>
+                <p><strong class="text-amber-300">インシュアランス：</strong>ディーラーの表向きカードが「A」の時に、ディーラーのブラックジャックに備えて保険チップを掛けられます（導入設定で有効化時）。</p>
+                <p><strong class="text-rose-300">脱落・リセット：</strong>ラウンド終了時点でチップが$0になったプレイヤーは脱落となります。右上の「↩」ボタンでいつでも初期画面へ戻れます。</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 設定モーダル（1〜8人対応・名前初期値1P〜8P・初期チップ・ラウンド数） -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
+        <div class="modal-scroll w-full max-w-lg bg-slate-900 border border-slate-700 rounded-2xl p-4 sm:p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                <h2 class="text-base sm:text-lg font-black text-white">ゲーム設定</h2>
+                <button id="close-settings-btn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 cursor-pointer">
+                    閉じる
+                </button>
+            </div>
+
+            <!-- プレイヤー人数（1〜8人） -->
+            <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1.5">プレイヤー人数（1〜8人）</label>
+                <div id="player-count-selector" class="grid grid-cols-4 gap-1.5">
+                    <button type="button" data-count="1" class="count-opt py-1.5 rounded-xl text-xs font-black border bg-slate-800 text-slate-300 border-slate-700 cursor-pointer">1人</button>
+                    <button type="button" data-count="2" class="count-opt py-1.5 rounded-xl text-xs font-black border bg-amber-400 text-slate-950 border-amber-300 cursor-pointer">2人</button>
+                    <button type="button" data-count="3" class="count-opt py-1.5 rounded-xl text-xs font-black border bg-slate-800 text-slate-300 border-slate-700 cursor-pointer">3人</button>
+                    <button type="button" data-count="4" class="count-opt py-1.5 rounded-xl text-xs font-black border bg-slate-800 text-slate-300 border-slate-700 cursor-pointer">4人</button>
+                    <button type="button" data-count="5" class="count-opt py-1.5 rounded-xl text-xs font-black border bg-slate-800 text-slate-300 border-slate-700 cursor-pointer">5人</button>
+                    <button type="button" data-count="6" class="count-opt py-1.5 rounded-xl text-xs font-black border bg-slate-800 text-slate-300 border-slate-700 cursor-pointer">6人</button>
+                    <button type="button" data-count="7" class="count-opt py-1.5 rounded-xl text-xs font-black border bg-slate-800 text-slate-300 border-slate-700 cursor-pointer">7人</button>
+                    <button type="button" data-count="8" class="count-opt py-1.5 rounded-xl text-xs font-black border bg-slate-800 text-slate-300 border-slate-700 cursor-pointer">8人</button>
+                </div>
+            </div>
+
+            <!-- プレイヤー名 -->
+            <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1.5">プレイヤー名</label>
+                <div id="player-name-fields" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+            </div>
+
+            <!-- 初期チップ＆ラウンド数 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label for="input-initial-chips" class="block text-xs font-bold text-slate-300 mb-1">初期チップ ($)</label>
+                    <input id="input-initial-chips" type="number" min="10" max="100000" step="10" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-amber-400">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-300 mb-1">ラウンド数</label>
+                    <div id="rounds-selector" class="grid grid-cols-5 gap-1">
+                        <button type="button" data-rounds="5" class="round-opt py-2 rounded-xl text-xs font-black border bg-amber-400 text-slate-950 border-amber-300 cursor-pointer">5</button>
+                        <button type="button" data-rounds="10" class="round-opt py-2 rounded-xl text-xs font-black border bg-slate-800 text-slate-300 border-slate-700 cursor-pointer">10</button>
+                        <button type="button" data-rounds="15" class="round-opt py-2 rounded-xl text-xs font-black border bg-slate-800 text-slate-300 border-slate-700 cursor-pointer">15</button>
+                        <button type="button" data-rounds="20" class="round-opt py-2 rounded-xl text-xs font-black border bg-slate-800 text-slate-300 border-slate-700 cursor-pointer">20</button>
+                        <button type="button" data-rounds="0" class="round-opt py-2 rounded-xl text-xs font-black border bg-slate-800 text-slate-300 border-slate-700 cursor-pointer">∞</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-2 flex gap-2">
+                <button id="save-settings-btn" type="button" class="flex-1 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm transition cursor-pointer">
+                    設定を保存
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // 安全なWeb Audio API効果音マネージャー
+            const SoundFX = (() => {
+                let ctx = null;
+                let enabled = true;
+
+                function ensureContext() {
+                    if (!enabled) return null;
+                    try {
+                        if (!ctx) {
+                            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                            if (AudioCtx) ctx = new AudioCtx();
+                        }
+                        if (ctx && ctx.state === 'suspended') {
+                            ctx.resume().catch(() => {});
+                        }
+                        return ctx;
+                    } catch (_) {
+                        return null;
+                    }
+                }
+
+                function playTone(freq, duration, type = 'sine', gainVal = 0.08, delay = 0) {
+                    const audioCtx = ensureContext();
+                    if (!audioCtx) return;
+                    try {
+                        const now = audioCtx.currentTime + delay;
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = type;
+                        osc.frequency.setValueAtTime(freq, now);
+                        gain.gain.setValueAtTime(gainVal, now);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now);
+                        osc.stop(now + duration);
+                    } catch (_) {}
+                }
+
+                return {
+                    setEnabled(v) { enabled = !!v; },
+                    isEnabled() { return enabled; },
+                    chip() { playTone(980, 0.06, 'triangle', 0.08); },
+                    card() { playTone(420, 0.07, 'sine', 0.07); },
+                    win() {
+                        playTone(523.25, 0.12, 'triangle', 0.09, 0);
+                        playTone(659.25, 0.12, 'triangle', 0.09, 0.09);
+                        playTone(783.99, 0.18, 'triangle', 0.1, 0.18);
+                    },
+                    bust() {
+                        playTone(240, 0.14, 'sawtooth', 0.06, 0);
+                        playTone(170, 0.22, 'sawtooth', 0.06, 0.11);
+                    }
+                };
+            })();
+
+            // ゲーム設定の既定値（1〜8人対応・初期名1P〜8P・導入ルール設定）
+            const defaultSettings = {
+                playerCount: 2,
+                names: ['1P', '2P', '3P', '4P', '5P', '6P', '7P', '8P'],
+                initialChips: 100,
+                maxRounds: 5,
+                rules: {
+                    doubleDown: true,
+                    split: true,
+                    insurance: true
+                }
+            };
+
+            let settings = JSON.parse(JSON.stringify(defaultSettings));
+            let draftSettings = JSON.parse(JSON.stringify(defaultSettings));
+
+            // ゲーム進行状態
+            const gameState = {
+                phase: 'IDLE', // IDLE | BETTING | INSURANCE | PLAYER_TURN | DEALER_TURN | ROUND_END | FINAL_END
+                round: 1,
+                shoe: [],
+                players: [],
+                dealer: {
+                    hand: [],
+                    hideHoleCard: true
+                },
+                activePlayerIndex: 0,
+                pendingBet: 0,
+                isBusy: false
+            };
+
+            // DOM参照
+            const dom = {
+                startScreen: document.getElementById('start-screen'),
+                startGameBtn: document.getElementById('start-game-btn'),
+                openSettingsBtn: document.getElementById('open-settings-btn'),
+                summaryPlayers: document.getElementById('summary-players'),
+                summaryChips: document.getElementById('summary-chips'),
+                summaryRounds: document.getElementById('summary-rounds'),
+
+                settingsModal: document.getElementById('settings-modal'),
+                closeSettingsBtn: document.getElementById('close-settings-btn'),
+                saveSettingsBtn: document.getElementById('save-settings-btn'),
+                playerCountSelector: document.getElementById('player-count-selector'),
+                playerNameFields: document.getElementById('player-name-fields'),
+                inputInitialChips: document.getElementById('input-initial-chips'),
+                roundsSelector: document.getElementById('rounds-selector'),
+                startCountSelector: document.getElementById('start-count-selector'),
+                startNameFields: document.getElementById('start-name-fields'),
+                startInitialChips: document.getElementById('start-initial-chips'),
+                startRoundsSelector: document.getElementById('start-rounds-selector'),
+                openRulesBtn: document.getElementById('open-rules-btn'),
+                rulesModal: document.getElementById('rules-modal'),
+                closeRulesBtn: document.getElementById('close-rules-btn'),
+                saveRulesBtn: document.getElementById('save-rules-btn'),
+
+                gameHeader: document.getElementById('game-header'),
+                roundBadge: document.getElementById('round-badge'),
+                turnStatusPill: document.getElementById('turn-status-pill'),
+                soundToggleBtn: document.getElementById('sound-toggle-btn'),
+                soundOnIcon: document.getElementById('sound-on-icon'),
+                soundOffIcon: document.getElementById('sound-off-icon'),
+                headerSettingsBtn: document.getElementById('header-settings-btn'),
+                headerGuideBtn: document.getElementById('header-guide-btn'),
+                startGuideBtn: document.getElementById('start-guide-btn'),
+                guideModal: document.getElementById('guide-modal'),
+                closeGuideBtn: document.getElementById('close-guide-btn'),
+                startRuleDouble: document.getElementById('start-rule-double'),
+                startRuleSplit: document.getElementById('start-rule-split'),
+                startRuleInsurance: document.getElementById('start-rule-insurance'),
+                headerResetBtn: document.getElementById('header-reset-btn'),
+
+                tableMain: document.getElementById('table-main'),
+                dealerScoreBadge: document.getElementById('dealer-score-badge'),
+                dealerCards: document.getElementById('dealer-cards'),
+                centerBanner: document.getElementById('center-banner'),
+                roundRankingPanel: document.getElementById('round-ranking-panel'),
+                rankingTitle: document.getElementById('ranking-title'),
+                rankingList: document.getElementById('ranking-list'),
+                nextRoundBtn: document.getElementById('next-round-btn'),
+                playersSeatArea: document.getElementById('players-seat-area'),
+
+                actionFooter: document.getElementById('action-footer'),
+                bettingControls: document.getElementById('betting-controls'),
+                clearBetBtn: document.getElementById('clear-bet-btn'),
+                maxBetBtn: document.getElementById('max-bet-btn'),
+                confirmBetBtn: document.getElementById('confirm-bet-btn'),
+                currentBetDisplay: document.getElementById('current-bet-display'),
+                turnControls: document.getElementById('turn-controls'),
+                hitBtn: document.getElementById('hit-btn'),
+                standBtn: document.getElementById('stand-btn'),
+                doubleBtn: document.getElementById('double-btn'),
+                splitBtn: document.getElementById('split-btn')
+            };
+
+            // 山札（6デッキ）生成・シャッフル
+            function createShoe(numDecks = 6) {
+                const suits = ['♠', '♥', '♦', '♣'];
+                const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+                const deck = [];
+                for (let d = 0; d < numDecks; d++) {
+                    for (const suit of suits) {
+                        for (const rank of ranks) {
+                            deck.push({ suit, rank });
+                        }
+                    }
+                }
+                for (let i = deck.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [deck[i], deck[j]] = [deck[j], deck[i]];
+                }
+                return deck;
+            }
+
+            function drawCard() {
+                if (gameState.shoe.length < 25) {
+                    gameState.shoe = createShoe(6);
+                }
+                SoundFX.card();
+                return gameState.shoe.pop();
+            }
+
+            // 手札の合計点計算
+            function evaluateHand(cards) {
+                let total = 0;
+                let aces = 0;
+                for (const c of cards) {
+                    if (c.rank === 'A') {
+                        aces += 1;
+                        total += 11;
+                    } else if (['K', 'Q', 'J', '10'].includes(c.rank)) {
+                        total += 10;
+                    } else {
+                        total += parseInt(c.rank, 10);
+                    }
+                }
+                while (total > 21 && aces > 0) {
+                    total -= 10;
+                    aces -= 1;
+                }
+                const isBlackjack = cards.length === 2 && total === 21;
+                const isBust = total > 21;
+                return { total, isBlackjack, isBust };
+            }
+
+            // カードDOM生成
+            function createCardElement(card, faceDown = false) {
+                const el = document.createElement('div');
+                if (faceDown) {
+                    el.className = 'card-tile card-back';
+                    return el;
+                }
+                const isRed = card.suit === '♥' || card.suit === '♦';
+                el.className = `card-tile ${isRed ? 'text-red-600' : 'text-slate-900'}`;
+
+                const topLabel = document.createElement('div');
+                topLabel.className = 'text-[10px] sm:text-xs font-black leading-none';
+                topLabel.textContent = card.rank;
+
+                const centerSuit = document.createElement('div');
+                centerSuit.className = 'text-xs sm:text-base font-bold leading-none self-center my-auto';
+                centerSuit.textContent = card.suit;
+
+                el.appendChild(topLabel);
+                el.appendChild(centerSuit);
+                return el;
+            }
+
+            // スタート画面の設定サマリー更新
+            function syncSummaryAndHeader() {
+                const activeCount = Math.min(8, Math.max(1, Number(settings.playerCount) || 2));
+                settings.playerCount = activeCount;
+                if (!settings.rules) {
+                    settings.rules = { doubleDown: true, split: true, insurance: true };
+                }
+                const activeNames = settings.names.slice(0, activeCount).join(', ');
+                dom.summaryPlayers.textContent = `${activeCount}人 (${activeNames})`;
+                dom.summaryChips.textContent = `$${settings.initialChips}`;
+                dom.summaryRounds.textContent = settings.maxRounds > 0 ? `${settings.maxRounds}ラウンド` : '無制限';
+                renderStartScreenSettings();
+            }
+
+            function styleRuleToggleButton(btn, enabled, label) {
+                if (!btn) return;
+                btn.textContent = `${label}: ${enabled ? 'ON' : 'OFF'}`;
+                btn.className = `py-1.5 px-2 rounded-xl text-[11px] sm:text-xs font-black border transition cursor-pointer ${
+                    enabled
+                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/70'
+                        : 'bg-slate-900 text-slate-400 border-slate-700'
+                }`;
+            }
+
+            // スタート画面上の設定コントロール描画
+            function renderStartScreenSettings() {
+                const count = Math.min(8, Math.max(1, Number(settings.playerCount) || 2));
+                const rules = settings.rules || { doubleDown: true, split: true, insurance: true };
+
+                if (dom.startCountSelector) {
+                    dom.startCountSelector.querySelectorAll('.start-count-opt').forEach((btn) => {
+                        const c = Number(btn.dataset.count);
+                        const active = c === count;
+                        btn.className = `start-count-opt py-1.5 rounded-xl text-xs font-black border cursor-pointer transition ${
+                            active
+                                ? 'bg-amber-400 text-slate-950 border-amber-300'
+                                : 'bg-slate-900 text-slate-300 border-slate-700 hover:bg-slate-800'
+                        }`;
+                    });
+                }
+
+                if (dom.startNameFields) {
+                    dom.startNameFields.innerHTML = '';
+                    for (let i = 0; i < count; i++) {
+                        const wrapper = document.createElement('div');
+                        const label = document.createElement('label');
+                        label.className = 'block text-[10px] font-bold text-slate-400 mb-0.5';
+                        label.textContent = `${i + 1}P`;
+
+                        const input = document.createElement('input');
+                        input.type = 'text';
+                        input.maxLength = 10;
+                        input.value = settings.names[i] || `${i + 1}P`;
+                        input.className = 'w-full px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-amber-400';
+                        input.addEventListener('input', (e) => {
+                            settings.names[i] = e.target.value;
+                        });
+
+                        wrapper.appendChild(label);
+                        wrapper.appendChild(input);
+                        dom.startNameFields.appendChild(wrapper);
+                    }
+                }
+
+                if (dom.startInitialChips) {
+                    dom.startInitialChips.value = settings.initialChips;
+                }
+
+                if (dom.startRoundsSelector) {
+                    dom.startRoundsSelector.querySelectorAll('.start-round-opt').forEach((btn) => {
+                        const r = Number(btn.dataset.rounds);
+                        const active = r === Number(settings.maxRounds);
+                        btn.className = `start-round-opt py-1.5 rounded-xl text-xs font-black border cursor-pointer transition ${
+                            active
+                                ? 'bg-amber-400 text-slate-950 border-amber-300'
+                                : 'bg-slate-900 text-slate-300 border-slate-700 hover:bg-slate-800'
+                        }`;
+                    });
+                }
+
+                styleRuleToggleButton(dom.startRuleDouble, !!rules.doubleDown, 'ダブルダウン');
+                styleRuleToggleButton(dom.startRuleSplit, !!rules.split, 'スプリット');
+                styleRuleToggleButton(dom.startRuleInsurance, !!rules.insurance, 'インシュアランス');
+            }
+
+            // スタート画面入力内容をsettingsへ確定反映
+            function applyStartScreenInputs() {
+                const validCount = Math.min(8, Math.max(1, Number(settings.playerCount) || 2));
+                if (dom.startInitialChips) {
+                    const rawChips = parseInt(dom.startInitialChips.value, 10);
+                    settings.initialChips = Number.isFinite(rawChips) && rawChips > 0 ? Math.floor(rawChips) : 100;
+                }
+                for (let i = 0; i < 8; i++) {
+                    const trimmed = (settings.names[i] || '').trim();
+                    settings.names[i] = trimmed || `${i + 1}P`;
+                }
+                settings.playerCount = validCount;
+            }
+
+            // 初期画面から直接人数を変更した際の反映
+            function setStartPlayerCount(count) {
+                const validCount = Math.min(8, Math.max(1, Number(count) || 2));
+                settings.playerCount = validCount;
+                draftSettings.playerCount = validCount;
+                syncSummaryAndHeader();
+            }
+
+            // 設定モーダル開閉（ルール設定ボタン・ヘッダー設定ボタン共通）
+            function openSettingsModal() {
+                draftSettings = JSON.parse(JSON.stringify(settings));
+                renderSettingsForm();
+                dom.settingsModal.classList.remove('hidden');
+            }
+
+            function closeSettingsModal() {
+                dom.settingsModal.classList.add('hidden');
+            }
+
+            function renderSettingsForm() {
+                const selectedCount = Math.min(8, Math.max(1, Number(draftSettings.playerCount) || 2));
+                draftSettings.playerCount = selectedCount;
+
+                // 人数ボタン選択状態
+                dom.playerCountSelector.querySelectorAll('.count-opt').forEach((btn) => {
+                    const c = Number(btn.dataset.count);
+                    const active = c === selectedCount;
+                    btn.className = `count-opt py-1.5 rounded-xl text-xs font-black border cursor-pointer transition ${
+                        active
+                            ? 'bg-amber-400 text-slate-950 border-amber-300'
+                            : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                    }`;
+                });
+
+                // プレイヤー名入力欄（選択人数分を表示・初期値1P〜8P）
+                dom.playerNameFields.innerHTML = '';
+                for (let i = 0; i < selectedCount; i++) {
+                    const wrapper = document.createElement('div');
+                    const label = document.createElement('label');
+                    label.className = 'block text-[10px] font-bold text-slate-400 mb-0.5';
+                    label.textContent = `${i + 1}P`;
+
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.maxLength = 10;
+                    input.value = draftSettings.names[i] || `${i + 1}P`;
+                    input.className = 'w-full px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-amber-400';
+                    input.addEventListener('input', (e) => {
+                        draftSettings.names[i] = e.target.value;
+                    });
+
+                    wrapper.appendChild(label);
+                    wrapper.appendChild(input);
+                    dom.playerNameFields.appendChild(wrapper);
+                }
+
+                // 初期チップ
+                dom.inputInitialChips.value = draftSettings.initialChips;
+
+                // ラウンド数
+                dom.roundsSelector.querySelectorAll('.round-opt').forEach((btn) => {
+                    const r = Number(btn.dataset.rounds);
+                    const active = r === Number(draftSettings.maxRounds);
+                    btn.className = `round-opt py-2 rounded-xl text-xs font-black border cursor-pointer transition ${
+                        active
+                            ? 'bg-amber-400 text-slate-950 border-amber-300'
+                            : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                    }`;
+                });
+            }
+
+            function saveSettingsModal() {
+                const rawChips = parseInt(dom.inputInitialChips.value, 10);
+                const validChips = Number.isFinite(rawChips) && rawChips > 0 ? Math.floor(rawChips) : 100;
+                const validCount = Math.min(8, Math.max(1, Number(draftSettings.playerCount) || 2));
+
+                const cleanNames = [];
+                for (let i = 0; i < 8; i++) {
+                    const trimmed = (draftSettings.names[i] || '').trim();
+                    cleanNames.push(trimmed || `${i + 1}P`);
+                }
+
+                settings = {
+                    playerCount: validCount,
+                    names: cleanNames,
+                    initialChips: validChips,
+                    maxRounds: Number(draftSettings.maxRounds) || 0
+                };
+
+                syncSummaryAndHeader();
+                closeSettingsModal();
+            }
+
+            // ゲーム初期化・開始
+            function startNewGame() {
+                applyStartScreenInputs();
+                gameState.shoe = createShoe(6);
+                gameState.round = 1;
+                gameState.players = [];
+                for (let i = 0; i < settings.playerCount; i++) {
+                    gameState.players.push({
+                        id: i,
+                        name: settings.names[i] || `${i + 1}P`,
+                        chips: settings.initialChips,
+                        bet: 0,
+                        hand: [],
+                        stood: false,
+                        doubled: false,
+                        eliminated: false,
+                        roundResult: ''
+                    });
+                }
+
+                dom.startScreen.classList.add('hidden');
+                dom.gameHeader.classList.remove('hidden');
+                dom.tableMain.classList.remove('hidden');
+
+                startRound(1);
+            }
+
+            // 生存中の次のプレイヤーインデックスを検索
+            function findNextActivePlayer(startIdx) {
+                for (let i = startIdx; i < gameState.players.length; i++) {
+                    if (!gameState.players[i].eliminated) {
+                        return i;
+                    }
+                }
+                return -1;
+            }
+
+            // ラウンド開始（ベットフェーズへ）
+            function startRound(roundNum) {
+                gameState.round = roundNum;
+                gameState.phase = 'BETTING';
+                gameState.isBusy = false;
+                gameState.pendingBet = 0;
+                gameState.dealer.hand = [];
+                gameState.dealer.hideHoleCard = true;
+
+                dom.roundRankingPanel.classList.add('hidden');
+                dom.centerBanner.classList.remove('hidden');
+
+                for (const p of gameState.players) {
+                    p.hand = [];
+                    p.bet = 0;
+                    p.stood = false;
+                    p.doubled = false;
+                    p.roundResult = '';
+                    if (p.chips <= 0) {
+                        p.eliminated = true;
+                    }
+                }
+
+                const aliveCount = gameState.players.filter((p) => !p.eliminated).length;
+                if (aliveCount === 0) {
+                    showFinalRanking('全プレイヤーのチップが0になりました');
+                    return;
+                }
+
+                const firstIdx = findNextActivePlayer(0);
+                gameState.activePlayerIndex = firstIdx;
+
+                renderAll();
+            }
+
+            // ヒット操作
+            function handleHit() {
+                if (gameState.phase !== 'PLAYER_TURN' || gameState.isBusy) return;
+                const p = gameState.players[gameState.activePlayerIndex];
+                if (!p || p.eliminated) return;
+
+                const evalBefore = evaluateHand(p.hand);
+                if (evalBefore.total >= 21) return;
+
+                p.hand.push(drawCard());
+                const evalAfter = evaluateHand(p.hand);
+                if (evalAfter.isBust) {
+                    SoundFX.bust();
+                }
+                renderAll();
+            }
+
+            // スタンド操作（21以上・バスト時も含め手動で次へ進める）
+            function handleStand() {
+                if (gameState.phase !== 'PLAYER_TURN' || gameState.isBusy) return;
+                const p = gameState.players[gameState.activePlayerIndex];
+                if (!p || p.eliminated) return;
+
+                p.stood = true;
+                SoundFX.chip();
+
+                const nextIdx = findNextActivePlayer(gameState.activePlayerIndex + 1);
+                if (nextIdx !== -1) {
+                    gameState.activePlayerIndex = nextIdx;
+                    renderAll();
+                } else {
+                    beginDealerTurn();
+                }
+            }
+
+            // ダブルダウン操作
+            function handleDouble() {
+                if (gameState.phase !== 'PLAYER_TURN' || gameState.isBusy) return;
+                const p = gameState.players[gameState.activePlayerIndex];
+                if (!p || p.eliminated || p.hand.length !== 2 || p.chips < p.bet) return;
+
+                p.chips -= p.bet;
+                p.bet *= 2;
+                p.doubled = true;
+                SoundFX.chip();
+                p.hand.push(drawCard());
+
+                const evalInfo = evaluateHand(p.hand);
+                if (evalInfo.isBust) {
+                    SoundFX.bust();
+                }
+                // ダブル後もプレイヤーがスタンドを押すまで手番を維持
+                renderAll();
+            }
+
+            // ディーラーターン（操作ボタンは非表示のままディーラーが17以上まで引く）
+            function beginDealerTurn() {
+                gameState.phase = 'DEALER_TURN';
+                gameState.isBusy = true;
+                gameState.dealer.hideHoleCard = false;
+                renderAll();
+
+                const dealerStep = () => {
+                    const dEval = evaluateHand(gameState.dealer.hand);
+                    if (dEval.total < 17) {
+                        setTimeout(() => {
+                            gameState.dealer.hand.push(drawCard());
+                            renderAll();
+                            dealerStep();
+                        }, 450);
+                    } else {
+                        setTimeout(() => {
+                            settleRound();
+                        }, 450);
+                    }
+                };
+
+                setTimeout(dealerStep, 450);
+            }
+
+            // ラウンド勝敗精算・持ちチップ0の脱落判定・ランキング表示
+            function settleRound() {
+                const dealerEval = evaluateHand(gameState.dealer.hand);
+                let anyWin = false;
+
+                for (const p of gameState.players) {
+                    if (p.eliminated) continue;
+
+                    const pEval = evaluateHand(p.hand);
+                    if (pEval.isBust) {
+                        p.roundResult = 'BUST';
+                    } else if (pEval.isBlackjack && !dealerEval.isBlackjack) {
+                        p.chips += Math.floor(p.bet * 2.5);
+                        p.roundResult = 'BLACKJACK!';
+                        anyWin = true;
+                    } else if (dealerEval.isBust) {
+                        p.chips += p.bet * 2;
+                        p.roundResult = 'WIN';
+                        anyWin = true;
+                    } else if (pEval.total > dealerEval.total) {
+                        p.chips += p.bet * 2;
+                        p.roundResult = 'WIN';
+                        anyWin = true;
+                    } else if (pEval.total === dealerEval.total) {
+                        p.chips += p.bet;
+                        p.roundResult = 'PUSH';
+                    } else {
+                        p.roundResult = 'LOSE';
+                    }
+
+                    p.bet = 0;
+
+                    // ラウンド終了時点で持ちチップが0になったプレイヤーのみ脱落
+                    if (p.chips <= 0) {
+                        p.chips = 0;
+                        p.eliminated = true;
+                        p.roundResult = '脱落';
+                    }
+                }
+
+                if (anyWin) {
+                    SoundFX.win();
+                }
+
+                gameState.isBusy = false;
+
+                const alivePlayers = gameState.players.filter((p) => !p.eliminated);
+                const reachedMaxRounds = settings.maxRounds > 0 && gameState.round >= settings.maxRounds;
+
+                if (reachedMaxRounds || alivePlayers.length === 0) {
+                    gameState.phase = 'FINAL_END';
+                    renderAll();
+                    showFinalRanking(
+                        reachedMaxRounds
+                            ? `全${settings.maxRounds}ラウンド終了・最終結果`
+                            : '全プレイヤー脱落・最終結果'
+                    );
+                } else {
+                    gameState.phase = 'ROUND_END';
+                    renderAll();
+                    showRoundRanking();
+                }
+            }
+
+            // 中央ランキング表示（ラウンド終了時）
+            function showRoundRanking() {
+                dom.centerBanner.classList.add('hidden');
+                dom.roundRankingPanel.classList.remove('hidden');
+                dom.rankingTitle.textContent = `ROUND ${gameState.round} チップランキング`;
+                dom.nextRoundBtn.textContent = '次のラウンドへ';
+                renderRankingRows(false);
+            }
+
+            // 最終ランキング表示
+            function showFinalRanking(titleText) {
+                gameState.phase = 'FINAL_END';
+                dom.centerBanner.classList.add('hidden');
+                dom.roundRankingPanel.classList.remove('hidden');
+                dom.rankingTitle.textContent = titleText;
+                dom.nextRoundBtn.textContent = 'もう一度遊ぶ';
+                renderRankingRows(true);
+                window.dispatchEvent(new CustomEvent('blackjack-finished', {
+                    detail: gameState.players.map((p) => ({ name: p.name, points: p.chips }))
+                }));
+            }
+
+            function renderRankingRows(isFinal) {
+                const sorted = [...gameState.players].sort((a, b) => {
+                    if (a.eliminated !== b.eliminated) return a.eliminated ? 1 : -1;
+                    return b.chips - a.chips;
+                });
+
+                dom.rankingList.innerHTML = '';
+                sorted.forEach((p, index) => {
+                    const row = document.createElement('div');
+                    row.className = `flex items-center justify-between px-3 py-1.5 rounded-xl border text-xs sm:text-sm ${
+                        p.eliminated
+                            ? 'bg-slate-900/60 border-slate-800 text-slate-500'
+                            : index === 0
+                                ? 'bg-amber-400/15 border-amber-400/50 text-white font-extrabold'
+                                : 'bg-slate-900/80 border-slate-800 text-slate-200 font-bold'
+                    }`;
+
+                    const left = document.createElement('div');
+                    left.className = 'flex items-center gap-2 min-w-0';
+                    left.innerHTML = `<span class="w-5 text-center text-amber-300 font-black">${index + 1}</span><span class="truncate">${p.name}</span>`;
+
+                    const right = document.createElement('div');
+                    right.className = 'flex items-center gap-2 shrink-0';
+                    const statusTag = p.eliminated
+                        ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-rose-400 border border-rose-800/60">脱落</span>'
+                        : p.roundResult && !isFinal
+                            ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800/60">${p.roundResult}</span>`
+                            : '';
+                    right.innerHTML = `${statusTag}<span class="font-black text-amber-400">$${p.chips}</span>`;
+
+                    row.appendChild(left);
+                    row.appendChild(right);
+                    dom.rankingList.appendChild(row);
+                });
+            }
+
+            // 全体描画
+            function renderAll() {
+                // ラウンド表示
+                dom.roundBadge.textContent = settings.maxRounds > 0
+                    ? `ROUND ${gameState.round} / ${settings.maxRounds}`
+                    : `ROUND ${gameState.round}`;
+
+                // ディーラー描画
+                renderDealer();
+
+                // プレイヤー席描画
+                renderPlayers();
+
+                // ステータス＆操作パネル制御
+                updatePhaseUI();
+            }
+
+            function renderDealer() {
+                dom.dealerCards.innerHTML = '';
+                gameState.dealer.hand.forEach((card, idx) => {
+                    const hide = gameState.dealer.hideHoleCard && idx === 1;
+                    dom.dealerCards.appendChild(createCardElement(card, hide));
+                });
+
+                if (gameState.dealer.hand.length === 0) {
+                    dom.dealerScoreBadge.textContent = '-';
+                } else if (gameState.dealer.hideHoleCard) {
+                    const visibleEval = evaluateHand([gameState.dealer.hand[0]]);
+                    dom.dealerScoreBadge.textContent = `${visibleEval.total}`;
+                } else {
+                    const dEval = evaluateHand(gameState.dealer.hand);
+                    dom.dealerScoreBadge.textContent = `${dEval.total}`;
+                }
+            }
+
+            // プレイヤー席描画（1〜2人: 1行弧状 / 3〜4人: 2列 / 5〜8人: グリッド）
+            function renderPlayers() {
+                dom.playersSeatArea.innerHTML = '';
+                if (settings.playerCount >= 5) {
+                    dom.playersSeatArea.className = 'players-arc-4col';
+                } else if (settings.playerCount >= 3) {
+                    dom.playersSeatArea.className = 'players-arc-2col';
+                } else {
+                    dom.playersSeatArea.className = 'players-arc-1to2';
+                }
+
+                const isCompact = settings.playerCount >= 5;
+
+                gameState.players.forEach((p, idx) => {
+                    const isTurn =
+                        (gameState.phase === 'BETTING' || gameState.phase === 'PLAYER_TURN') &&
+                        gameState.activePlayerIndex === idx &&
+                        !p.eliminated;
+
+                    const evalInfo = evaluateHand(p.hand);
+
+                    const card = document.createElement('div');
+                    card.className = `rounded-xl ${isCompact ? 'px-2 py-1' : 'px-2.5 py-1.5'} flex flex-col items-center justify-center min-w-0`;
+
+                    // 中段：手札カード
+                    const cardsRow = document.createElement('div');
+                    cardsRow.className = `flex items-center justify-center -space-x-2 ${isCompact ? 'my-0.5 min-h-[2.8rem] sm:min-h-[3.25rem]' : 'my-1 min-h-[3.45rem] sm:min-h-[4.05rem]'}`;
+                    for (const c of p.hand) {
+                        cardsRow.appendChild(createCardElement(c));
+                    }
+
+                    // 下段：合計点・ベット額・結果状態
+                    const bottomRow = document.createElement('div');
+                    bottomRow.className = `score-total-row flex items-center justify-center gap-1 ${isCompact ? 'text-[9px] sm:text-[10px]' : 'text-[10px] sm:text-[11px]'} font-bold text-slate-300`;
+
+                    const scoreText = p.hand.length > 0 && !p.eliminated ? String(evalInfo.total) : '';
+
+                    const scoreSpan = document.createElement('span');
+                    scoreSpan.className = evalInfo.isBust ? 'text-rose-400 font-black' : 'text-emerald-200';
+                    scoreSpan.textContent = scoreText;
+
+                    bottomRow.appendChild(scoreSpan);
+                    card.appendChild(cardsRow);
+                    card.appendChild(bottomRow);
+                    if (window.matchMedia('(min-width: 900px)').matches) {
+                        const count = gameState.players.length;
+                        const angle = count === 1 ? 270 : 200 + (140 * idx) / (count - 1);
+                        const radians = angle * Math.PI / 180;
+                        const x = 50 + 39 * Math.cos(radians);
+                        const y = count === 1 ? 82 : 78 + 18 * Math.sin(radians);
+                        card.style.left = `${x}%`;
+                        card.style.top = `${y}%`;
+                        card.style.transform = 'translate(-50%, -50%)';
+                    }
+                    dom.playersSeatArea.appendChild(card);
+                });
+            }
+
+            // フェーズに応じた下部フッターとバナー表示
+            function updatePhaseUI() {
+                const activePlayer = gameState.players[gameState.activePlayerIndex];
+
+                if (gameState.phase === 'BETTING') {
+                    dom.actionFooter.classList.remove('hidden');
+                    dom.bettingControls.classList.remove('hidden');
+                    dom.turnControls.classList.add('hidden');
+                    dom.centerBanner.classList.remove('hidden');
+                    dom.roundRankingPanel.classList.add('hidden');
+
+                    const name = activePlayer ? activePlayer.name : '';
+                    dom.turnStatusPill.textContent = `${name} のベット`;
+                    dom.centerBanner.textContent = `${name}：チップを選択してベット確定を押してください`;
+                    updateBettingUI();
+                } else if (gameState.phase === 'PLAYER_TURN') {
+                    dom.actionFooter.classList.remove('hidden');
+                    dom.bettingControls.classList.add('hidden');
+                    dom.turnControls.classList.remove('hidden');
+                    dom.centerBanner.classList.remove('hidden');
+                    dom.roundRankingPanel.classList.add('hidden');
+
+                    const name = activePlayer ? activePlayer.name : '';
+                    const pEval = activePlayer ? evaluateHand(activePlayer.hand) : { total: 0, isBust: false };
+
+                    dom.turnStatusPill.textContent = `${name} のターン`;
+                    if (pEval.total >= 21) {
+                        dom.centerBanner.textContent = `${name}（${pEval.total}）：スタンドを押して次へ進んでください`;
+                    } else {
+                        dom.centerBanner.textContent = `${name} の番です（合計: ${pEval.total}）`;
+                    }
+
+                    // 21以上またはバスト時はヒット不可・スタンド必須
+                    dom.hitBtn.disabled = pEval.total >= 21;
+                    dom.standBtn.disabled = false;
+                    const canDouble = activePlayer && activePlayer.hand.length === 2 && activePlayer.chips >= activePlayer.bet && pEval.total < 21;
+                    dom.doubleBtn.disabled = !canDouble;
+                } else {
+                    // DEALER_TURN / ROUND_END / FINAL_END 時は下部操作ボタンを隠してプレイヤー席を見やすくする
+                    dom.actionFooter.classList.add('hidden');
+                    if (gameState.phase === 'DEALER_TURN') {
+                        dom.turnStatusPill.textContent = 'ディーラーのターン';
+                        dom.centerBanner.textContent = 'ディーラーがカードを引いています...';
+                    } else if (gameState.phase === 'ROUND_END') {
+                        dom.turnStatusPill.textContent = 'ラウンド終了';
+                    } else if (gameState.phase === 'FINAL_END') {
+                        dom.turnStatusPill.textContent = 'ゲーム終了';
+                    }
+                }
+            }
+
+            // ベット表示とチップボタンの状態を更新
+            function updateBettingUI() {
+                const p = gameState.players[gameState.activePlayerIndex];
+                const availableChips = p && !p.eliminated ? p.chips : 0;
+
+                if (gameState.pendingBet > availableChips) {
+                    gameState.pendingBet = availableChips;
+                }
+
+                dom.currentBetDisplay.textContent = `$${gameState.pendingBet}`;
+                dom.clearBetBtn.disabled = gameState.pendingBet <= 0;
+                if (dom.maxBetBtn) {
+                    dom.maxBetBtn.disabled = !p || p.eliminated || availableChips <= 0 || gameState.pendingBet >= availableChips;
+                }
+                dom.confirmBetBtn.disabled = !p || p.eliminated || gameState.pendingBet <= 0 || gameState.pendingBet > availableChips;
+
+                dom.bettingControls.querySelectorAll('.bet-arrow').forEach((btn) => {
+                    const step = Number(btn.dataset.betStep);
+                    btn.disabled = !p || p.eliminated || !Number.isFinite(step) || gameState.pendingBet + step < 0 || gameState.pendingBet + step > availableChips;
+                });
+            }
+
+            // チップ追加
+            function addBetChip(amount) {
+                if (gameState.phase !== 'BETTING' || gameState.isBusy) return;
+                const p = gameState.players[gameState.activePlayerIndex];
+                if (!p || p.eliminated) return;
+                if ((gameState.pendingBet + amount) > p.chips) return;
+
+                gameState.pendingBet = Math.max(0, gameState.pendingBet + amount);
+                SoundFX.chip();
+                updateBettingUI();
+            }
+
+            // ベット額クリア
+            function clearPendingBet() {
+                if (gameState.phase !== 'BETTING' || gameState.isBusy) return;
+                gameState.pendingBet = 0;
+                SoundFX.chip();
+                updateBettingUI();
+            }
+
+            // 持ちチップ全額をベット（MAX）
+            function setMaxBet() {
+                if (gameState.phase !== 'BETTING' || gameState.isBusy) return;
+                const p = gameState.players[gameState.activePlayerIndex];
+                if (!p || p.eliminated || p.chips <= 0) return;
+                gameState.pendingBet = p.chips;
+                SoundFX.chip();
+                updateBettingUI();
+            }
+
+            // 現在のプレイヤーのベットを確定し、全員完了したら初期カードを配る
+            function confirmCurrentPlayerBet() {
+                if (gameState.phase !== 'BETTING' || gameState.isBusy) return;
+                const p = gameState.players[gameState.activePlayerIndex];
+                if (!p || p.eliminated || gameState.pendingBet <= 0 || gameState.pendingBet > p.chips) return;
+
+                p.bet = gameState.pendingBet;
+                p.chips -= gameState.pendingBet;
+                gameState.pendingBet = 0;
+                SoundFX.chip();
+
+                const nextIdx = findNextActivePlayer(gameState.activePlayerIndex + 1);
+                if (nextIdx !== -1) {
+                    gameState.activePlayerIndex = nextIdx;
+                    renderAll();
+                } else {
+                    dealInitialCards();
+                }
+            }
+
+            // 初期カード配布（プレイヤー各2枚・ディーラー2枚）
+            function dealInitialCards() {
+                gameState.isBusy = true;
+                gameState.dealer.hand = [];
+                gameState.dealer.hideHoleCard = true;
+
+                for (const p of gameState.players) {
+                    p.hand = [];
+                    p.stood = false;
+                    p.doubled = false;
+                    p.roundResult = '';
+                }
+
+                for (let roundCard = 0; roundCard < 2; roundCard++) {
+                    for (const p of gameState.players) {
+                        if (!p.eliminated) {
+                            p.hand.push(drawCard());
+                        }
+                    }
+                    gameState.dealer.hand.push(drawCard());
+                }
+
+                gameState.phase = 'PLAYER_TURN';
+                gameState.activePlayerIndex = findNextActivePlayer(0);
+                gameState.isBusy = false;
+
+                if (gameState.activePlayerIndex === -1) {
+                    beginDealerTurn();
+                } else {
+                    renderAll();
+                }
+            }
+
+            // スプリット操作（未対応ペア時は安全に無効化/案内）
+            function handleSplit() {
+                if (gameState.phase !== 'PLAYER_TURN' || gameState.isBusy) return;
+                const p = gameState.players[gameState.activePlayerIndex];
+                if (!p || p.eliminated || p.hand.length !== 2 || p.chips < p.bet) return;
+                const rules = settings.rules || { doubleDown: true, split: true, insurance: true };
+                if (!rules.split) return;
+                if (p.hand[0].rank !== p.hand[1].rank) return;
+
+                // 単一ハンド構成のため追加ベットで2枚目を引き、そのまま手札を強化
+                p.chips -= p.bet;
+                p.bet *= 2;
+                SoundFX.chip();
+                p.hand.push(drawCard());
+                renderAll();
+            }
+
+            // イベントリスナー登録
+            if (dom.openSettingsBtn) {
+                dom.openSettingsBtn.addEventListener('click', openSettingsModal);
+            }
+            if (dom.openRulesBtn) {
+                dom.openRulesBtn.addEventListener('click', openSettingsModal);
+            }
+            if (dom.headerSettingsBtn) {
+                dom.headerSettingsBtn.addEventListener('click', openSettingsModal);
+            }
+            if (dom.headerGuideBtn) {
+                dom.headerGuideBtn.addEventListener('click', () => {
+                    SoundFX.chip();
+                    if (dom.guideModal) dom.guideModal.classList.remove('hidden');
+                });
+            }
+            if (dom.startGuideBtn) {
+                dom.startGuideBtn.addEventListener('click', () => {
+                    SoundFX.chip();
+                    if (dom.guideModal) dom.guideModal.classList.remove('hidden');
+                });
+            }
+            if (dom.closeGuideBtn) {
+                dom.closeGuideBtn.addEventListener('click', () => {
+                    if (dom.guideModal) dom.guideModal.classList.add('hidden');
+                });
+            }
+            if (dom.startRuleDouble) {
+                dom.startRuleDouble.addEventListener('click', () => {
+                    settings.rules = settings.rules || { doubleDown: true, split: true, insurance: true };
+                    settings.rules.doubleDown = !settings.rules.doubleDown;
+                    SoundFX.chip();
+                    renderStartScreenSettings();
+                });
+            }
+            if (dom.startRuleSplit) {
+                dom.startRuleSplit.addEventListener('click', () => {
+                    settings.rules = settings.rules || { doubleDown: true, split: true, insurance: true };
+                    settings.rules.split = !settings.rules.split;
+                    SoundFX.chip();
+                    renderStartScreenSettings();
+                });
+            }
+            if (dom.startRuleInsurance) {
+                dom.startRuleInsurance.addEventListener('click', () => {
+                    settings.rules = settings.rules || { doubleDown: true, split: true, insurance: true };
+                    settings.rules.insurance = !settings.rules.insurance;
+                    SoundFX.chip();
+                    renderStartScreenSettings();
+                });
+            }
+            if (dom.headerResetBtn) {
+                dom.headerResetBtn.addEventListener('click', () => {
+                    SoundFX.chip();
+                    gameState.phase = 'IDLE';
+                    gameState.isBusy = false;
+                    dom.roundRankingPanel.classList.add('hidden');
+                    dom.actionFooter.classList.add('hidden');
+                    dom.gameHeader.classList.add('hidden');
+                    dom.tableMain.classList.add('hidden');
+                    dom.startScreen.classList.remove('hidden');
+                    syncSummaryAndHeader();
+                });
+            }
+            dom.closeSettingsBtn.addEventListener('click', closeSettingsModal);
+            if (dom.closeRulesBtn) {
+                dom.closeRulesBtn.addEventListener('click', closeSettingsModal);
+            }
+            dom.saveSettingsBtn.addEventListener('click', saveSettingsModal);
+            if (dom.saveRulesBtn) {
+                dom.saveRulesBtn.addEventListener('click', saveSettingsModal);
+            }
+            dom.startGameBtn.addEventListener('click', startNewGame);
+
+            if (dom.startCountSelector) {
+                dom.startCountSelector.addEventListener('click', (e) => {
+                    const btn = e.target.closest('.start-count-opt');
+                    if (!btn) return;
+                    setStartPlayerCount(parseInt(btn.dataset.count, 10));
+                });
+            }
+
+            if (dom.startRoundsSelector) {
+                dom.startRoundsSelector.addEventListener('click', (e) => {
+                    const btn = e.target.closest('.start-round-opt');
+                    if (!btn) return;
+                    settings.maxRounds = Number(btn.dataset.rounds);
+                    renderStartScreenSettings();
+                });
+            }
+
+            if (dom.startInitialChips) {
+                dom.startInitialChips.addEventListener('change', (e) => {
+                    const raw = parseInt(e.target.value, 10);
+                    if (Number.isFinite(raw) && raw > 0) {
+                        settings.initialChips = Math.floor(raw);
+                    }
+                });
+            }
+
+            dom.soundToggleBtn.addEventListener('click', () => {
+                const next = !SoundFX.isEnabled();
+                SoundFX.setEnabled(next);
+                dom.soundOnIcon.classList.toggle('hidden', !next);
+                dom.soundOffIcon.classList.toggle('hidden', next);
+            });
+
+            // ベット操作・ターン操作・ラウンド進行ボタンのイベント登録
+            if (dom.bettingControls) {
+                dom.bettingControls.querySelectorAll('.bet-arrow').forEach((btn) => {
+                    btn.addEventListener('click', () => addBetChip(Number(btn.dataset.betStep)));
+                });
+            }
+
+            dom.clearBetBtn.addEventListener('click', clearPendingBet);
+            if (dom.maxBetBtn) {
+                dom.maxBetBtn.addEventListener('click', setMaxBet);
+            }
+            dom.confirmBetBtn.addEventListener('click', confirmCurrentPlayerBet);
+            dom.hitBtn.addEventListener('click', handleHit);
+            dom.standBtn.addEventListener('click', handleStand);
+            dom.doubleBtn.addEventListener('click', handleDouble);
+            if (dom.splitBtn) {
+                dom.splitBtn.addEventListener('click', handleSplit);
+            }
+
+            dom.nextRoundBtn.addEventListener('click', () => {
+                if (gameState.phase === 'ROUND_END') {
+                    startRound(gameState.round + 1);
+                } else if (gameState.phase === 'FINAL_END') {
+                    startNewGame();
+                }
+            });
+
+            // 初期表示同期
+            syncSummaryAndHeader();
+        })();
+    </script>
+    <script>
+        (() => {
+            const startFrame = document.getElementById('arcane-start-frame');
+            const endFrame = document.getElementById('arcane-end-frame');
+            const menuButton = document.getElementById('header-menu-btn');
+            const menuPanel = document.getElementById('header-menu-panel');
+            const baseRules = { doubleDown: true, split: true, insurance: true };
+
+            menuButton.addEventListener('click', () => {
+                const isOpen = !menuPanel.classList.contains('hidden');
+                menuPanel.classList.toggle('hidden', isOpen);
+                menuButton.setAttribute('aria-expanded', String(!isOpen));
+            });
+            document.addEventListener('click', (event) => {
+                if (!menuPanel.contains(event.target) && !menuButton.contains(event.target)) {
+                    menuPanel.classList.add('hidden');
+                    menuButton.setAttribute('aria-expanded', 'false');
+                }
+            });
+            menuPanel.addEventListener('click', (event) => {
+                if (event.target.closest('button')) {
+                    menuPanel.classList.add('hidden');
+                    menuButton.setAttribute('aria-expanded', 'false');
+                }
+            });
+
+            function showStart() {
+                endFrame.classList.remove('is-visible');
+                startFrame.src = '開始画面.html';
+                startFrame.classList.add('is-visible');
+            }
+
+            window.addEventListener('blackjack-finished', (event) => {
+                const ranking = encodeURIComponent(JSON.stringify(event.detail || []));
+                endFrame.src = `終了画面.html#${ranking}`;
+                endFrame.classList.add('is-visible');
+            });
+
+            window.addEventListener('message', (event) => {
+                const message = event.data;
+                if (message?.type === 'blackjack-start') {
+                    const levels = Array.isArray(message.cpuLevels) ? message.cpuLevels : [2];
+                    const count = Math.min(8, Math.max(1, levels.length + 1));
+                    const countButton = document.querySelector(`#start-count-selector [data-count="${count}"]`);
+                    countButton?.click();
+                    const names = ['プレイヤー1', ...levels.map((level, i) => `CPU${i + 1} Lv.${level}`)];
+                    document.querySelectorAll('#start-name-fields input').forEach((input, i) => {
+                        input.value = names[i] || `${i + 1}P`;
+                        input.dispatchEvent(new Event('input', { bubbles: true }));
+                    });
+                    const rules = { ...baseRules, ...(message.rules || {}) };
+                    [['doubleDown', 'start-rule-double'], ['split', 'start-rule-split'], ['insurance', 'start-rule-insurance']].forEach(([key, id]) => {
+                        const button = document.getElementById(id);
+                        if (button && button.textContent.includes('ON') !== !!rules[key]) button.click();
+                    });
+                    startFrame.classList.remove('is-visible');
+                    document.getElementById('start-game-btn').click();
+                } else if (message === 'blackjack-again') {
+                    showStart();
+                } else if (message === 'blackjack-home') {
+                    showStart();
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

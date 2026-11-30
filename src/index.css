@@ -1,0 +1,677 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   本格半円カジノテーブル & 十字中央ベット表示
+   ========================================================================== */
+.casino-table-shell {
+  width: 100%;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(ellipse at 50% 25%, #0e3f2c 0%, #062117 65%, #03110c 100%);
+  overflow: hidden;
+}
+
+.casino-header {
+  width: 100%;
+  min-height: 54px;
+  padding: 6px 14px;
+  background: linear-gradient(180deg, #0b2218 0%, #071911 100%);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  z-index: 30;
+  flex-shrink: 0;
+}
+
+@media (min-width: 900px) {
+  .casino-header {
+    min-height: 62px;
+    padding: 0 3.5vw;
+  }
+}
+
+.casino-brand {
+  font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+  font-size: clamp(0.95rem, 2vw, 1.3rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #e2be52;
+  white-space: nowrap;
+}
+
+.casino-board-stage {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  padding: 6px 8px 4px;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  position: relative;
+}
+
+@media (min-width: 900px) {
+  .casino-board-stage {
+    padding: 10px 2.2vw 6px;
+  }
+}
+
+.casino-semicircle-table {
+  position: relative;
+  width: 100%;
+  max-width: 1320px;
+  height: 100%;
+  border-radius: 26px 26px 48% 48% / 20px 20px 84% 84%;
+  background: radial-gradient(ellipse at 50% 28%, #15754e 0%, #0d5638 52%, #073824 90%, #052618 100%);
+  box-shadow:
+    inset 0 0 60px rgba(0, 0, 0, 0.55),
+    0 18px 45px rgba(0, 0, 0, 0.72);
+  overflow: hidden;
+}
+
+/* 重厚なマホガニー木製レール */
+.table-wood-rail {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 12px solid #4a2e14;
+  box-shadow:
+    inset 0 0 0 3px #2d1a0a,
+    inset 0 3px 10px rgba(255, 224, 150, 0.14);
+  pointer-events: none;
+  z-index: 4;
+}
+
+@media (min-width: 768px) {
+  .table-wood-rail {
+    border-width: 18px;
+  }
+}
+
+/* レール内側のゴールドトリムライン */
+.table-gold-trim {
+  position: absolute;
+  inset: 13px;
+  border-radius: 18px 18px 47% 47% / 14px 14px 83% 83%;
+  border: 2px solid rgba(226, 190, 82, 0.55);
+  pointer-events: none;
+  z-index: 4;
+}
+
+@media (min-width: 768px) {
+  .table-gold-trim {
+    inset: 20px;
+  }
+}
+
+.table-felt-markings {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* カジノボード左上のラウンド数表示 */
+.board-round-badge {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(4, 18, 12, 0.78);
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  color: #fde68a;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  z-index: 8;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+@media (min-width: 768px) {
+  .board-round-badge {
+    top: 26px;
+    left: 11%;
+    font-size: 13px;
+    padding: 5px 14px;
+  }
+}
+
+
+/* 右上山札（デッキスタック） */
+.deck-stack-wrapper {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  z-index: 8;
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .deck-stack-wrapper {
+    top: 26px;
+    right: 11%;
+  }
+}
+
+.deck-stack {
+  position: relative;
+  width: 2.35rem;
+  height: 3.3rem;
+  transform: rotate(-6deg);
+  transition: transform 0.14s ease;
+}
+
+@media (min-width: 768px) {
+  .deck-stack {
+    width: 3.15rem;
+    height: 4.45rem;
+  }
+}
+
+.deck-stack.is-pulsing {
+  transform: rotate(-6deg) scale(1.07);
+}
+
+.deck-card-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.38rem;
+  background:
+    repeating-linear-gradient(
+      45deg,
+      #991b1b,
+      #991b1b 5px,
+      #7f1d1d 5px,
+      #7f1d1d 10px
+    );
+  border: 2px solid #f8fafc;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
+}
+
+.deck-card-layer--1 {
+  transform: translate(4px, 4px);
+  opacity: 0.72;
+}
+
+.deck-card-layer--2 {
+  transform: translate(2px, 2px);
+  opacity: 0.88;
+}
+
+.deck-card-layer--top {
+  transform: translate(0, 0);
+  box-shadow:
+    inset 0 0 0 2px rgba(251, 191, 36, 0.45),
+    0 6px 14px rgba(0, 0, 0, 0.65);
+}
+
+
+.dealer-zone {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 5;
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .dealer-zone {
+    top: 26px;
+  }
+}
+
+.table-center-overlay {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 92%;
+  max-width: 470px;
+  display: flex;
+  justify-content: center;
+  z-index: 22;
+  pointer-events: none;
+}
+
+.center-betting-card {
+  pointer-events: auto;
+  width: 100%;
+  max-width: 390px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgba(5, 22, 15, 0.9);
+  border: 1.5px solid rgba(226, 190, 82, 0.65);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.68);
+  backdrop-filter: blur(8px);
+}
+
+.semicircle-seats-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.arc-seat {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 7px;
+  border-radius: 14px;
+  pointer-events: auto;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+  max-width: 140px;
+}
+
+@media (min-width: 768px) {
+  .arc-seat {
+    max-width: 215px;
+    padding: 6px 10px;
+    gap: 5px;
+  }
+}
+
+.arc-seat.is-human-seat {
+  background: rgba(6, 38, 25, 0.56);
+  border: 1px solid rgba(245, 196, 81, 0.52);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+.arc-seat.is-active-turn {
+  background: rgba(16, 185, 129, 0.18);
+  border: 2px solid #fbbf24;
+  box-shadow: 0 0 22px rgba(251, 191, 36, 0.45);
+}
+
+.bet-spot {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 2px dashed rgba(245, 217, 126, 0.45);
+  background: rgba(4, 24, 16, 0.52);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (min-width: 768px) {
+  .bet-spot {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+.bet-spot.has-bet {
+  border: 2px dashed #fde68a;
+  background: radial-gradient(circle, #dc2626 0%, #7f1d1d 100%);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.6);
+}
+
+.bet-chip-token {
+  font-size: 9px;
+  font-weight: 900;
+  color: #fef3c7;
+}
+
+@media (min-width: 768px) {
+  .bet-chip-token {
+    font-size: 11px;
+  }
+}
+
+.seat-nameplate {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: rgba(5, 18, 13, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  font-size: 10px;
+  font-weight: 700;
+  color: #e2e8f0;
+  white-space: nowrap;
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.seat-nameplate.is-human-plate {
+  background: linear-gradient(135deg, rgba(180, 132, 24, 0.92), rgba(133, 88, 12, 0.92));
+  border-color: #fde68a;
+  color: #ffffff;
+  font-weight: 900;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+
+.seat-nameplate.is-chip-bump {
+  transform: scale(1.1);
+  box-shadow: 0 0 18px rgba(52, 211, 153, 0.72);
+}
+
+.seat-name-text {
+  max-width: 84px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.seat-chips-text {
+  color: #fde047;
+  font-weight: 900;
+}
+
+.seat-nameplate.is-human-plate .seat-chips-text {
+  color: #fef9c3;
+}
+
+@media (min-width: 768px) {
+  .seat-nameplate {
+    font-size: 12px;
+    padding: 4px 10px;
+    gap: 7px;
+  }
+  .seat-name-text {
+    max-width: 130px;
+  }
+}
+
+/* 精算時チップ飛び・浮遊デルタアニメーション */
+.chip-flight-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 18;
+  overflow: hidden;
+}
+
+.chip-flight-token {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  margin-top: -14px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 900;
+  color: #fef9c3;
+  background: radial-gradient(circle, #dc2626 0%, #7f1d1d 100%);
+  border: 2px dashed #fde68a;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.65);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: chipFlightMove var(--chip-dur, 620ms) cubic-bezier(0.2, 0.85, 0.25, 1) var(--chip-delay, 0ms) forwards;
+}
+
+.chip-flight-token--bet,
+.chip-flight-token--win,
+.chip-flight-token--push,
+.chip-flight-token--lose {
+  background: radial-gradient(circle, #dc2626 0%, #7f1d1d 100%);
+  border-color: #fde68a;
+}
+
+@keyframes chipFlightMove {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--chip-start-x, 0px), var(--chip-start-y, 0px), 0) scale(0.75);
+  }
+  15% {
+    opacity: 1;
+    transform: translate3d(var(--chip-start-x, 0px), var(--chip-start-y, 0px), 0) scale(1.08);
+  }
+  85% {
+    opacity: 1;
+    transform: translate3d(var(--chip-end-x, 0px), var(--chip-end-y, 0px), 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--chip-end-x, 0px), var(--chip-end-y, 0px), 0) scale(0.65);
+  }
+}
+
+.chip-delta-pop {
+  position: absolute;
+  bottom: 105%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 25;
+  animation: chipDeltaFloat 1.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.chip-delta-pop--win {
+  background: rgba(6, 78, 59, 0.95);
+  color: #6ee7b7;
+  border: 1px solid #34d399;
+}
+
+.chip-delta-pop--push {
+  background: rgba(12, 74, 110, 0.95);
+  color: #bae6fd;
+  border: 1px solid #38bdf8;
+}
+
+.chip-delta-pop--lose {
+  background: rgba(127, 29, 29, 0.95);
+  color: #fecaca;
+  border: 1px solid #f87171;
+}
+
+@keyframes chipDeltaFloat {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.85);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -2px) scale(1.05);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -14px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -22px) scale(0.95);
+  }
+}
+
+/* カードタイル & 山札からの飛翔CSSアニメーション */
+.card-tile {
+  width: 2.15rem;
+  height: 3.05rem;
+  border-radius: 0.35rem;
+  background: linear-gradient(145deg, #fffef9 0%, #ece3cf 100%);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0.14rem 0.18rem;
+  position: relative;
+  flex-shrink: 0;
+  will-change: transform, opacity;
+}
+
+.card-tile.is-dealing-fly {
+  animation: deckCardFly 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes deckCardFly {
+  0% {
+    opacity: 0.45;
+    transform: translate3d(var(--deal-from-x, 120px), var(--deal-from-y, -180px), 0) scale(0.68) rotate(-14deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-tile.is-dealing-fly,
+  .chip-flight-token,
+  .chip-delta-pop {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+@media (min-width: 768px) {
+  .card-tile {
+    width: 3rem;
+    height: 4.25rem;
+    padding: 0.22rem 0.28rem;
+  }
+}
+
+.is-compact-seat .card-tile {
+  width: 1.85rem;
+  height: 2.6rem;
+}
+
+@media (min-width: 768px) {
+  .is-compact-seat .card-tile {
+    width: 2.5rem;
+    height: 3.55rem;
+  }
+}
+
+.card-back {
+  background:
+    repeating-linear-gradient(
+      45deg,
+      #991b1b,
+      #991b1b 5px,
+      #7f1d1d 5px,
+      #7f1d1d 10px
+    );
+  border: 2px solid #f8fafc;
+}
+
+/* 画面最下部のコンパクトなアクション専用ドック */
+.casino-action-dock {
+  width: 100%;
+  height: 64px;
+  padding: 6px 10px 8px;
+  background: rgba(4, 17, 12, 0.96);
+  border-top: 1px solid rgba(212, 175, 55, 0.42);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  z-index: 25;
+}
+
+.casino-action-dock-inner {
+  width: 100%;
+  max-width: 680px;
+}
+
+/* 4方向矢印の中央にベット額を配置する3x3グリッド */
+.bet-cross-pad {
+  display: grid;
+  grid-template-columns: 42px 72px 42px;
+  grid-template-rows: 34px 36px 34px;
+  gap: 4px;
+  align-items: center;
+  justify-items: center;
+}
+
+.bet-cross-btn {
+  width: 100%;
+  height: 100%;
+  border: 1px solid #c9a74c;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #274835 0%, #132b1e 100%);
+  color: #fde047;
+  font-size: 14px;
+  font-weight: 900;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.bet-cross-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #356348 0%, #1c3f2c 100%);
+}
+
+.bet-cross-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.bet-cross-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.bet-pos-up {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.bet-pos-left {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.bet-center-display {
+  grid-column: 2;
+  grid-row: 2;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  background: #071912;
+  border: 1.5px solid #e2be52;
+  color: #fde047;
+  font-size: 0.98rem;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+
+.bet-pos-right {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.bet-pos-down {
+  grid-column: 2;
+  grid-row: 3;
+}
+
+.modal-scroll {
+  max-height: 86dvh;
+  overflow-y: auto;
+}

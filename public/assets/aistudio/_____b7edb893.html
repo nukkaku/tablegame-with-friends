@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARCANE TABLE - ゲームスタートメニュー</title>
+    <!-- 角ゴシックフォント（Google Fonts + システムフォールバックで外部依存エラー時も確実に描画） -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* ==========================================================================
+           1. テーマトークン・リセット・角ゴシックフォント設定
+           ========================================================================== */
+        :root {
+            --bg-deep: #0b1021;
+            --bg-mid: #1a2342;
+            --surface-glass: rgba(20, 29, 56, 0.84);
+            --surface-glass-hover: rgba(31, 44, 82, 0.96);
+            --border-glass: rgba(148, 163, 184, 0.25);
+            --border-glass-hover: rgba(191, 219, 254, 0.58);
+            --text-light: #f8fafc;
+            --text-sub: #cbd5e1;
+            --text-muted: #94a3b8;
+            --btn-primary: #2563eb;
+            --btn-primary-hover: #1d4ed8;
+            --btn-purple: #7c3aed;
+            --btn-purple-hover: #6d28d9;
+            --border-purple: rgba(196, 181, 253, 0.52);
+            --btn-start-pink: #ec4899;
+            --btn-start-pink-bright: #f472b6;
+            --btn-start-pink-deep: #db2777;
+            --btn-start-pink-dark: #be185d;
+            --border-start-pink: rgba(251, 207, 232, 0.78);
+            --btn-secondary: rgba(23, 33, 62, 0.9);
+            --btn-secondary-hover: rgba(37, 52, 94, 0.98);
+            --font-kaku-gothic: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", "Noto Sans JP", sans-serif;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            width: 100%;
+            min-height: 100vh;
+            font-family: var(--font-kaku-gothic);
+            background-color: var(--bg-deep);
+            color: var(--text-light);
+            overflow: hidden; /* 多方向に流れる背景アイコンによるスクロールバー発生を防止 */
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ==========================================================================
+           2. 背景グラデーション・多方向フローアイコン・可読性補助レイヤー
+           ========================================================================== */
+        .bg-gradient-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background:
+                radial-gradient(circle at 50% 30%, rgba(56, 84, 156, 0.3) 0%, rgba(11, 16, 33, 0.92) 72%),
+                linear-gradient(155deg, var(--bg-deep) 0%, var(--bg-mid) 56%, #090d1b 100%);
+            pointer-events: none;
+        }
+
+        .bg-icons-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .stream-icon {
+            position: absolute;
+            top: 0;
+            left: 0;
+            will-change: transform, opacity;
+            filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.38));
+            user-select: none;
+        }
+
+        .stream-icon svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* 中央テキストとボタンのコントラストを保つソフトなビネット */
+        .center-scrim {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            background: radial-gradient(
+                circle at 50% 42%,
+                rgba(11, 16, 33, 0.56) 0%,
+                rgba(11, 16, 33, 0.18) 55%,
+                rgba(11, 16, 33, 0.38) 100%
+            );
+            pointer-events: none;
+        }
+
+        /* ==========================================================================
+           3. 画面レイアウト（左上「もどる」＋中央上部のビュー切替領域）
+           ========================================================================== */
+        .viewport-shell {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: clamp(16px, 3vw, 32px);
+        }
+
+        .top-bar {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+        }
+
+        /* 左上「もどる」ボタン（紫色） */
+        .back-btn {
+            font-family: var(--font-kaku-gothic);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            font-size: clamp(0.92rem, 1.4vw, 1rem);
+            font-weight: 700;
+            color: #ffffff;
+            background-color: var(--btn-purple);
+            border: 1px solid var(--border-purple);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(124, 58, 237, 0.42);
+            transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+        }
+
+        .back-btn:hover {
+            background-color: var(--btn-purple-hover);
+            border-color: rgba(221, 214, 254, 0.78);
+            transform: translateY(-1px);
+            box-shadow: 0 10px 24px rgba(109, 40, 217, 0.56);
+        }
+
+        .back-btn:active {
+            transform: translateY(1px);
+        }
+
+        /* メインビュー領域 */
+        .center-stage {
+            flex: 1;
+            width: 100%;
+            max-width: 720px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding-top: clamp(24px, 7vh, 76px);
+            padding-bottom: 36px;
+            text-align: center;
+        }
+
+        .view-panel {
+            width: 100%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .view-panel.is-active {
+            display: flex;
+        }
+
+        /* タイトル画面の見出し（シンプルな白系カラー、ゴシック体、上下装飾なし） */
+        .game-title {
+            font-family: var(--font-kaku-gothic);
+            font-size: clamp(2.15rem, 6.2vw, 4.15rem);
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            line-height: 1.2;
+            color: #f8fafc;
+            text-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
+            margin-bottom: 12px;
+            word-break: keep-all;
+        }
+
+        /* タイトル直下の参加人数表示 */
+        .participant-badge {
+            font-family: var(--font-kaku-gothic);
+            font-size: clamp(0.9rem, 1.55vw, 1.02rem);
+            font-weight: 700;
+            color: var(--text-sub);
+            background-color: var(--surface-glass);
+            border: 1px solid var(--border-glass);
+            border-radius: 999px;
+            padding: 6px 18px;
+            margin-bottom: clamp(28px, 5vh, 48px);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+        }
+
+        /* 設定画面一番上の見出し「設定変更」 */
+        .settings-heading {
+            font-family: var(--font-kaku-gothic);
+            font-size: clamp(1.9rem, 4.8vw, 3.1rem);
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            line-height: 1.25;
+            color: #f8fafc;
+            text-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+            margin-bottom: clamp(28px, 5vh, 48px);
+        }
+
+        /* 縦積みアクションボタン群 */
+        .button-column {
+            width: 100%;
+            max-width: 340px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .ui-btn {
+            font-family: var(--font-kaku-gothic);
+            width: 100%;
+            padding: 16px 24px;
+            font-size: clamp(1.05rem, 2vw, 1.18rem);
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            border-radius: var(--radius-lg);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+        }
+
+        .ui-btn:active {
+            transform: translateY(1px);
+        }
+
+        .ui-btn--primary {
+            color: #ffffff;
+            background-color: var(--btn-primary);
+            border: 1px solid rgba(147, 197, 253, 0.42);
+            box-shadow: 0 8px 24px rgba(37, 99, 235, 0.4);
+        }
+
+        .ui-btn--primary:hover {
+            background-color: var(--btn-primary-hover);
+            border-color: rgba(191, 219, 254, 0.72);
+            transform: translateY(-2px);
+            box-shadow: 0 12px 28px rgba(37, 99, 235, 0.52);
+        }
+
+        /* ゲームスタートボタン：完全不透明（opacity: 1 固定）のままピンク色とグローが点滅 */
+        @keyframes startButtonOpaqueBlink {
+            0%, 100% {
+                opacity: 1;
+                background-color: var(--btn-start-pink-bright);
+                border-color: #ffffff;
+                box-shadow: 0 0 24px rgba(244, 114, 182, 0.85), 0 8px 26px rgba(219, 39, 119, 0.6);
+                transform: scale(1);
+            }
+            50% {
+                opacity: 1;
+                background-color: var(--btn-start-pink-dark);
+                border-color: var(--border-start-pink);
+                box-shadow: 0 0 8px rgba(190, 24, 93, 0.45), 0 4px 14px rgba(131, 24, 67, 0.5);
+                transform: scale(0.985);
+            }
+        }
+
+        .ui-btn--start-pink {
+            opacity: 1;
+            color: #ffffff;
+            background-color: var(--btn-start-pink);
+            border: 2px solid var(--border-start-pink);
+            box-shadow: 0 8px 26px rgba(236, 72, 153, 0.52);
+            animation: startButtonOpaqueBlink 1.25s ease-in-out infinite;
+        }
+
+        .ui-btn--start-pink:hover {
+            opacity: 1;
+            background-color: var(--btn-start-pink-deep);
+            border-color: #ffffff;
+            transform: translateY(-2px) scale(1.01);
+            box-shadow: 0 0 26px rgba(244, 114, 182, 0.85), 0 12px 32px rgba(219, 39, 119, 0.65);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .ui-btn--start-pink {
+                animation: none;
+                opacity: 1;
+                transform: none;
+            }
+        }
+
+        .ui-btn--secondary {
+            color: var(--text-light);
+            background-color: var(--btn-secondary);
+            border: 1px solid var(--border-glass);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.36);
+        }
+
+        .ui-btn--secondary:hover {
+            background-color: var(--btn-secondary-hover);
+            border-color: var(--border-glass-hover);
+            transform: translateY(-2px);
+        }
+
+        /* ==========================================================================
+           4. ステータス通知トースト
+           ========================================================================== */
+        .toast-banner {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            z-index: 35;
+            transform: translate(-50%, 16px);
+            max-width: min(92vw, 560px);
+            width: max-content;
+            padding: 12px 20px;
+            border-radius: var(--radius-md);
+            background-color: rgba(15, 23, 42, 0.96);
+            border: 1px solid rgba(148, 163, 184, 0.4);
+            color: var(--text-light);
+            font-size: 0.94rem;
+            font-weight: 500;
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.58);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.24s ease, transform 0.24s ease;
+            text-align: center;
+        }
+
+        .toast-banner.is-visible {
+            opacity: 1;
+            transform: translate(-50%, 0);
+            pointer-events: auto;
+        }
+
+        /* ==========================================================================
+           5. プレイヤー設定 / ルール設定 / 遊び方 モーダル
+           ========================================================================== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background-color: rgba(4, 8, 20, 0.76);
+            backdrop-filter: blur(6px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-overlay.is-open {
+            display: flex;
+        }
+
+        .modal-dialog {
+            width: 100%;
+            max-width: 470px;
+            max-height: 90vh;
+            overflow-y: auto;
+            background-color: #131d38;
+            border: 1px solid rgba(148, 163, 184, 0.34);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            box-shadow: 0 22px 54px rgba(0, 0, 0, 0.7);
+            text-align: left;
+        }
+
+        .modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 14px;
+            margin-bottom: 18px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+        }
+
+        .modal-heading {
+            font-family: var(--font-kaku-gothic);
+            font-size: 1.22rem;
+            font-weight: 700;
+            color: var(--text-light);
+        }
+
+        .modal-close-btn {
+            font-family: var(--font-kaku-gothic);
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            background-color: rgba(30, 41, 68, 0.88);
+            color: var(--text-sub);
+            font-size: 1.05rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-close-btn:hover {
+            background-color: rgba(51, 65, 98, 0.98);
+            color: #ffffff;
+        }
+
+        .form-field {
+            margin-bottom: 16px;
+        }
+
+        .form-label-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 0.94rem;
+            font-weight: 700;
+            color: var(--text-sub);
+        }
+
+        .form-value-badge {
+            color: #93c5fd;
+            font-weight: 700;
+        }
+
+        /* 上部の参加者一覧（プレイヤー → CPUの順、各CPUのレベル変更セレクト付き） */
+        .roster-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 12px;
+            border-radius: 12px;
+            background-color: rgba(11, 17, 36, 0.88);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+        }
+
+        .roster-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 9px 12px;
+            border-radius: 9px;
+            background-color: rgba(20, 29, 56, 0.88);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+        }
+
+        .roster-name {
+            font-size: 0.94rem;
+            font-weight: 700;
+            color: var(--text-light);
+        }
+
+        .roster-role-tag {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #93c5fd;
+            background-color: rgba(37, 99, 235, 0.22);
+            border: 1px solid rgba(147, 197, 253, 0.34);
+            padding: 3px 9px;
+            border-radius: 999px;
+        }
+
+        .roster-cpu-control {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* フッターボタン直上の「CPUを増やす」「CPUを減らす」ボタン群 */
+        .cpu-action-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .cpu-adjust-btn {
+            font-family: var(--font-kaku-gothic);
+            flex: 1;
+            padding: 11px 14px;
+            border-radius: var(--radius-md);
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: var(--text-light);
+            background-color: var(--btn-secondary);
+            border: 1px solid var(--border-glass);
+            cursor: pointer;
+            transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+        }
+
+        .cpu-adjust-btn:hover:not(:disabled) {
+            background-color: var(--btn-secondary-hover);
+            border-color: var(--border-glass-hover);
+            transform: translateY(-1px);
+        }
+
+        .cpu-adjust-btn:disabled {
+            opacity: 0.42;
+            cursor: not-allowed;
+        }
+
+        .form-select {
+            font-family: var(--font-kaku-gothic);
+            padding: 7px 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(148, 163, 184, 0.28);
+            background-color: #0b1124;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .form-select--full {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .form-range {
+            width: 100%;
+            accent-color: #3b82f6;
+            cursor: pointer;
+        }
+
+        .modal-footer-actions {
+            margin-top: 14px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .modal-btn {
+            font-family: var(--font-kaku-gothic);
+            flex: 1;
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            font-size: 0.96rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .modal-btn--cancel {
+            background-color: rgba(30, 41, 68, 0.88);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            color: var(--text-sub);
+        }
+
+        .modal-btn--cancel:hover {
+            background-color: rgba(51, 65, 98, 0.98);
+            color: #ffffff;
+        }
+
+        .modal-btn--save {
+            background-color: var(--btn-primary);
+            border: 1px solid rgba(147, 197, 253, 0.38);
+            color: #ffffff;
+        }
+
+        .modal-btn--save:hover {
+            background-color: var(--btn-primary-hover);
+        }
+
+        .howto-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .howto-item {
+            padding: 12px 14px;
+            border-radius: 10px;
+            background-color: rgba(11, 17, 36, 0.88);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            color: var(--text-sub);
+            font-size: 0.93rem;
+            line-height: 1.55;
+        }
+
+        .howto-item strong {
+            display: block;
+            color: var(--text-light);
+            font-size: 0.96rem;
+            margin-bottom: 4px;
+        }
+
+        @media (max-width: 480px) {
+            .center-stage {
+                padding-top: 28px;
+            }
+            .button-column {
+                max-width: 100%;
+            }
+            .cpu-action-row {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 背景グラデーション -->
+    <div class="bg-gradient-layer" aria-hidden="true"></div>
+
+    <!-- 多方向に流れるボードゲーム・カードゲームアイコン群 -->
+    <div id="bgIconsLayer" class="bg-icons-layer" aria-hidden="true"></div>
+
+    <!-- 中央可読性補助レイヤー -->
+    <div class="center-scrim" aria-hidden="true"></div>
+
+    <!-- メイン画面シェル -->
+    <div class="viewport-shell">
+        <header class="top-bar">
+            <button type="button" id="backButton" class="back-btn" aria-label="もどる">
+                <span aria-hidden="true">←</span>
+                <span>もどる</span>
+            </button>
+        </header>
+
+        <main class="center-stage">
+            <!-- タイトル画面（初期表示） -->
+            <section id="titleView" class="view-panel is-active" aria-label="タイトル画面">
+                <h1 class="game-title">ARCANE TABLE</h1>
+                <div id="titleParticipantCount" class="participant-badge">参加人数: 4人（プレイヤー1・CPU1〜3）</div>
+                <div class="button-column">
+                    <button type="button" id="startGameButton" class="ui-btn ui-btn--start-pink">
+                        <span>ゲームスタート</span>
+                    </button>
+                    <button type="button" id="howToPlayButton" class="ui-btn ui-btn--secondary">
+                        <span>遊び方</span>
+                    </button>
+                    <button type="button" id="openSettingsViewButton" class="ui-btn ui-btn--secondary">
+                        <span>設定変更</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- 設定変更画面（設定変更ボタン押下後に表示） -->
+            <section id="settingsView" class="view-panel" aria-label="設定変更画面">
+                <h2 class="settings-heading">設定変更</h2>
+                <div class="button-column">
+                    <button type="button" id="playerSettingsButton" class="ui-btn ui-btn--secondary">
+                        <span>プレイヤー設定</span>
+                    </button>
+                    <button type="button" id="ruleSettingsButton" class="ui-btn ui-btn--secondary">
+                        <span>ルール設定</span>
+                    </button>
+                    <button type="button" id="confirmSettingsButton" class="ui-btn ui-btn--primary">
+                        <span>保存する</span>
+                    </button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- 通知トースト -->
+    <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
+
+    <!-- プレイヤー設定モーダル -->
+    <div id="playerModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="playerModalTitle">
+        <div class="modal-dialog">
+            <div class="modal-head">
+                <h3 id="playerModalTitle" class="modal-heading">プレイヤー設定</h3>
+                <button type="button" id="closePlayerModal" class="modal-close-btn" aria-label="閉じる">✕</button>
+            </div>
+
+            <div class="form-field" style="margin-bottom: 0;">
+                <div class="form-label-row">
+                    <span>メンバー一覧</span>
+                    <span id="modalTotalParticipants" class="form-value-badge">合計: 4人</span>
+                </div>
+                <div id="rosterList" class="roster-list" aria-label="参加メンバー一覧"></div>
+            </div>
+
+            <!-- 下部ボタンの上に配置するCPU増減ボタン -->
+            <div class="cpu-action-row">
+                <button type="button" id="addCpuButton" class="cpu-adjust-btn">CPUを増やす</button>
+                <button type="button" id="removeCpuButton" class="cpu-adjust-btn">CPUを減らす</button>
+            </div>
+
+            <div class="modal-footer-actions">
+                <button type="button" id="cancelPlayerModal" class="modal-btn modal-btn--cancel">キャンセル</button>
+                <button type="button" id="savePlayerModal" class="modal-btn modal-btn--save">保存する</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ルール設定モーダル -->
+    <div id="ruleModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="ruleModalTitle">
+        <div class="modal-dialog">
+            <div class="modal-head">
+                <h3 id="ruleModalTitle" class="modal-heading">ルール設定</h3>
+                <button type="button" id="closeRuleModal" class="modal-close-btn" aria-label="閉じる">✕</button>
+            </div>
+
+            <div class="form-field">
+                <div class="form-label-row">
+                    <label for="turnTimerSelect">ターン制限時間</label>
+                </div>
+                <select id="turnTimerSelect" class="form-select form-select--full">
+                    <option value="30">30秒</option>
+                    <option value="60" selected>60秒</option>
+                    <option value="90">90秒</option>
+                    <option value="0">無制限</option>
+                </select>
+            </div>
+
+            <div class="form-field">
+                <div class="form-label-row">
+                    <label for="startingCardsRange">初期手札枚数</label>
+                    <span id="startingCardsValue" class="form-value-badge">5枚</span>
+                </div>
+                <input type="range" id="startingCardsRange" class="form-range" min="3" max="10" value="5">
+            </div>
+
+            <div class="form-field">
+                <div class="form-label-row">
+                    <label for="victoryPointsRange">勝利ポイント</label>
+                    <span id="victoryPointsValue" class="form-value-badge">10pt</span>
+                </div>
+                <input type="range" id="victoryPointsRange" class="form-range" min="5" max="25" step="5" value="10">
+            </div>
+
+            <div class="modal-footer-actions">
+                <button type="button" id="cancelRuleModal" class="modal-btn modal-btn--cancel">キャンセル</button>
+                <button type="button" id="saveRuleModal" class="modal-btn modal-btn--save">保存する</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 遊び方モーダル -->
+    <div id="howToPlayModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="howToPlayModalTitle">
+        <div class="modal-dialog">
+            <div class="modal-head">
+                <h3 id="howToPlayModalTitle" class="modal-heading">遊び方</h3>
+                <button type="button" id="closeHowToPlayModal" class="modal-close-btn" aria-label="閉じる">✕</button>
+            </div>
+
+            <ul class="howto-list">
+                <li class="howto-item">
+                    <strong>1. ゲームの準備</strong>
+                    「設定変更」からCPUの増減やCPUレベル（Lv.1〜Lv.5）、初期手札枚数・勝利ポイント・制限時間などのルールを設定できます。
+                </li>
+                <li class="howto-item">
+                    <strong>2. ターンの進行</strong>
+                    自分のターンになったら手札のカードを出したり、サイコロやボードマスを活用して戦略的にポイントを獲得します。
+                </li>
+                <li class="howto-item">
+                    <strong>3. 勝利条件</strong>
+                    設定した勝利ポイントに先に到達したプレイヤーの勝利となります。
+                </li>
+            </ul>
+
+            <div class="modal-footer-actions">
+                <button type="button" id="okHowToPlayModal" class="modal-btn modal-btn--save">閉じる</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 未保存変更の破棄確認モーダル -->
+    <div id="discardConfirmModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="discardConfirmMessage">
+        <div class="modal-dialog">
+            <p id="discardConfirmMessage" class="howto-item" style="margin-bottom: 0; color: var(--text-light); font-weight: 700; text-align: center;">
+                変更内容が破棄されます。よろしいですか？
+            </p>
+            <div class="modal-footer-actions">
+                <button type="button" id="confirmDiscardButton" class="modal-btn modal-btn--save">破棄</button>
+                <button type="button" id="cancelDiscardButton" class="modal-btn modal-btn--cancel">戻る</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            /* ======================================================================
+               1. ボードゲーム・カードゲーム SVGアイコン定義
+               ====================================================================== */
+            const BOARD_CARD_ICONS = [
+                // サイコロ
+                `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="8" y="8" width="48" height="48" rx="12" stroke="#e2e8f0" stroke-width="3" fill="rgba(226,232,240,0.09)"/>
+                    <circle cx="21" cy="21" r="3.8" fill="#f8fafc"/>
+                    <circle cx="43" cy="21" r="3.8" fill="#f8fafc"/>
+                    <circle cx="32" cy="32" r="3.8" fill="#f8fafc"/>
+                    <circle cx="21" cy="43" r="3.8" fill="#f8fafc"/>
+                    <circle cx="43" cy="43" r="3.8" fill="#f8fafc"/>
+                </svg>`,
+                // トランプカード（スペード）
+                `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="13" y="6" width="38" height="52" rx="6" stroke="#cbd5e1" stroke-width="2.8" fill="rgba(203,213,225,0.09)"/>
+                    <path d="M32 17.5C24.5 26 18 30.8 18 37.2C18 41.5 21.3 44.2 25 44.2C27.8 44.2 30 42.8 31.2 40.8L28.5 48.8H35.5L32.8 40.8C34 42.8 36.2 44.2 39 44.2C42.7 44.2 46 41.5 46 37.2C46 30.8 39.5 26 32 17.5Z" fill="#e2e8f0"/>
+                </svg>`,
+                // トランプカード（ハート）
+                `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="13" y="6" width="38" height="52" rx="6" stroke="#fda4af" stroke-width="2.8" fill="rgba(253,164,175,0.09)"/>
+                    <path d="M32 46.5C32 46.5 18.5 37.4 18.5 27.6C18.5 23.4 21.8 20.5 25.6 20.5C28.4 20.5 30.8 22 32 24.3C33.2 22 35.6 20.5 38.4 20.5C42.2 20.5 45.5 23.4 45.5 27.6C45.5 37.4 32 46.5 32 46.5Z" fill="#fda4af"/>
+                </svg>`,
+                // トランプカード（ダイヤ）
+                `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="13" y="6" width="38" height="52" rx="6" stroke="#93c5fd" stroke-width="2.8" fill="rgba(147,197,253,0.09)"/>
+                    <path d="M32 16.5L43.5 32L32 47.5L20.5 32L32 16.5Z" fill="#93c5fd"/>
+                </svg>`,
+                // トランプカード（クラブ）
+                `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="13" y="6" width="38" height="52" rx="6" stroke="#86efac" stroke-width="2.8" fill="rgba(134,239,172,0.09)"/>
+                    <circle cx="32" cy="23.5" r="6.5" fill="#86efac"/>
+                    <circle cx="23.5" cy="34.5" r="6.5" fill="#86efac"/>
+                    <circle cx="40.5" cy="34.5" r="6.5" fill="#86efac"/>
+                    <path d="M29.2 35H34.8L36.8 48H27.2L29.2 35Z" fill="#86efac"/>
+                </svg>`,
+                // チェスの駒（ナイト/ポーン）
+                `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M22 49H42L39.5 41H24.5L22 49Z" stroke="#e2e8f0" stroke-width="3" stroke-linejoin="round" fill="rgba(226,232,240,0.1)"/>
+                    <path d="M26 41L28.5 27C28.5 27 22.5 26.5 22.5 21.5C22.5 17.5 26.5 14 32.5 14C38.5 14 42.5 18 42.5 24C42.5 29.5 37.5 32.5 36.5 41" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="29" cy="20" r="1.8" fill="#f8fafc"/>
+                    <line x1="17" y1="53" x2="47" y2="53" stroke="#e2e8f0" stroke-width="3.2" stroke-linecap="round"/>
+                </svg>`,
+                // ボードタイル（市松・グリッド盤面）
+                `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="10" y="10" width="44" height="44" rx="7" stroke="#cbd5e1" stroke-width="2.8" fill="rgba(203,213,225,0.08)"/>
+                    <rect x="10" y="10" width="14.6" height="14.6" fill="rgba(226,232,240,0.36)"/>
+                    <rect x="39.4" y="10" width="14.6" height="14.6" fill="rgba(226,232,240,0.36)"/>
+                    <rect x="24.7" y="24.7" width="14.6" height="14.6" fill="rgba(226,232,240,0.36)"/>
+                    <rect x="10" y="39.4" width="14.6" height="14.6" fill="rgba(226,232,240,0.36)"/>
+                    <rect x="39.4" y="39.4" width="14.6" height="14.6" fill="rgba(226,232,240,0.36)"/>
+                </svg>`,
+                // トークン・パズルピース
+                `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="32" cy="32" r="21" stroke="#fcd34d" stroke-width="2.9" fill="rgba(252,211,77,0.09)"/>
+                    <circle cx="32" cy="32" r="12.5" stroke="#fcd34d" stroke-width="2.3" stroke-dasharray="5 5"/>
+                    <circle cx="32" cy="32" r="4.2" fill="#fcd34d"/>
+                </svg>`
+            ];
+
+            /* ======================================================================
+               2. 多方向フローアニメーション（64px〜104px・高めの最小不透明度）
+               ====================================================================== */
+            const bgIconsLayer = document.getElementById('bgIconsLayer');
+            const STREAM_VECTORS = [
+                { dx: 1, dy: 0 },
+                { dx: -1, dy: 0 },
+                { dx: 0, dy: 1 },
+                { dx: 0, dy: -1 },
+                { dx: 0.78, dy: 0.62 },
+                { dx: -0.78, dy: 0.62 },
+                { dx: 0.78, dy: -0.62 },
+                { dx: -0.78, dy: -0.62 }
+            ];
+
+            const particles = [];
+            let lastFrameTime = null;
+
+            function randBetween(min, max) {
+                return min + Math.random() * (max - min);
+            }
+
+            function resetParticle(item, scatterInsideViewport) {
+                const vw = window.innerWidth;
+                const vh = window.innerHeight;
+                const vec = STREAM_VECTORS[Math.floor(Math.random() * STREAM_VECTORS.length)];
+                const size = Math.round(randBetween(64, 104));
+                const speed = randBetween(26, 62);
+                const opacity = randBetween(0.28, 0.44);
+                const rotation = randBetween(0, 360);
+                const rotationVel = randBetween(-22, 22);
+                const wavePhase = randBetween(0, Math.PI * 2);
+                const waveFreq = randBetween(1.1, 2.2);
+                const waveAmp = randBetween(8, 18);
+
+                const norm = Math.hypot(vec.dx, vec.dy) || 1;
+                const vx = (vec.dx / norm) * speed;
+                const vy = (vec.dy / norm) * speed;
+
+                const pad = size + 52;
+                let x = randBetween(-pad, vw + pad);
+                let y = randBetween(-pad, vh + pad);
+
+                if (vec.dx > 0.2) {
+                    x = -pad;
+                } else if (vec.dx < -0.2) {
+                    x = vw + pad;
+                }
+
+                if (vec.dy > 0.2) {
+                    y = -pad;
+                } else if (vec.dy < -0.2) {
+                    y = vh + pad;
+                }
+
+                if (scatterInsideViewport) {
+                    x = randBetween(-size * 0.4, vw + size * 0.4);
+                    y = randBetween(-size * 0.4, vh + size * 0.4);
+                }
+
+                item.size = size;
+                item.x = x;
+                item.y = y;
+                item.vx = vx;
+                item.vy = vy;
+                item.rotation = rotation;
+                item.rotationVel = rotationVel;
+                item.wavePhase = wavePhase;
+                item.waveFreq = waveFreq;
+                item.waveAmp = waveAmp;
+                item.age = randBetween(0, 12);
+
+                item.el.style.width = `${size}px`;
+                item.el.style.height = `${size}px`;
+                item.el.style.opacity = opacity.toFixed(3);
+            }
+
+            function renderParticle(item) {
+                const perpX = -item.vy;
+                const perpY = item.vx;
+                const perpLen = Math.hypot(perpX, perpY) || 1;
+                const offset = Math.sin(item.age * item.waveFreq + item.wavePhase) * item.waveAmp;
+
+                const drawX = item.x + (perpX / perpLen) * offset;
+                const drawY = item.y + (perpY / perpLen) * offset;
+
+                item.el.style.transform = `translate3d(${drawX.toFixed(1)}px, ${drawY.toFixed(1)}px, 0) rotate(${item.rotation.toFixed(1)}deg)`;
+            }
+
+            function isOutside(item) {
+                const vw = window.innerWidth;
+                const vh = window.innerHeight;
+                const bound = item.size + 120;
+                return (
+                    item.x < -bound ||
+                    item.x > vw + bound ||
+                    item.y < -bound ||
+                    item.y > vh + bound
+                );
+            }
+
+            function initBackgroundStream() {
+                bgIconsLayer.innerHTML = '';
+                particles.length = 0;
+
+                const total = window.innerWidth < 640 ? 14 : 22;
+                for (let i = 0; i < total; i++) {
+                    const el = document.createElement('div');
+                    el.className = 'stream-icon';
+                    el.innerHTML = BOARD_CARD_ICONS[i % BOARD_CARD_ICONS.length];
+                    bgIconsLayer.appendChild(el);
+
+                    const item = { el };
+                    resetParticle(item, true);
+                    particles.push(item);
+                    renderParticle(item);
+                }
+            }
+
+            function tickStream(now) {
+                if (lastFrameTime === null) {
+                    lastFrameTime = now;
+                }
+                const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
+                lastFrameTime = now;
+
+                for (let i = 0; i < particles.length; i++) {
+                    const p = particles[i];
+                    p.age += dt;
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.rotation += p.rotationVel * dt;
+
+                    if (isOutside(p)) {
+                        resetParticle(p, false);
+                    }
+                    renderParticle(p);
+                }
+
+                window.requestAnimationFrame(tickStream);
+            }
+
+            /* ======================================================================
+               3. 画面切替・プレイヤー（CPU増減・Lv.1〜5）・ルール・遊び方制御
+               ====================================================================== */
+            const MIN_CPU = 0;
+            const MAX_CPU = 5; // 最大5体のCPUまで追加可能
+
+            const backButton = document.getElementById('backButton');
+            const titleView = document.getElementById('titleView');
+            const settingsView = document.getElementById('settingsView');
+            const titleParticipantCount = document.getElementById('titleParticipantCount');
+            const startGameButton = document.getElementById('startGameButton');
+            const howToPlayButton = document.getElementById('howToPlayButton');
+            const openSettingsViewButton = document.getElementById('openSettingsViewButton');
+            const playerSettingsButton = document.getElementById('playerSettingsButton');
+            const ruleSettingsButton = document.getElementById('ruleSettingsButton');
+            const confirmSettingsButton = document.getElementById('confirmSettingsButton');
+            const toastBanner = document.getElementById('toastBanner');
+
+            // 未保存変更の破棄確認モーダル要素
+            const discardConfirmModal = document.getElementById('discardConfirmModal');
+            const confirmDiscardButton = document.getElementById('confirmDiscardButton');
+            const cancelDiscardButton = document.getElementById('cancelDiscardButton');
+
+            // プレイヤー設定モーダル要素
+            const playerModal = document.getElementById('playerModal');
+            const closePlayerModal = document.getElementById('closePlayerModal');
+            const cancelPlayerModal = document.getElementById('cancelPlayerModal');
+            const savePlayerModal = document.getElementById('savePlayerModal');
+            const modalTotalParticipants = document.getElementById('modalTotalParticipants');
+            const rosterList = document.getElementById('rosterList');
+            const addCpuButton = document.getElementById('addCpuButton');
+            const removeCpuButton = document.getElementById('removeCpuButton');
+
+            // ルール設定モーダル要素
+            const ruleModal = document.getElementById('ruleModal');
+            const closeRuleModal = document.getElementById('closeRuleModal');
+            const cancelRuleModal = document.getElementById('cancelRuleModal');
+            const saveRuleModal = document.getElementById('saveRuleModal');
+            const turnTimerSelect = document.getElementById('turnTimerSelect');
+            const startingCardsRange = document.getElementById('startingCardsRange');
+            const startingCardsValue = document.getElementById('startingCardsValue');
+            const victoryPointsRange = document.getElementById('victoryPointsRange');
+            const victoryPointsValue = document.getElementById('victoryPointsValue');
+
+            // 遊び方モーダル要素
+            const howToPlayModal = document.getElementById('howToPlayModal');
+            const closeHowToPlayModal = document.getElementById('closeHowToPlayModal');
+            const okHowToPlayModal = document.getElementById('okHowToPlayModal');
+
+            let currentView = 'title'; // 'title' | 'settings'
+            let pendingDiscardAction = null;
+            let toastTimer = null;
+
+            const gameConfig = {
+                registeredPlayers: ['プレイヤー1'],
+                cpuLevels: [1, 2, 3], // 各CPUのレベル (1〜5)
+                turnTimer: 60,
+                startingCards: 5,
+                victoryPoints: 10
+            };
+
+            let draftCpuLevels = [];
+
+            function buildMemberSummary(players, cpuLevels) {
+                const playerPart = players.map((name) => name);
+                const cpuPart = cpuLevels.map((lv, idx) => `CPU${idx + 1}(Lv.${lv})`);
+                return playerPart.concat(cpuPart).join('・');
+            }
+
+            function getTotalParticipants(players, cpuLevels) {
+                return players.length + cpuLevels.length;
+            }
+
+            function syncTitleParticipantDisplay() {
+                const total = getTotalParticipants(gameConfig.registeredPlayers, gameConfig.cpuLevels);
+                const breakdown = buildMemberSummary(gameConfig.registeredPlayers, gameConfig.cpuLevels);
+                titleParticipantCount.textContent = `参加人数: ${total}人（${breakdown}）`;
+            }
+
+            function showToast(text) {
+                toastBanner.textContent = text;
+                toastBanner.classList.add('is-visible');
+                if (toastTimer) {
+                    window.clearTimeout(toastTimer);
+                }
+                toastTimer = window.setTimeout(() => {
+                    toastBanner.classList.remove('is-visible');
+                }, 3200);
+            }
+
+            function switchView(nextView) {
+                currentView = nextView;
+                if (nextView === 'settings') {
+                    titleView.classList.remove('is-active');
+                    settingsView.classList.add('is-active');
+                } else {
+                    pendingDiscardAction = null;
+                    settingsView.classList.remove('is-active');
+                    titleView.classList.add('is-active');
+                }
+            }
+
+            function openDiscardConfirm(onDiscard) {
+                pendingDiscardAction = onDiscard;
+                discardConfirmModal.classList.add('is-open');
+                cancelDiscardButton.focus();
+            }
+
+            function closeDiscardConfirm() {
+                discardConfirmModal.classList.remove('is-open');
+                pendingDiscardAction = null;
+            }
+
+            confirmDiscardButton.addEventListener('click', () => {
+                const action = pendingDiscardAction;
+                closeDiscardConfirm();
+                if (typeof action === 'function') {
+                    action();
+                }
+                showToast('変更内容を破棄しました。');
+            });
+
+            cancelDiscardButton.addEventListener('click', () => {
+                closeDiscardConfirm();
+            });
+
+            backButton.addEventListener('click', () => {
+                if (currentView === 'settings') {
+                    switchView('title');
+                    showToast('タイトル画面にもどりました。');
+                } else {
+                    showToast('前の画面にもどります。');
+                }
+            });
+
+            startGameButton.addEventListener('click', () => {
+                const total = getTotalParticipants(gameConfig.registeredPlayers, gameConfig.cpuLevels);
+                const summary = buildMemberSummary(gameConfig.registeredPlayers, gameConfig.cpuLevels);
+                const timerLabel = gameConfig.turnTimer === 0 ? '無制限' : `${gameConfig.turnTimer}秒`;
+                showToast(`ゲームスタート！（${total}人: ${summary}・初期${gameConfig.startingCards}枚・勝利${gameConfig.victoryPoints}pt・${timerLabel}）`);
+            });
+
+            openSettingsViewButton.addEventListener('click', () => {
+                switchView('settings');
+            });
+
+            confirmSettingsButton.addEventListener('click', () => {
+                syncTitleParticipantDisplay();
+                switchView('title');
+                const total = getTotalParticipants(gameConfig.registeredPlayers, gameConfig.cpuLevels);
+                showToast(`設定を保存しました（参加人数: ${total}人）。`);
+            });
+
+            /* --- プレイヤー設定モーダル（上にプレイヤー→CPUの順で並べ、各CPUのレベル変更可、下にCPU増減ボタン） --- */
+            function hasPlayerModalChanges() {
+                if (draftCpuLevels.length !== gameConfig.cpuLevels.length) {
+                    return true;
+                }
+                for (let i = 0; i < draftCpuLevels.length; i++) {
+                    if (draftCpuLevels[i] !== gameConfig.cpuLevels[i]) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            function renderRosterAndControls() {
+                const total = getTotalParticipants(gameConfig.registeredPlayers, draftCpuLevels);
+                modalTotalParticipants.textContent = `合計: ${total}人`;
+
+                addCpuButton.disabled = draftCpuLevels.length >= MAX_CPU;
+                removeCpuButton.disabled = draftCpuLevels.length <= MIN_CPU;
+
+                rosterList.innerHTML = '';
+
+                // 1. 登録済みプレイヤーを先に表示
+                gameConfig.registeredPlayers.forEach((playerName) => {
+                    const row = document.createElement('div');
+                    row.className = 'roster-row';
+
+                    const nameEl = document.createElement('span');
+                    nameEl.className = 'roster-name';
+                    nameEl.textContent = playerName;
+
+                    const tagEl = document.createElement('span');
+                    tagEl.className = 'roster-role-tag';
+                    tagEl.textContent = 'プレイヤー';
+
+                    row.appendChild(nameEl);
+                    row.appendChild(tagEl);
+                    rosterList.appendChild(row);
+                });
+
+                // 2. 続けてCPUを表示し、各CPUのレベル（Lv.1〜Lv.5）を選択可能にする
+                draftCpuLevels.forEach((level, idx) => {
+                    const row = document.createElement('div');
+                    row.className = 'roster-row';
+
+                    const nameEl = document.createElement('span');
+                    nameEl.className = 'roster-name';
+                    nameEl.textContent = `CPU${idx + 1}`;
+
+                    const controlWrap = document.createElement('div');
+                    controlWrap.className = 'roster-cpu-control';
+
+                    const select = document.createElement('select');
+                    select.className = 'form-select';
+                    select.setAttribute('aria-label', `CPU${idx + 1}のLv`);
+
+                    for (let lv = 1; lv <= 5; lv++) {
+                        const opt = document.createElement('option');
+                        opt.value = String(lv);
+                        opt.textContent = `Lv.${lv}`;
+                        if (lv === level) {
+                            opt.selected = true;
+                        }
+                        select.appendChild(opt);
+                    }
+
+                    select.addEventListener('change', () => {
+                        draftCpuLevels[idx] = Number(select.value);
+                    });
+
+                    controlWrap.appendChild(select);
+
+                    row.appendChild(nameEl);
+                    row.appendChild(controlWrap);
+                    rosterList.appendChild(row);
+                });
+            }
+
+            function openPlayerDialog() {
+                draftCpuLevels = gameConfig.cpuLevels.slice();
+                renderRosterAndControls();
+                playerModal.classList.add('is-open');
+                closePlayerModal.focus();
+            }
+
+            function forceClosePlayerDialog() {
+                playerModal.classList.remove('is-open');
+                playerSettingsButton.focus();
+            }
+
+            function attemptClosePlayerDialog() {
+                if (hasPlayerModalChanges()) {
+                    openDiscardConfirm(() => {
+                        forceClosePlayerDialog();
+                    });
+                } else {
+                    forceClosePlayerDialog();
+                }
+            }
+
+            playerSettingsButton.addEventListener('click', openPlayerDialog);
+            closePlayerModal.addEventListener('click', attemptClosePlayerDialog);
+            cancelPlayerModal.addEventListener('click', attemptClosePlayerDialog);
+
+            addCpuButton.addEventListener('click', () => {
+                if (draftCpuLevels.length < MAX_CPU) {
+                    draftCpuLevels.push(1);
+                    renderRosterAndControls();
+                }
+            });
+
+            removeCpuButton.addEventListener('click', () => {
+                if (draftCpuLevels.length > MIN_CPU) {
+                    draftCpuLevels.pop();
+                    renderRosterAndControls();
+                }
+            });
+
+            savePlayerModal.addEventListener('click', () => {
+                gameConfig.cpuLevels = draftCpuLevels.slice();
+                syncTitleParticipantDisplay();
+                forceClosePlayerDialog();
+                const total = getTotalParticipants(gameConfig.registeredPlayers, gameConfig.cpuLevels);
+                showToast(`プレイヤー設定を更新しました（合計${total}人）。`);
+            });
+
+            /* --- ルール設定モーダル --- */
+            function hasRuleModalChanges() {
+                return (
+                    Number(turnTimerSelect.value) !== gameConfig.turnTimer ||
+                    Number(startingCardsRange.value) !== gameConfig.startingCards ||
+                    Number(victoryPointsRange.value) !== gameConfig.victoryPoints
+                );
+            }
+
+            function syncRuleLabels() {
+                startingCardsValue.textContent = `${startingCardsRange.value}枚`;
+                victoryPointsValue.textContent = `${victoryPointsRange.value}pt`;
+            }
+
+            function openRuleDialog() {
+                turnTimerSelect.value = String(gameConfig.turnTimer);
+                startingCardsRange.value = String(gameConfig.startingCards);
+                victoryPointsRange.value = String(gameConfig.victoryPoints);
+                syncRuleLabels();
+                ruleModal.classList.add('is-open');
+                closeRuleModal.focus();
+            }
+
+            function forceCloseRuleDialog() {
+                ruleModal.classList.remove('is-open');
+                ruleSettingsButton.focus();
+            }
+
+            function attemptCloseRuleDialog() {
+                if (hasRuleModalChanges()) {
+                    openDiscardConfirm(() => {
+                        forceCloseRuleDialog();
+                    });
+                } else {
+                    forceCloseRuleDialog();
+                }
+            }
+
+            ruleSettingsButton.addEventListener('click', openRuleDialog);
+            closeRuleModal.addEventListener('click', attemptCloseRuleDialog);
+            cancelRuleModal.addEventListener('click', attemptCloseRuleDialog);
+
+            startingCardsRange.addEventListener('input', syncRuleLabels);
+            victoryPointsRange.addEventListener('input', syncRuleLabels);
+
+            saveRuleModal.addEventListener('click', () => {
+                gameConfig.turnTimer = Number(turnTimerSelect.value);
+                gameConfig.startingCards = Number(startingCardsRange.value);
+                gameConfig.victoryPoints = Number(victoryPointsRange.value);
+                forceCloseRuleDialog();
+                const timerText = gameConfig.turnTimer === 0 ? '無制限' : `${gameConfig.turnTimer}秒`;
+                showToast(`ルール設定を更新しました（制限時間: ${timerText} / 初期手札: ${gameConfig.startingCards}枚 / 勝利: ${gameConfig.victoryPoints}pt）。`);
+            });
+
+            /* --- 遊び方モーダル --- */
+            function openHowToPlayDialog() {
+                howToPlayModal.classList.add('is-open');
+                closeHowToPlayModal.focus();
+            }
+
+            function closeHowToPlayDialog() {
+                howToPlayModal.classList.remove('is-open');
+                howToPlayButton.focus();
+            }
+
+            howToPlayButton.addEventListener('click', openHowToPlayDialog);
+            closeHowToPlayModal.addEventListener('click', closeHowToPlayDialog);
+            okHowToPlayModal.addEventListener('click', closeHowToPlayDialog);
+
+            // モーダル外側クリック＆Escapeキー対応
+            playerModal.addEventListener('click', (e) => {
+                if (e.target === playerModal) {
+                    attemptClosePlayerDialog();
+                }
+            });
+
+            ruleModal.addEventListener('click', (e) => {
+                if (e.target === ruleModal) {
+                    attemptCloseRuleDialog();
+                }
+            });
+
+            howToPlayModal.addEventListener('click', (e) => {
+                if (e.target === howToPlayModal) {
+                    closeHowToPlayDialog();
+                }
+            });
+
+            discardConfirmModal.addEventListener('click', (e) => {
+                if (e.target === discardConfirmModal) {
+                    closeDiscardConfirm();
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    if (discardConfirmModal.classList.contains('is-open')) {
+                        closeDiscardConfirm();
+                    } else if (howToPlayModal.classList.contains('is-open')) {
+                        closeHowToPlayDialog();
+                    } else if (playerModal.classList.contains('is-open')) {
+                        attemptClosePlayerDialog();
+                    } else if (ruleModal.classList.contains('is-open')) {
+                        attemptCloseRuleDialog();
+                    } else if (currentView === 'settings') {
+                        switchView('title');
+                    }
+                }
+            });
+
+            window.addEventListener('resize', () => {
+                for (let i = 0; i < particles.length; i++) {
+                    renderParticle(particles[i]);
+                }
+            });
+
+            // 初期化とアニメーション開始
+            syncTitleParticipantDisplay();
+            initBackgroundStream();
+            window.requestAnimationFrame(tickStream);
+        })();
+    </script>
+</body>
+</html>
