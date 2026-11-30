@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>みんなでテーブルゲーム - ブラックジャック</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Noto+Sans+JP:wght@500;700;900&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/portal-common.css">
+</head>
+<body>
+    <div id="blackFadeOverlay" class="black-fade-overlay" aria-hidden="true"></div>
+
+    <!-- ブラックジャック 初期・設定画面 -->
+    <div id="startScreenShell" class="start-screen-shell is-open" aria-label="ブラックジャック初期画面">
+        <div class="viewport-shell">
+            <header class="top-bar">
+                <button type="button" id="boardBackButton" class="back-btn" aria-label="もどる">
+                    <span aria-hidden="true">←</span>
+                    <span>もどる</span>
+                </button>
+            </header>
+
+            <main class="center-stage">
+                <section id="boardTitleView" class="view-panel is-active" aria-label="ブラックジャックタイトル画面">
+                    <h1 class="game-title">ブラックジャック</h1>
+                    <p class="game-description">
+                        ディーラーより21に近い手札を作り、所持チップ($)を競う本格カジノテーブルのブラックジャックです。最大6人（プレイヤー＋CPU）で対戦できます。
+                    </p>
+                    <div id="titleParticipantCount" class="participant-badge">参加人数: 4人（プレイヤー1・CPU1(Lv.1)・CPU2(Lv.2)・CPU3(Lv.3)）</div>
+                    <div class="button-column">
+                        <button type="button" id="startGameButton" class="ui-btn ui-btn--start-pink">
+                            <span>ゲームスタート</span>
+                        </button>
+                        <button type="button" id="howToPlayButton" class="ui-btn ui-btn--secondary">
+                            <span>遊び方</span>
+                        </button>
+                        <button type="button" id="openSettingsViewButton" class="ui-btn ui-btn--secondary">
+                            <span>設定変更</span>
+                        </button>
+                    </div>
+                </section>
+
+                <section id="boardSettingsView" class="view-panel" aria-label="ブラックジャック設定変更画面">
+                    <h2 class="settings-heading">設定変更</h2>
+                    <div class="button-column">
+                        <button type="button" id="playerSettingsButton" class="ui-btn ui-btn--secondary">
+                            <span>プレイヤー設定</span>
+                        </button>
+                        <button type="button" id="ruleSettingsButton" class="ui-btn ui-btn--secondary">
+                            <span>ルール設定</span>
+                        </button>
+                        <button type="button" id="confirmSettingsButton" class="ui-btn ui-btn--primary">
+                            <span>保存する</span>
+                        </button>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- ブラックジャック 対局中画面（React / Vite） -->
+    <div id="blackjackGameplayShell" class="gameplay-shell" aria-label="ブラックジャック対局画面">
+        <div id="root" class="w-full h-full"></div>
+    </div>
+
+    <!-- 共通ハンバーガーメニュー -->
+    <div id="hamburgerMenu" class="hamburger-menu-card" role="menu" aria-label="対局メニュー">
+        <button id="btnMenuRules" type="button" role="menuitem" class="hamburger-menu-btn">ルール確認</button>
+        <button id="btnMenuHowToPlay" type="button" role="menuitem" class="hamburger-menu-btn">遊び方</button>
+        <button id="btnMenuQuit" type="button" role="menuitem" class="hamburger-menu-btn hamburger-menu-btn--danger">ゲーム終了</button>
+    </div>
+
+    <!-- 最終結果画面 -->
+    <div id="endScreenShell" class="end-screen-shell" role="dialog" aria-modal="true" aria-label="最終結果画面">
+        <div id="confettiLayer" class="confetti-layer" aria-hidden="true"></div>
+        <div class="end-viewport-shell">
+            <header class="top-bar"></header>
+            <main class="center-stage">
+                <h1 class="result-heading">最終結果</h1>
+                <section class="ranking-panel" aria-label="最終順位ランキング">
+                    <div id="rankingList" class="ranking-list"></div>
+                </section>
+                <div class="button-column">
+                    <button type="button" id="playAgainButton" class="ui-btn ui-btn--start-pink">
+                        <span>もう一度遊ぶ</span>
+                    </button>
+                    <button type="button" id="returnTitleButton" class="ui-btn ui-btn--purple">
+                        <span>ほかのゲームで遊ぶ</span>
+                    </button>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- モーダル群 -->
+    <div id="playerModal" class="start-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="playerModalTitle">
+        <div class="start-modal-dialog">
+            <div class="start-modal-head">
+                <h3 id="playerModalTitle" class="start-modal-heading">プレイヤー設定</h3>
+            </div>
+            <div class="start-form-field" style="margin-bottom: 0;">
+                <div class="start-form-label-row">
+                    <span>メンバー一覧</span>
+                    <span id="modalTotalParticipants" class="start-form-value-badge">合計: 4人</span>
+                </div>
+                <div id="rosterList" class="roster-list"></div>
+            </div>
+            <div class="cpu-action-row">
+                <button type="button" id="addCpuButton" class="cpu-adjust-btn">CPUを増やす</button>
+                <button type="button" id="removeCpuButton" class="cpu-adjust-btn">CPUを減らす</button>
+            </div>
+            <div class="start-modal-footer-actions">
+                <button type="button" id="cancelPlayerModal" class="start-modal-btn start-modal-btn--cancel">キャンセル</button>
+                <button type="button" id="savePlayerModal" class="start-modal-btn start-modal-btn--save">保存する</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="ruleModal" class="start-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="ruleModalTitle">
+        <div class="start-modal-dialog">
+            <div class="start-modal-head">
+                <h3 id="ruleModalTitle" class="start-modal-heading">ルール設定</h3>
+                <button type="button" id="closeRuleModal" class="start-modal-close-btn" aria-label="閉じる">✕</button>
+            </div>
+            <div class="start-form-field">
+                <div class="start-form-label-row"><label for="bjInitialChipsSelect">初期チップ</label></div>
+                <select id="bjInitialChipsSelect" class="start-form-select start-form-select--full">
+                    <option value="50">$50</option>
+                    <option value="100" selected>$100</option>
+                    <option value="200">$200</option>
+                    <option value="500">$500</option>
+                    <option value="1000">$1000</option>
+                </select>
+            </div>
+            <div class="start-form-field">
+                <div class="start-form-label-row"><label for="bjMaxRoundsSelect">ラウンド数</label></div>
+                <select id="bjMaxRoundsSelect" class="start-form-select start-form-select--full">
+                    <option value="5" selected>5ラウンド</option>
+                    <option value="10">10ラウンド</option>
+                    <option value="15">15ラウンド</option>
+                    <option value="20">20ラウンド</option>
+                    <option value="0">無制限（決着まで）</option>
+                </select>
+            </div>
+            <div class="start-form-field">
+                <div class="start-form-label-row"><label for="bjDoubleDownSelect">ダブルダウン</label></div>
+                <select id="bjDoubleDownSelect" class="start-form-select start-form-select--full">
+                    <option value="on" selected>ON（掛け金を倍にして1枚引く）</option>
+                    <option value="off">OFF</option>
+                </select>
+            </div>
+            <div class="start-form-field">
+                <div class="start-form-label-row"><label for="bjSplitSelect">スプリット</label></div>
+                <select id="bjSplitSelect" class="start-form-select start-form-select--full">
+                    <option value="on" selected>ON（同数値ペアを2手へ分割）</option>
+                    <option value="off">OFF</option>
+                </select>
+            </div>
+            <div class="start-form-field">
+                <div class="start-form-label-row"><label for="bjInsuranceSelect">インシュアランス</label></div>
+                <select id="bjInsuranceSelect" class="start-form-select start-form-select--full">
+                    <option value="on" selected>ON（ディーラーのAに対する保険）</option>
+                    <option value="off">OFF</option>
+                </select>
+            </div>
+            <div class="start-modal-footer-actions">
+                <button type="button" id="cancelRuleModal" class="start-modal-btn start-modal-btn--cancel">キャンセル</button>
+                <button type="button" id="saveRuleModal" class="start-modal-btn start-modal-btn--save">保存する</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="howToPlayModal" class="start-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="howToPlayModalTitle">
+        <div class="start-modal-dialog">
+            <div class="start-modal-head">
+                <h3 id="howToPlayModalTitle" class="start-modal-heading">ブラックジャックの遊び方</h3>
+                <button type="button" id="closeHowToPlayModal" class="start-modal-close-btn" aria-label="閉じる">✕</button>
+            </div>
+            <ul class="howto-list">
+                <li class="howto-item"><strong>1. ベットを決める</strong>各ラウンド開始時、テーブル中央の十字キー（▲▼ で±$10、◀▶ で±$1）やショートカットボタンで掛け金を設定して確定します。</li>
+                <li class="howto-item"><strong>2. 21に近づける</strong>カードが配られたら「ヒット」で1枚追加、現在の合計で勝負するなら「スタンド」を選びます。21を超えるとバースト（負け）となります。</li>
+                <li class="howto-item"><strong>3. アクションと勝敗</strong>条件を満たすと「ダブルダウン」「スプリット」「インシュアランス」も選べます。設定ラウンド終了時に所持チップ($)が最も多いプレイヤーが優勝です。</li>
+            </ul>
+            <div class="start-modal-footer-actions">
+                <button type="button" id="okHowToPlayModal" class="start-modal-btn start-modal-btn--save">閉じる</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="rulesModal" class="start-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="rulesModalTitle">
+        <div class="start-modal-dialog">
+            <div class="start-modal-head">
+                <h3 id="rulesModalTitle" class="start-modal-heading">ブラックジャックのルール</h3>
+                <button type="button" id="btnCloseRules" class="start-modal-close-btn" aria-label="閉じる">✕</button>
+            </div>
+            <ul class="howto-list">
+                <li class="howto-item"><strong>【カードの数え方】</strong>2〜10は数字通り、J・Q・Kは10、Aは手札に有利なように1または11として数えます。</li>
+                <li class="howto-item"><strong>【配当とブラックジャック】</strong>通常の勝利は2倍（+1倍分）、最初の2枚で21のブラックジャックは2.5倍（3:2配当）を獲得します。引き分けは掛け金返却です。</li>
+                <li class="howto-item"><strong>【ディーラーのルール】</strong>ディーラーは手札の合計が17以上になるまで必ずカードを引き続けます。</li>
+            </ul>
+            <div class="start-modal-footer-actions">
+                <button type="button" id="btnCloseRulesFooter" class="start-modal-btn start-modal-btn--save">閉じる</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="discardConfirmModal" class="start-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="discardConfirmMessage">
+        <div class="start-modal-dialog">
+            <p id="discardConfirmMessage" class="howto-item" style="margin-bottom: 0; color: var(--text-light); font-weight: 700; text-align: center;">
+                変更内容が破棄されます。よろしいですか？
+            </p>
+            <div class="start-modal-footer-actions">
+                <button type="button" id="confirmDiscardButton" class="start-modal-btn start-modal-btn--save">破棄</button>
+                <button type="button" id="cancelDiscardButton" class="start-modal-btn start-modal-btn--cancel">戻る</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="quitGameConfirmModal" class="start-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="quitGameConfirmMessage">
+        <div class="start-modal-dialog">
+            <p id="quitGameConfirmMessage" class="howto-item" style="margin-bottom: 0; color: var(--text-light); font-weight: 700; text-align: center;">
+                ゲームを終了しますか？終了した場合、試合データは破棄されます。
+            </p>
+            <div class="start-modal-footer-actions">
+                <button type="button" id="confirmQuitGameButton" class="start-modal-btn start-modal-btn--save">終了する</button>
+                <button type="button" id="cancelQuitGameButton" class="start-modal-btn start-modal-btn--cancel">ゲームに戻る</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/portal-common.js"></script>
+    <script>
+        (function () {
+            'use strict';
+
+            const Portal = window.PortalCommon;
+            Portal.ensureStandaloneBackdrop();
+
+            const startScreenShell = document.getElementById('startScreenShell');
+            const boardBackButton = document.getElementById('boardBackButton');
+            const boardTitleView = document.getElementById('boardTitleView');
+            const boardSettingsView = document.getElementById('boardSettingsView');
+            const titleParticipantCount = document.getElementById('titleParticipantCount');
+            const startGameButton = document.getElementById('startGameButton');
+            const howToPlayButton = document.getElementById('howToPlayButton');
+            const openSettingsViewButton = document.getElementById('openSettingsViewButton');
+            const playerSettingsButton = document.getElementById('playerSettingsButton');
+            const ruleSettingsButton = document.getElementById('ruleSettingsButton');
+            const confirmSettingsButton = document.getElementById('confirmSettingsButton');
+            const blackjackGameplayShell = document.getElementById('blackjackGameplayShell');
+            const endScreenShell = document.getElementById('endScreenShell');
+            const rankingList = document.getElementById('rankingList');
+            const confettiLayer = document.getElementById('confettiLayer');
+            const playAgainButton = document.getElementById('playAgainButton');
+            const returnTitleButton = document.getElementById('returnTitleButton');
+            const hamburgerMenu = document.getElementById('hamburgerMenu');
+
+            const playerModal = document.getElementById('playerModal');
+            const modalTotalParticipants = document.getElementById('modalTotalParticipants');
+            const rosterList = document.getElementById('rosterList');
+            const addCpuButton = document.getElementById('addCpuButton');
+            const removeCpuButton = document.getElementById('removeCpuButton');
+            const cancelPlayerModal = document.getElementById('cancelPlayerModal');
+            const savePlayerModal = document.getElementById('savePlayerModal');
+
+            const ruleModal = document.getElementById('ruleModal');
+            const closeRuleModal = document.getElementById('closeRuleModal');
+            const cancelRuleModal = document.getElementById('cancelRuleModal');
+            const saveRuleModal = document.getElementById('saveRuleModal');
+            const bjInitialChipsSelect = document.getElementById('bjInitialChipsSelect');
+            const bjMaxRoundsSelect = document.getElementById('bjMaxRoundsSelect');
+            const bjDoubleDownSelect = document.getElementById('bjDoubleDownSelect');
+            const bjSplitSelect = document.getElementById('bjSplitSelect');
+            const bjInsuranceSelect = document.getElementById('bjInsuranceSelect');
+
+            const howToPlayModal = document.getElementById('howToPlayModal');
+            const closeHowToPlayModal = document.getElementById('closeHowToPlayModal');
+            const okHowToPlayModal = document.getElementById('okHowToPlayModal');
+            const rulesModal = document.getElementById('rulesModal');
+            const btnCloseRules = document.getElementById('btnCloseRules');
+            const btnCloseRulesFooter = document.getElementById('btnCloseRulesFooter');
+            const discardConfirmModal = document.getElementById('discardConfirmModal');
+            const confirmDiscardButton = document.getElementById('confirmDiscardButton');
+            const cancelDiscardButton = document.getElementById('cancelDiscardButton');
+            const quitGameConfirmModal = document.getElementById('quitGameConfirmModal');
+            const confirmQuitGameButton = document.getElementById('confirmQuitGameButton');
+            const cancelQuitGameButton = document.getElementById('cancelQuitGameButton');
+
+            const initParams = Portal.parsePortalParams();
+            const initialHumans = initParams.playerNames.slice(0, initParams.playerCount);
+
+            const boardConfig = {
+                registeredPlayers: initialHumans.length ? initialHumans : ['プレイヤー1'],
+                cpuLevels: initialHumans.length === 1 ? [1, 2, 3] : [],
+                bjInitialChips: 100,
+                bjMaxRounds: 5,
+                bjDoubleDown: true,
+                bjSplit: true,
+                bjInsurance: true
+            };
+
+            let boardView = 'title';
+            let draftCpuLevels = [];
+            let pendingDiscardAction = null;
+
+            function getTotalParticipants(players, cpuLevels) {
+                return players.length + cpuLevels.length;
+            }
+
+            function buildMemberSummary(players, cpuLevels) {
+                return players.concat(cpuLevels.map((lv, idx) => `CPU${idx + 1}(Lv.${lv})`)).join('・');
+            }
+
+            function syncTitleParticipantDisplay() {
+                const total = getTotalParticipants(boardConfig.registeredPlayers, boardConfig.cpuLevels);
+                const breakdown = buildMemberSummary(boardConfig.registeredPlayers, boardConfig.cpuLevels);
+                titleParticipantCount.textContent = `参加人数: ${total}人（${breakdown}）`;
+            }
+
+            function switchBoardView(nextView) {
+                boardView = nextView;
+                boardTitleView.classList.toggle('is-active', nextView === 'title');
+                boardSettingsView.classList.toggle('is-active', nextView === 'settings');
+            }
+
+            function buildBlackjackSettings() {
+                return {
+                    registeredPlayers: boardConfig.registeredPlayers.slice(0, 4),
+                    cpuLevels: boardConfig.cpuLevels.slice(0, 5),
+                    initialChips: Number(boardConfig.bjInitialChips) > 0 ? Number(boardConfig.bjInitialChips) : 100,
+                    maxRounds: Number.isFinite(Number(boardConfig.bjMaxRounds)) ? Number(boardConfig.bjMaxRounds) : 5,
+                    rules: {
+                        doubleDown: boardConfig.bjDoubleDown,
+                        split: boardConfig.bjSplit,
+                        insurance: boardConfig.bjInsurance
+                    }
+                };
+            }
+
+            window.launchBlackjackMatch = (payload) => {
+                const bjSettings = payload || buildBlackjackSettings();
+                if (window.__BLACKJACK_BRIDGE__ && typeof window.__BLACKJACK_BRIDGE__.launch === 'function') {
+                    window.__BLACKJACK_BRIDGE__.launch(bjSettings);
+                } else {
+                    window.__PENDING_BLACKJACK_SETTINGS__ = bjSettings;
+                }
+            };
+
+            window.restartBlackjackMatch = () => {
+                if (window.__BLACKJACK_BRIDGE__ && typeof window.__BLACKJACK_BRIDGE__.restart === 'function') {
+                    window.__BLACKJACK_BRIDGE__.restart();
+                } else {
+                    window.launchBlackjackMatch(buildBlackjackSettings());
+                }
+            };
+
+            window.resetBlackjackMatch = () => {
+                window.__PENDING_BLACKJACK_SETTINGS__ = null;
+                if (window.__BLACKJACK_BRIDGE__ && typeof window.__BLACKJACK_BRIDGE__.reset === 'function') {
+                    window.__BLACKJACK_BRIDGE__.reset();
+                }
+            };
+
+            window.openEndScreenWithScores = function (scores) {
+                if (confettiLayer) confettiLayer.innerHTML = '';
+                blackjackGameplayShell.classList.remove('is-active');
+                startScreenShell.classList.remove('is-open');
+                Portal.renderRanking(rankingList, confettiLayer, Array.isArray(scores) ? scores : []);
+                endScreenShell.classList.add('is-open');
+            };
+
+            window.openBoardGameInitialScreen = function () {
+                blackjackGameplayShell.classList.remove('is-active');
+                endScreenShell.classList.remove('is-open');
+                syncTitleParticipantDisplay();
+                switchBoardView('title');
+                startScreenShell.classList.add('is-open');
+            };
+
+            function closeHamburgerMenu() {
+                hamburgerMenu.classList.remove('is-open');
+                const btn = document.getElementById('btnBlackjackHamburger');
+                if (btn) btn.setAttribute('aria-expanded', 'false');
+            }
+
+            function toggleHamburgerFromButton(btnEl, e) {
+                if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+                const willOpen = !hamburgerMenu.classList.contains('is-open');
+                closeHamburgerMenu();
+                hamburgerMenu.classList.toggle('is-open', willOpen);
+                if (btnEl) btnEl.setAttribute('aria-expanded', String(willOpen));
+            }
+
+            window.togglePortalHamburger = toggleHamburgerFromButton;
+            window.closePortalHamburger = closeHamburgerMenu;
+
+            document.addEventListener('click', (e) => {
+                if (
+                    hamburgerMenu.classList.contains('is-open') &&
+                    !hamburgerMenu.contains(e.target) &&
+                    !e.target.closest('#btnBlackjackHamburger')
+                ) {
+                    closeHamburgerMenu();
+                }
+            });
+
+            function openDiscardConfirm(onDiscard) {
+                pendingDiscardAction = onDiscard;
+                discardConfirmModal.classList.add('is-open');
+            }
+
+            function closeDiscardConfirm() {
+                discardConfirmModal.classList.remove('is-open');
+                pendingDiscardAction = null;
+            }
+
+            confirmDiscardButton.addEventListener('click', () => {
+                const action = pendingDiscardAction;
+                closeDiscardConfirm();
+                if (typeof action === 'function') action();
+                Portal.showToast('変更内容を破棄しました。');
+            });
+
+            cancelDiscardButton.addEventListener('click', closeDiscardConfirm);
+
+            boardBackButton.addEventListener('click', () => {
+                if (boardView === 'settings') {
+                    switchBoardView('title');
+                } else {
+                    Portal.returnToLobby();
+                }
+            });
+
+            startGameButton.addEventListener('click', () => {
+                Portal.runBlackFadeTransition(() => {
+                    startScreenShell.classList.remove('is-open');
+                    endScreenShell.classList.remove('is-open');
+                    blackjackGameplayShell.classList.add('is-active');
+                    window.launchBlackjackMatch(buildBlackjackSettings());
+                });
+            });
+
+            openSettingsViewButton.addEventListener('click', () => switchBoardView('settings'));
+
+            confirmSettingsButton.addEventListener('click', () => {
+                syncTitleParticipantDisplay();
+                switchBoardView('title');
+                Portal.showToast(`設定を保存しました（参加人数: ${getTotalParticipants(boardConfig.registeredPlayers, boardConfig.cpuLevels)}人）。`);
+            });
+
+            function syncCpuButtons() {
+                const total = getTotalParticipants(boardConfig.registeredPlayers, draftCpuLevels);
+                addCpuButton.disabled = total >= 6;
+                removeCpuButton.disabled = draftCpuLevels.length <= 0;
+            }
+
+            function renderRosterAndControls() {
+                modalTotalParticipants.textContent = `合計: ${getTotalParticipants(boardConfig.registeredPlayers, draftCpuLevels)}人`;
+                rosterList.innerHTML = '';
+
+                const summaryRow = document.createElement('div');
+                summaryRow.className = 'roster-row';
+                summaryRow.innerHTML = `
+                    <span class="roster-name">定員</span>
+                    <span class="roster-center-note">遊べる人数: 1〜6人</span>
+                    <span class="roster-role-tag">固定</span>
+                `;
+                rosterList.appendChild(summaryRow);
+
+                boardConfig.registeredPlayers.forEach((playerName) => {
+                    const row = document.createElement('div');
+                    row.className = 'roster-row';
+                    row.innerHTML = `
+                        <span class="roster-name"></span>
+                        <span class="roster-role-tag">プレイヤー</span>
+                    `;
+                    row.querySelector('.roster-name').textContent = playerName;
+                    rosterList.appendChild(row);
+                });
+
+                draftCpuLevels.forEach((level, idx) => {
+                    const row = document.createElement('div');
+                    row.className = 'roster-row';
+                    const nameEl = document.createElement('span');
+                    nameEl.className = 'roster-name';
+                    nameEl.textContent = `CPU${idx + 1}`;
+                    const controlWrap = document.createElement('div');
+                    controlWrap.className = 'roster-cpu-control';
+                    const select = document.createElement('select');
+                    select.className = 'start-form-select';
+                    for (let lv = 1; lv <= 5; lv++) {
+                        const opt = document.createElement('option');
+                        opt.value = String(lv);
+                        opt.textContent = `Lv.${lv}`;
+                        if (lv === level) opt.selected = true;
+                        select.appendChild(opt);
+                    }
+                    select.addEventListener('change', () => {
+                        draftCpuLevels[idx] = Number(select.value);
+                    });
+                    controlWrap.appendChild(select);
+                    row.appendChild(nameEl);
+                    row.appendChild(controlWrap);
+                    rosterList.appendChild(row);
+                });
+
+                syncCpuButtons();
+            }
+
+            addCpuButton.addEventListener('click', () => {
+                const total = getTotalParticipants(boardConfig.registeredPlayers, draftCpuLevels);
+                if (total >= 6) return;
+                draftCpuLevels.push(3);
+                renderRosterAndControls();
+            });
+
+            removeCpuButton.addEventListener('click', () => {
+                if (draftCpuLevels.length <= 0) return;
+                draftCpuLevels.pop();
+                renderRosterAndControls();
+            });
+
+            function forceClosePlayerDialog() {
+                playerModal.classList.remove('is-open');
+            }
+
+            playerSettingsButton.addEventListener('click', () => {
+                draftCpuLevels = boardConfig.cpuLevels.slice();
+                renderRosterAndControls();
+                playerModal.classList.add('is-open');
+            });
+
+            cancelPlayerModal.addEventListener('click', () => {
+                const changed = draftCpuLevels.length !== boardConfig.cpuLevels.length || draftCpuLevels.some((lv, i) => lv !== boardConfig.cpuLevels[i]);
+                if (changed) openDiscardConfirm(forceClosePlayerDialog);
+                else forceClosePlayerDialog();
+            });
+
+            savePlayerModal.addEventListener('click', () => {
+                boardConfig.cpuLevels = draftCpuLevels.slice();
+                syncTitleParticipantDisplay();
+                forceClosePlayerDialog();
+                Portal.showToast('プレイヤー設定を更新しました。');
+            });
+
+            function forceCloseRuleDialog() {
+                ruleModal.classList.remove('is-open');
+            }
+
+            ruleSettingsButton.addEventListener('click', () => {
+                bjInitialChipsSelect.value = String(boardConfig.bjInitialChips);
+                bjMaxRoundsSelect.value = String(boardConfig.bjMaxRounds);
+                bjDoubleDownSelect.value = boardConfig.bjDoubleDown ? 'on' : 'off';
+                bjSplitSelect.value = boardConfig.bjSplit ? 'on' : 'off';
+                bjInsuranceSelect.value = boardConfig.bjInsurance ? 'on' : 'off';
+                ruleModal.classList.add('is-open');
+            });
+
+            closeRuleModal.addEventListener('click', () => {
+                const changed =
+                    Number(bjInitialChipsSelect.value) !== boardConfig.bjInitialChips ||
+                    Number(bjMaxRoundsSelect.value) !== boardConfig.bjMaxRounds ||
+                    (bjDoubleDownSelect.value === 'on') !== boardConfig.bjDoubleDown ||
+                    (bjSplitSelect.value === 'on') !== boardConfig.bjSplit ||
+                    (bjInsuranceSelect.value === 'on') !== boardConfig.bjInsurance;
+                if (changed) openDiscardConfirm(forceCloseRuleDialog);
+                else forceCloseRuleDialog();
+            });
+
+            cancelRuleModal.addEventListener('click', () => closeRuleModal.click());
+
+            saveRuleModal.addEventListener('click', () => {
+                boardConfig.bjInitialChips = Number(bjInitialChipsSelect.value) || 100;
+                boardConfig.bjMaxRounds = Number(bjMaxRoundsSelect.value);
+                boardConfig.bjDoubleDown = bjDoubleDownSelect.value === 'on';
+                boardConfig.bjSplit = bjSplitSelect.value === 'on';
+                boardConfig.bjInsurance = bjInsuranceSelect.value === 'on';
+                forceCloseRuleDialog();
+                Portal.showToast('ルール設定を更新しました。');
+            });
+
+            howToPlayButton.addEventListener('click', () => howToPlayModal.classList.add('is-open'));
+            closeHowToPlayModal.addEventListener('click', () => howToPlayModal.classList.remove('is-open'));
+            okHowToPlayModal.addEventListener('click', () => howToPlayModal.classList.remove('is-open'));
+
+            document.getElementById('btnMenuRules').addEventListener('click', () => {
+                closeHamburgerMenu();
+                rulesModal.classList.add('is-open');
+            });
+            document.getElementById('btnMenuHowToPlay').addEventListener('click', () => {
+                closeHamburgerMenu();
+                howToPlayModal.classList.add('is-open');
+            });
+            document.getElementById('btnMenuQuit').addEventListener('click', () => {
+                closeHamburgerMenu();
+                quitGameConfirmModal.classList.add('is-open');
+            });
+
+            btnCloseRules.addEventListener('click', () => rulesModal.classList.remove('is-open'));
+            btnCloseRulesFooter.addEventListener('click', () => rulesModal.classList.remove('is-open'));
+
+            confirmQuitGameButton.addEventListener('click', () => {
+                quitGameConfirmModal.classList.remove('is-open');
+                if (!Portal.isEmbedded) {
+                    window.resetBlackjackMatch();
+                    blackjackGameplayShell.classList.remove('is-active');
+                }
+                Portal.returnToLobby({ toast: 'ゲームを終了し、試合データを破棄しました。' });
+            });
+
+            cancelQuitGameButton.addEventListener('click', () => {
+                quitGameConfirmModal.classList.remove('is-open');
+            });
+
+            playAgainButton.addEventListener('click', () => {
+                Portal.runBlackFadeTransition(() => {
+                    if (confettiLayer) confettiLayer.innerHTML = '';
+                    endScreenShell.classList.remove('is-open');
+                    blackjackGameplayShell.classList.add('is-active');
+                    window.restartBlackjackMatch();
+                });
+            });
+
+            returnTitleButton.addEventListener('click', () => {
+                if (confettiLayer) confettiLayer.innerHTML = '';
+                if (!Portal.isEmbedded) {
+                    window.resetBlackjackMatch();
+                }
+                Portal.returnToLobby({ toast: 'ゲーム選択画面へ戻りました。' });
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeHamburgerMenu();
+                    if (quitGameConfirmModal.classList.contains('is-open')) {
+                        quitGameConfirmModal.classList.remove('is-open');
+                    } else if (rulesModal.classList.contains('is-open')) {
+                        rulesModal.classList.remove('is-open');
+                    } else if (howToPlayModal.classList.contains('is-open')) {
+                        howToPlayModal.classList.remove('is-open');
+                    } else if (discardConfirmModal.classList.contains('is-open')) {
+                        closeDiscardConfirm();
+                    } else if (ruleModal.classList.contains('is-open')) {
+                        closeRuleModal.click();
+                    } else if (playerModal.classList.contains('is-open')) {
+                        cancelPlayerModal.click();
+                    }
+                }
+            });
+
+            syncTitleParticipantDisplay();
+        })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

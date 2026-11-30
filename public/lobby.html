@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>みんなでテーブルゲーム - プレイヤー設定・ゲーム選択</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="portal-common.css">
+</head>
+<body>
+    <div id="blackFadeOverlay" class="black-fade-overlay" aria-hidden="true"></div>
+
+    <div id="menuShell" class="menu-shell is-active" aria-label="プレイヤー設定・ゲーム選択画面">
+        <div class="viewport-shell">
+            <header class="top-bar">
+                <button type="button" id="menuBackButton" class="back-btn" aria-label="もどる">
+                    <span aria-hidden="true">←</span>
+                    <span>もどる</span>
+                </button>
+            </header>
+
+            <main class="selector-stage">
+                <!-- 1. プレイヤー人数・名前設定画面 -->
+                <section id="localSetupStep" class="step-view" aria-label="プレイヤー設定画面">
+                    <div class="screen-header">
+                        <h1 class="sub-screen-title">プレイヤー設定</h1>
+                    </div>
+                    <div class="local-setup-card">
+                        <div class="setup-field">
+                            <label for="playerCountSelect" class="setup-label">プレイヤー人数</label>
+                            <select id="playerCountSelect" class="setup-select">
+                                <option value="1" selected>1人</option>
+                                <option value="2">2人</option>
+                                <option value="3">3人</option>
+                                <option value="4">4人</option>
+                            </select>
+                        </div>
+
+                        <div class="setup-field">
+                            <span class="setup-label">プレイヤー名</span>
+                            <div id="playerNameInputs" class="name-inputs-stack"></div>
+                        </div>
+
+                        <button type="button" id="confirmSetupBtn" class="setup-submit-btn">
+                            決定
+                        </button>
+                    </div>
+                </section>
+
+                <!-- 2. ゲーム選択画面 -->
+                <section id="gameSelectStep" class="step-view" aria-label="ゲーム選択画面">
+                    <div class="screen-header">
+                        <h1 class="sub-screen-title">ゲーム選択</h1>
+                    </div>
+
+                    <nav class="genre-bar-wrapper" aria-label="ゲームジャンル選択">
+                        <div id="genreTablist" class="genre-tablist" role="tablist" aria-orientation="horizontal">
+                            <button
+                                type="button"
+                                id="tab-trump"
+                                class="genre-tab"
+                                role="tab"
+                                aria-selected="true"
+                                aria-controls="gamesPanel"
+                                data-genre="trump"
+                            >
+                                <span class="genre-tab-icon" aria-hidden="true">♠</span>
+                                <span>トランプゲーム</span>
+                                <span id="trumpCountBadge" class="genre-count-pill">1</span>
+                            </button>
+
+                            <button
+                                type="button"
+                                id="tab-board"
+                                class="genre-tab"
+                                role="tab"
+                                aria-selected="false"
+                                aria-controls="gamesPanel"
+                                data-genre="board"
+                            >
+                                <span class="genre-tab-icon" aria-hidden="true">♟</span>
+                                <span>ボードゲーム</span>
+                                <span id="boardCountBadge" class="genre-count-pill">3</span>
+                            </button>
+
+                            <button
+                                type="button"
+                                id="tab-dice"
+                                class="genre-tab"
+                                role="tab"
+                                aria-selected="false"
+                                aria-controls="gamesPanel"
+                                data-genre="dice"
+                            >
+                                <span class="genre-tab-icon" aria-hidden="true">🎲</span>
+                                <span>ダイスゲーム</span>
+                                <span id="diceCountBadge" class="genre-count-pill">2</span>
+                            </button>
+                        </div>
+                    </nav>
+
+                    <section id="gamesPanel" class="games-section" role="tabpanel" aria-labelledby="tab-trump">
+                        <div class="games-section-head">
+                            <h2 id="currentGenreHeading" class="current-genre-heading">トランプゲーム</h2>
+                        </div>
+                        <div id="gamesGrid" class="games-grid"></div>
+                    </section>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script src="portal-common.js"></script>
+    <script>
+        (function () {
+            'use strict';
+
+            const Portal = window.PortalCommon;
+            Portal.ensureStandaloneBackdrop();
+
+            const GENRE_DATA = Object.fromEntries(
+                Object.entries(Portal.GENRE_LABELS).map(([id, label]) => [
+                    id,
+                    { id, label, games: Portal.GAME_CATALOG.filter((game) => game.genre === id) }
+                ])
+            );
+
+            const localSetupStep = document.getElementById('localSetupStep');
+            const gameSelectStep = document.getElementById('gameSelectStep');
+            const menuBackButton = document.getElementById('menuBackButton');
+            const playerCountSelect = document.getElementById('playerCountSelect');
+            const playerNameInputs = document.getElementById('playerNameInputs');
+            const confirmSetupBtn = document.getElementById('confirmSetupBtn');
+            const genreTabs = Array.from(document.querySelectorAll('.genre-tab'));
+            const gamesPanel = document.getElementById('gamesPanel');
+            const currentGenreHeading = document.getElementById('currentGenreHeading');
+            const gamesGrid = document.getElementById('gamesGrid');
+
+            document.getElementById('trumpCountBadge').textContent = String(GENRE_DATA.trump.games.length);
+            document.getElementById('boardCountBadge').textContent = String(GENRE_DATA.board.games.length);
+            document.getElementById('diceCountBadge').textContent = String(GENRE_DATA.dice.games.length);
+
+            const initState = Portal.parsePortalParams();
+            let menuStep = initState.step === 'gameSelect' ? 'gameSelect' : 'localSetup';
+            let menuPlayMode = initState.playMode;
+            let menuPlayerCount = initState.playerCount;
+            let menuPlayerNames = initState.playerNames.slice();
+            let activeGenre = initState.activeGenre;
+
+            function syncParentState() {
+                const payload = {
+                    playMode: menuPlayMode,
+                    playerCount: menuPlayerCount,
+                    playerNames: menuPlayerNames.slice(),
+                    activeGenre
+                };
+                Portal.saveSessionState(payload);
+                if (Portal.isEmbedded && window.parent) {
+                    window.parent.postMessage({ type: 'portal:sync-state', state: payload }, '*');
+                }
+            }
+
+            function renderMenuNameFields(count, sourceNames) {
+                playerNameInputs.innerHTML = '';
+                for (let i = 0; i < count; i++) {
+                    const row = document.createElement('div');
+                    row.className = 'name-input-row';
+
+                    const slotBadge = document.createElement('span');
+                    slotBadge.className = 'player-slot-label';
+                    slotBadge.textContent = `${i + 1}P`;
+
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.className = 'setup-input';
+                    input.maxLength = 16;
+                    input.value = sourceNames[i] || `プレイヤー${i + 1}`;
+
+                    row.appendChild(slotBadge);
+                    row.appendChild(input);
+                    playerNameInputs.appendChild(row);
+                }
+            }
+
+            function goToLobbyStep(nextStep) {
+                menuStep = nextStep;
+                localSetupStep.classList.toggle('is-active', nextStep === 'localSetup');
+                gameSelectStep.classList.toggle('is-active', nextStep === 'gameSelect');
+                menuBackButton.style.display = 'inline-flex';
+                if (nextStep === 'localSetup') {
+                    playerCountSelect.value = String(menuPlayerCount);
+                    renderMenuNameFields(menuPlayerCount, menuPlayerNames);
+                }
+                if (nextStep === 'gameSelect') {
+                    renderGamesForGenre(activeGenre);
+                }
+            }
+
+            function handleMenuGameSelect(game) {
+                syncParentState();
+                Portal.navigatePortal(game.file, {
+                    transition: 'black',
+                    genre: activeGenre,
+                    state: {
+                        playMode: menuPlayMode,
+                        playerCount: menuPlayerCount,
+                        playerNames: menuPlayerNames.slice(),
+                        activeGenre
+                    }
+                });
+            }
+
+            function renderGamesForGenre(genreKey) {
+                const genreObj = GENRE_DATA[genreKey] || GENRE_DATA.board;
+                activeGenre = genreObj.id;
+                syncParentState();
+
+                genreTabs.forEach((tab) => {
+                    tab.setAttribute('aria-selected', tab.dataset.genre === activeGenre ? 'true' : 'false');
+                });
+                gamesPanel.setAttribute('aria-labelledby', `tab-${activeGenre}`);
+                currentGenreHeading.textContent = genreObj.label;
+                gamesGrid.innerHTML = '';
+
+                genreObj.games.forEach((game) => {
+                    const card = document.createElement('button');
+                    card.type = 'button';
+                    card.className = 'game-card';
+                    card.innerHTML = `
+                        <div class="game-title-wrap">
+                            <span class="game-symbol-badge" aria-hidden="true">${game.symbol}</span>
+                            <h3 class="game-name">${game.name}</h3>
+                        </div>
+                    `;
+                    card.addEventListener('click', () => handleMenuGameSelect(game));
+                    gamesGrid.appendChild(card);
+                });
+            }
+
+            playerCountSelect.addEventListener('change', () => {
+                const nextCount = Number(playerCountSelect.value);
+                const currentVals = Array.from(playerNameInputs.querySelectorAll('input')).map((el) => el.value);
+                renderMenuNameFields(nextCount, currentVals.length ? currentVals : menuPlayerNames);
+            });
+
+            confirmSetupBtn.addEventListener('click', () => {
+                const nextCount = Number(playerCountSelect.value);
+                const inputs = Array.from(playerNameInputs.querySelectorAll('input'));
+                const updated = menuPlayerNames.slice();
+                for (let i = 0; i < nextCount; i++) {
+                    const trimmed = (inputs[i] ? inputs[i].value : '').trim();
+                    updated[i] = trimmed || `プレイヤー${i + 1}`;
+                }
+                menuPlayMode = 'local';
+                menuPlayerCount = nextCount;
+                menuPlayerNames = updated;
+                syncParentState();
+                goToLobbyStep('gameSelect');
+                Portal.showToast(`${menuPlayerCount}人（${menuPlayerNames.slice(0, menuPlayerCount).join(' / ')}）で確定しました。`);
+            });
+
+            genreTabs.forEach((tab, idx) => {
+                tab.addEventListener('click', () => renderGamesForGenre(tab.dataset.genre));
+                tab.addEventListener('keydown', (e) => {
+                    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                        e.preventDefault();
+                        const delta = e.key === 'ArrowRight' ? 1 : -1;
+                        const nextTab = genreTabs[(idx + delta + genreTabs.length) % genreTabs.length];
+                        nextTab.focus();
+                        renderGamesForGenre(nextTab.dataset.genre);
+                    }
+                });
+            });
+
+            menuBackButton.addEventListener('click', () => {
+                if (menuStep === 'gameSelect' && menuPlayMode === 'local') {
+                    goToLobbyStep('localSetup');
+                } else {
+                    Portal.navigatePortal('title-mode.html', {
+                        step: 'playMode',
+                        state: {
+                            playMode: menuPlayMode,
+                            playerCount: menuPlayerCount,
+                            playerNames: menuPlayerNames.slice(),
+                            activeGenre
+                        }
+                    });
+                }
+            });
+
+            goToLobbyStep(menuStep);
+        })();
+    </script>
+</body>
+</html>

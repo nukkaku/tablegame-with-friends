@@ -1,0 +1,1651 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>みんなでテーブルゲーム - チェッカー</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="portal-common.css">
+</head>
+<body>
+    <div id="blackFadeOverlay" class="black-fade-overlay" aria-hidden="true"></div>
+
+    <!-- チェッカー 初期・設定画面 -->
+    <div id="startScreenShell" class="start-screen-shell is-open" aria-label="チェッカー初期画面">
+        <div class="viewport-shell">
+            <header class="top-bar">
+                <button type="button" id="boardBackButton" class="back-btn" aria-label="もどる">
+                    <span aria-hidden="true">←</span>
+                    <span>もどる</span>
+                </button>
+            </header>
+
+            <main class="center-stage">
+                <section id="boardTitleView" class="view-panel is-active" aria-label="チェッカータイトル画面">
+                    <h1 class="game-title">チェッカー</h1>
+                    <p class="game-description">
+                        8×8のダークセルで斜め移動や跳び越しキャプチャを行い、相手の駒をすべて取るか動けなくすると勝利するクラシック対戦ゲームです。
+                    </p>
+                    <div id="titleParticipantCount" class="participant-badge">参加人数: 2人（プレイヤー1・プレイヤー2）</div>
+                    <div class="button-column">
+                        <button type="button" id="startGameButton" class="ui-btn ui-btn--start-pink">
+                            <span>ゲームスタート</span>
+                        </button>
+                        <button type="button" id="howToPlayButton" class="ui-btn ui-btn--secondary">
+                            <span>遊び方</span>
+                        </button>
+                        <button type="button" id="openSettingsViewButton" class="ui-btn ui-btn--secondary">
+                            <span>設定変更</span>
+                        </button>
+                    </div>
+                </section>
+
+                <section id="boardSettingsView" class="view-panel" aria-label="チェッカー設定変更画面">
+                    <h2 class="settings-heading">設定変更</h2>
+                    <div class="button-column">
+                        <button type="button" id="playerSettingsButton" class="ui-btn ui-btn--secondary">
+                            <span>プレイヤー設定</span>
+                        </button>
+                        <button type="button" id="ruleSettingsButton" class="ui-btn ui-btn--secondary">
+                            <span>ルール設定</span>
+                        </button>
+                        <button type="button" id="confirmSettingsButton" class="ui-btn ui-btn--primary">
+                            <span>保存する</span>
+                        </button>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- チェッカー 対局中画面 -->
+    <div id="checkersGameplayShell" class="gameplay-shell" style="background-color: #162038;" aria-label="チェッカー対局画面">
+        <div class="w-full max-w-7xl flex items-center justify-between gap-2 px-1 py-0.5 z-10">
+            <div class="flex items-center gap-2 shrink-0">
+                <span class="inline-block whitespace-nowrap text-sm sm:text-base font-black tracking-wider text-amber-100 bg-slate-900/85 px-3 py-1 rounded-lg border border-amber-400/40 shadow">
+                    チェッカー
+                </span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="btnCheckersHint" type="button" class="whitespace-nowrap bg-amber-600/80 hover:bg-amber-500 text-white text-xs sm:text-sm font-bold px-3 py-1 rounded-lg border border-amber-300/40 transition shadow">
+                    ガイド
+                </button>
+                <button id="btnCheckersUndo" type="button" class="whitespace-nowrap bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs sm:text-sm font-bold px-3 py-1 rounded-lg border border-slate-500 transition shadow">
+                    待った
+                </button>
+                <button id="btnCheckersHamburger" type="button" aria-expanded="false" aria-label="メニューを開く" class="whitespace-nowrap bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-bold px-3 py-1 rounded-lg border border-slate-500 transition shadow">
+                    ☰
+                </button>
+            </div>
+        </div>
+
+        <div class="relative flex-1 w-full max-w-7xl flex items-center justify-between gap-2 sm:gap-4 min-h-0 my-1 gameplay-stage-row">
+            <div class="w-full sm:w-auto flex items-center justify-between sm:contents gap-2">
+                <aside id="checkersP1Card" class="player-side-card is-active-turn" aria-label="プレイヤー1情報">
+                    <span id="chkP1StoneDot" class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-slate-950 border-2 border-slate-400 inline-block shrink-0 shadow"></span>
+                    <span id="chkP1LabelCompact" class="text-xs sm:text-sm font-bold text-slate-100 truncate max-w-[76px] sm:max-w-[120px] text-center">プレイヤー1</span>
+                    <div class="flex items-baseline gap-0.5 shrink-0">
+                        <span id="chkP1ScoreCompact" class="text-lg sm:text-2xl font-black text-amber-300">12</span>
+                        <span class="text-[11px] sm:text-xs font-bold text-slate-300">駒</span>
+                    </div>
+                    <span id="chkP1KingBadge" class="whitespace-nowrap text-[10px] sm:text-[11px] font-bold text-amber-200/90 shrink-0">王:0</span>
+                </aside>
+
+                <aside id="checkersP2Card" class="player-side-card sm:order-3" aria-label="プレイヤー2情報">
+                    <span id="chkP2StoneDot" class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-rose-500 border-2 border-rose-200 inline-block shrink-0 shadow"></span>
+                    <span id="chkP2LabelCompact" class="text-xs sm:text-sm font-bold text-slate-100 truncate max-w-[76px] sm:max-w-[120px] text-center">プレイヤー2</span>
+                    <div class="flex items-baseline gap-0.5 shrink-0">
+                        <span id="chkP2ScoreCompact" class="text-lg sm:text-2xl font-black text-amber-300">12</span>
+                        <span class="text-[11px] sm:text-xs font-bold text-slate-300">駒</span>
+                    </div>
+                    <span id="chkP2KingBadge" class="whitespace-nowrap text-[10px] sm:text-[11px] font-bold text-amber-200/90 shrink-0">王:0</span>
+                </aside>
+            </div>
+
+            <main class="relative flex-1 w-full flex items-center justify-center min-w-0 min-h-0 sm:order-2">
+                <canvas id="checkersBoardCanvas" class="board-canvas-el"></canvas>
+
+                <div id="checkersNoticeOverlay" class="hidden absolute top-1/2 left-1/2 pointer-events-none z-20">
+                    <div id="checkersNoticeBox" class="bg-black/85 text-amber-300 font-extrabold text-2xl md:text-4xl px-7 py-4 rounded-2xl border-2 border-amber-400 shadow-2xl backdrop-blur-sm whitespace-nowrap animate-pass">
+                        キング誕生！
+                    </div>
+                </div>
+
+                <div id="checkersGameEndNoticeOverlay" class="hidden absolute top-1/2 left-1/2 pointer-events-none z-25">
+                    <div id="checkersGameEndNoticeBox" class="bg-[#0b1021]/92 text-[#f8fafc] font-black text-3xl md:text-5xl px-9 py-5 rounded-2xl border-2 border-[#60a5fa] shadow-2xl backdrop-blur-md whitespace-nowrap">
+                        ゲーム終了
+                    </div>
+                </div>
+
+                <div id="checkersWinnerOverlay" class="hidden absolute top-1/2 left-1/2 pointer-events-none z-30">
+                    <div id="checkersWinnerBox" class="-translate-x-1/2 -translate-y-1/2 bg-gradient-to-br from-[#131d38]/95 via-[#1e2d56]/95 to-[#0b1021]/95 text-[#fef08a] font-black text-2xl sm:text-4xl md:text-5xl px-8 py-5 rounded-2xl border-2 border-amber-300 shadow-[0_0_38px_rgba(250,204,21,0.55)] backdrop-blur-md whitespace-nowrap text-center">
+                        <span id="checkersWinnerText">プレイヤー1の勝ち!</span>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- 共通ハンバーガーメニュー -->
+    <div id="hamburgerMenu" class="hamburger-menu-card" role="menu" aria-label="対局メニュー">
+        <button id="btnMenuRules" type="button" role="menuitem" class="hamburger-menu-btn">ルール確認</button>
+        <button id="btnMenuHowToPlay" type="button" role="menuitem" class="hamburger-menu-btn">遊び方</button>
+        <button id="btnMenuQuit" type="button" role="menuitem" class="hamburger-menu-btn hamburger-menu-btn--danger">ゲーム終了</button>
+    </div>
+
+    <!-- 最終結果画面 -->
+    <div id="endScreenShell" class="end-screen-shell" role="dialog" aria-modal="true" aria-label="最終結果画面">
+        <div id="confettiLayer" class="confetti-layer" aria-hidden="true"></div>
+        <div class="end-viewport-shell">
+            <header class="top-bar"></header>
+            <main class="center-stage">
+                <h1 class="result-heading">最終結果</h1>
+                <section class="ranking-panel" aria-label="最終順位ランキング">
+                    <div id="rankingList" class="ranking-list"></div>
+                </section>
+                <div class="button-column">
+                    <button type="button" id="playAgainButton" class="ui-btn ui-btn--start-pink">
+                        <span>もう一度遊ぶ</span>
+                    </button>
+                    <button type="button" id="returnTitleButton" class="ui-btn ui-btn--purple">
+                        <span>ほかのゲームで遊ぶ</span>
+                    </button>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- モーダル群 -->
+    <div id="playerModal" class="start-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="playerModalTitle">
+        <div class="start-modal-dialog">
+            <div class="start-modal-head">
+                <h3 id="playerModalTitle" class="start-modal-heading">プレイヤー設定</h3>
+            </div>
+            <div class="start-form-field" style="margin-bottom: 0;">
+                <div class="start-form-label-row">
+                    <span>メンバー一覧</span>
+                    <span id="modalTotalParticipants" class="start-form-value-badge">合計: 2人</span>
+                </div>
+                <div id="rosterList" class="roster-list"></div>
+            </div>
+            <div class="cpu-action-row">
+                <button type="button" id="addCpuButton" class="cpu-adjust-btn">CPUを増やす</button>
+                <button type="button" id="removeCpuButton" class="cpu-adjust-btn">CPUを減らす</button>
+            </div>
+            <div class="start-modal-footer-actions">
+                <button type="button" id="cancelPlayerModal" class="start-modal-btn start-modal-btn--cancel">キャンセル</button>
+                <button type="button" id="savePlayerModal" class="start-modal-btn start-modal-btn--save">保存する</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="ruleModal" class="start-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="ruleModalTitle">
+        <div class="start-modal-dialog">
+            <div class="start-modal-head">
+                <h3 id="ruleModalTitle" class="start-modal-heading">ルール設定</h3>
+                <button type="button" id="closeRuleModal" class="start-modal-close-btn" aria-label="閉じる">✕</button>
+            </div>
+            <div class="start-form-field">
+                <div class="start-form-label-row"><label for="firstOrderSelect">先手（黒駒）</label></div>
+                <select id="firstOrderSelect" class="start-form-select start-form-select--full">
+                    <option value="p1">プレイヤー1（黒）</option>
+                    <option value="p2">プレイヤー2 / CPU（黒）</option>
+                    <option value="rand">ランダム</option>
+                </select>
+            </div>
+            <div class="start-form-field">
+                <div class="start-form-label-row"><label for="forcedJumpSelect">強制ジャンプ（チェッカー）</label></div>
+                <select id="forcedJumpSelect" class="start-form-select start-form-select--full">
+                    <option value="on" selected>ON（跳べる手がある場合は優先）</option>
+                    <option value="off">OFF（通常の移動も選択可能）</option>
+                </select>
+            </div>
+            <div class="start-form-field">
+                <div class="start-form-label-row"><label for="turnTimerSelect">ターン制限時間</label></div>
+                <select id="turnTimerSelect" class="start-form-select start-form-select--full">
+                    <option value="30">30秒</option>
+                    <option value="60" selected>60秒</option>
+                    <option value="90">90秒</option>
+                    <option value="0">無制限</option>
+                </select>
+            </div>
+            <div class="start-modal-footer-actions">
+                <button type="button" id="cancelRuleModal" class="start-modal-btn start-modal-btn--cancel">キャンセル</button>
+                <button type="button" id="saveRuleModal" class="start-modal-btn start-modal-btn--save">保存する</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="howToPlayModal" class="start-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="howToPlayModalTitle">
+        <div class="start-modal-dialog">
+            <div class="start-modal-head">
+                <h3 id="howToPlayModalTitle" class="start-modal-heading">チェッカーの遊び方</h3>
+                <button type="button" id="closeHowToPlayModal" class="start-modal-close-btn" aria-label="閉じる">✕</button>
+            </div>
+            <ul class="howto-list">
+                <li class="howto-item">
+                    <strong>1. オーラ表示と駒の選択</strong>
+                    自分のターン開始時に動かせる駒が光ります。駒をクリックするとその駒が選択され、移動先（黄色マーカー）が表示されます。同じ駒を再クリックすると選択解除されます。
+                </li>
+                <li class="howto-item">
+                    <strong>2. ジャンプ・連続ジャンプ・キング化</strong>
+                    相手の駒を斜めに跳び越すと駒を取れます。連続で跳べる場合は続けてジャンプでき、最奥列に到達するとキング（王冠）に昇格します。
+                </li>
+            </ul>
+            <div class="start-modal-footer-actions">
+                <button type="button" id="okHowToPlayModal" class="start-modal-btn start-modal-btn--save">閉じる</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="rulesModal" class="start-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="rulesModalTitle">
+        <div class="start-modal-dialog">
+            <div class="start-modal-head">
+                <h3 id="rulesModalTitle" class="start-modal-heading">チェッカーのルール</h3>
+                <button type="button" id="btnCloseRules" class="start-modal-close-btn" aria-label="閉じる">✕</button>
+            </div>
+            <ul class="howto-list">
+                <li class="howto-item"><strong>【基本構成】</strong>8×8盤面の暗いマス（ダークセル）に各自12個の駒を配置して対戦します。</li>
+                <li class="howto-item"><strong>【移動・キャプチャ・強制ジャンプ】</strong>通常駒は前方斜め1マスへ進み、相手の駒を斜めに跳び越して取ります。強制ジャンプがONの場合、取れる手がある時はジャンプが優先されます。</li>
+                <li class="howto-item"><strong>【キングと勝敗】</strong>反対側の最奥列に到達するとキングになり、斜め前後へ移動・キャプチャが可能になります。相手の駒をすべて取るか、相手が動けなくなると勝利です。</li>
+            </ul>
+            <div class="start-modal-footer-actions">
+                <button type="button" id="btnCloseRulesFooter" class="start-modal-btn start-modal-btn--save">閉じる</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="discardConfirmModal" class="start-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="discardConfirmMessage">
+        <div class="start-modal-dialog">
+            <p id="discardConfirmMessage" class="howto-item" style="margin-bottom: 0; color: var(--text-light); font-weight: 700; text-align: center;">
+                変更内容が破棄されます。よろしいですか？
+            </p>
+            <div class="start-modal-footer-actions">
+                <button type="button" id="confirmDiscardButton" class="start-modal-btn start-modal-btn--save">破棄</button>
+                <button type="button" id="cancelDiscardButton" class="start-modal-btn start-modal-btn--cancel">戻る</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="quitGameConfirmModal" class="start-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="quitGameConfirmMessage">
+        <div class="start-modal-dialog">
+            <p id="quitGameConfirmMessage" class="howto-item" style="margin-bottom: 0; color: var(--text-light); font-weight: 700; text-align: center;">
+                ゲームを終了しますか？終了した場合、試合データは破棄されます。
+            </p>
+            <div class="start-modal-footer-actions">
+                <button type="button" id="confirmQuitGameButton" class="start-modal-btn start-modal-btn--save">終了する</button>
+                <button type="button" id="cancelQuitGameButton" class="start-modal-btn start-modal-btn--cancel">ゲームに戻る</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="portal-common.js"></script>
+    <script>
+        (function () {
+            'use strict';
+
+            const Portal = window.PortalCommon;
+            Portal.ensureStandaloneBackdrop();
+
+            const startScreenShell = document.getElementById('startScreenShell');
+            const checkersGameplayShell = document.getElementById('checkersGameplayShell');
+            const endScreenShell = document.getElementById('endScreenShell');
+            const boardBackButton = document.getElementById('boardBackButton');
+            const boardTitleView = document.getElementById('boardTitleView');
+            const boardSettingsView = document.getElementById('boardSettingsView');
+            const titleParticipantCount = document.getElementById('titleParticipantCount');
+            const startGameButton = document.getElementById('startGameButton');
+            const howToPlayButton = document.getElementById('howToPlayButton');
+            const openSettingsViewButton = document.getElementById('openSettingsViewButton');
+            const playerSettingsButton = document.getElementById('playerSettingsButton');
+            const ruleSettingsButton = document.getElementById('ruleSettingsButton');
+            const confirmSettingsButton = document.getElementById('confirmSettingsButton');
+
+            const playerModal = document.getElementById('playerModal');
+            const modalTotalParticipants = document.getElementById('modalTotalParticipants');
+            const rosterList = document.getElementById('rosterList');
+            const addCpuButton = document.getElementById('addCpuButton');
+            const removeCpuButton = document.getElementById('removeCpuButton');
+            const cancelPlayerModal = document.getElementById('cancelPlayerModal');
+            const savePlayerModal = document.getElementById('savePlayerModal');
+
+            const ruleModal = document.getElementById('ruleModal');
+            const closeRuleModal = document.getElementById('closeRuleModal');
+            const cancelRuleModal = document.getElementById('cancelRuleModal');
+            const saveRuleModal = document.getElementById('saveRuleModal');
+            const firstOrderSelect = document.getElementById('firstOrderSelect');
+            const forcedJumpSelect = document.getElementById('forcedJumpSelect');
+            const turnTimerSelect = document.getElementById('turnTimerSelect');
+
+            const howToPlayModal = document.getElementById('howToPlayModal');
+            const closeHowToPlayModal = document.getElementById('closeHowToPlayModal');
+            const okHowToPlayModal = document.getElementById('okHowToPlayModal');
+            const rulesModal = document.getElementById('rulesModal');
+            const btnCloseRules = document.getElementById('btnCloseRules');
+            const btnCloseRulesFooter = document.getElementById('btnCloseRulesFooter');
+            const discardConfirmModal = document.getElementById('discardConfirmModal');
+            const confirmDiscardButton = document.getElementById('confirmDiscardButton');
+            const cancelDiscardButton = document.getElementById('cancelDiscardButton');
+            const hamburgerMenu = document.getElementById('hamburgerMenu');
+            const quitGameConfirmModal = document.getElementById('quitGameConfirmModal');
+            const confirmQuitGameButton = document.getElementById('confirmQuitGameButton');
+            const cancelQuitGameButton = document.getElementById('cancelQuitGameButton');
+            const rankingList = document.getElementById('rankingList');
+            const confettiLayer = document.getElementById('confettiLayer');
+            const playAgainButton = document.getElementById('playAgainButton');
+            const returnTitleButton = document.getElementById('returnTitleButton');
+
+            const initParams = Portal.parsePortalParams();
+            const activeHumans = initParams.playerNames.slice(0, initParams.playerCount);
+
+            const boardConfig = {
+                registeredPlayers: activeHumans.length >= 2 ? activeHumans.slice(0, 2) : [activeHumans[0] || 'プレイヤー1'],
+                cpuLevels: activeHumans.length >= 2 ? [] : [3],
+                firstOrder: 'p1',
+                forcedJump: true,
+                turnTimer: 60
+            };
+
+            let boardView = 'title';
+            let draftCpuLevels = [];
+            let pendingDiscardAction = null;
+
+            function getTotalParticipants(players, cpuLevels) {
+                return players.length + cpuLevels.length;
+            }
+
+            function buildMemberSummary(players, cpuLevels) {
+                return players.concat(cpuLevels.map((lv, idx) => `CPU${idx + 1}(Lv.${lv})`)).join('・');
+            }
+
+            function syncTitleParticipantDisplay() {
+                const total = getTotalParticipants(boardConfig.registeredPlayers, boardConfig.cpuLevels);
+                const breakdown = buildMemberSummary(boardConfig.registeredPlayers, boardConfig.cpuLevels);
+                titleParticipantCount.textContent = `参加人数: ${total}人（${breakdown}）`;
+            }
+
+            function switchBoardView(nextView) {
+                boardView = nextView;
+                boardTitleView.classList.toggle('is-active', nextView === 'title');
+                boardSettingsView.classList.toggle('is-active', nextView === 'settings');
+            }
+
+            function openDiscardConfirm(onDiscard) {
+                pendingDiscardAction = onDiscard;
+                discardConfirmModal.classList.add('is-open');
+            }
+
+            function closeDiscardConfirm() {
+                discardConfirmModal.classList.remove('is-open');
+                pendingDiscardAction = null;
+            }
+
+            confirmDiscardButton.addEventListener('click', () => {
+                const action = pendingDiscardAction;
+                closeDiscardConfirm();
+                if (typeof action === 'function') action();
+                Portal.showToast('変更内容を破棄しました。');
+            });
+
+            cancelDiscardButton.addEventListener('click', closeDiscardConfirm);
+
+            boardBackButton.addEventListener('click', () => {
+                if (boardView === 'settings') {
+                    switchBoardView('title');
+                } else {
+                    Portal.returnToLobby();
+                }
+            });
+
+            openSettingsViewButton.addEventListener('click', () => switchBoardView('settings'));
+
+            confirmSettingsButton.addEventListener('click', () => {
+                syncTitleParticipantDisplay();
+                switchBoardView('title');
+                Portal.showToast(`設定を保存しました（参加人数: ${getTotalParticipants(boardConfig.registeredPlayers, boardConfig.cpuLevels)}人）。`);
+            });
+
+            function syncCpuButtons() {
+                const total = getTotalParticipants(boardConfig.registeredPlayers, draftCpuLevels);
+                addCpuButton.disabled = total >= 2;
+                removeCpuButton.disabled = draftCpuLevels.length <= 0;
+            }
+
+            function renderRosterAndControls() {
+                modalTotalParticipants.textContent = `合計: ${getTotalParticipants(boardConfig.registeredPlayers, draftCpuLevels)}人`;
+                rosterList.innerHTML = '';
+
+                const summaryRow = document.createElement('div');
+                summaryRow.className = 'roster-row';
+                summaryRow.innerHTML = `
+                    <span class="roster-name">定員</span>
+                    <span class="roster-center-note">遊べる人数: 2人</span>
+                    <span class="roster-role-tag">固定</span>
+                `;
+                rosterList.appendChild(summaryRow);
+
+                boardConfig.registeredPlayers.forEach((playerName) => {
+                    const row = document.createElement('div');
+                    row.className = 'roster-row';
+                    row.innerHTML = `
+                        <span class="roster-name"></span>
+                        <span class="roster-role-tag">プレイヤー</span>
+                    `;
+                    row.querySelector('.roster-name').textContent = playerName;
+                    rosterList.appendChild(row);
+                });
+
+                draftCpuLevels.forEach((level, idx) => {
+                    const row = document.createElement('div');
+                    row.className = 'roster-row';
+                    const nameEl = document.createElement('span');
+                    nameEl.className = 'roster-name';
+                    nameEl.textContent = `CPU${idx + 1}`;
+                    const controlWrap = document.createElement('div');
+                    controlWrap.className = 'roster-cpu-control';
+                    const select = document.createElement('select');
+                    select.className = 'start-form-select';
+                    for (let lv = 1; lv <= 5; lv++) {
+                        const opt = document.createElement('option');
+                        opt.value = String(lv);
+                        opt.textContent = `Lv.${lv}`;
+                        if (lv === level) opt.selected = true;
+                        select.appendChild(opt);
+                    }
+                    select.addEventListener('change', () => {
+                        draftCpuLevels[idx] = Number(select.value);
+                    });
+                    controlWrap.appendChild(select);
+                    row.appendChild(nameEl);
+                    row.appendChild(controlWrap);
+                    rosterList.appendChild(row);
+                });
+
+                syncCpuButtons();
+            }
+
+            addCpuButton.addEventListener('click', () => {
+                const total = getTotalParticipants(boardConfig.registeredPlayers, draftCpuLevels);
+                if (total >= 2) return;
+                draftCpuLevels.push(3);
+                renderRosterAndControls();
+            });
+
+            removeCpuButton.addEventListener('click', () => {
+                if (draftCpuLevels.length <= 0) return;
+                draftCpuLevels.pop();
+                renderRosterAndControls();
+            });
+
+            function forceClosePlayerDialog() {
+                playerModal.classList.remove('is-open');
+            }
+
+            playerSettingsButton.addEventListener('click', () => {
+                draftCpuLevels = boardConfig.cpuLevels.slice();
+                renderRosterAndControls();
+                playerModal.classList.add('is-open');
+            });
+
+            cancelPlayerModal.addEventListener('click', () => {
+                const changed = draftCpuLevels.length !== boardConfig.cpuLevels.length || draftCpuLevels.some((lv, i) => lv !== boardConfig.cpuLevels[i]);
+                if (changed) openDiscardConfirm(forceClosePlayerDialog);
+                else forceClosePlayerDialog();
+            });
+
+            savePlayerModal.addEventListener('click', () => {
+                boardConfig.cpuLevels = draftCpuLevels.slice();
+                syncTitleParticipantDisplay();
+                forceClosePlayerDialog();
+                Portal.showToast('プレイヤー設定を更新しました。');
+            });
+
+            function forceCloseRuleDialog() {
+                ruleModal.classList.remove('is-open');
+            }
+
+            ruleSettingsButton.addEventListener('click', () => {
+                firstOrderSelect.value = boardConfig.firstOrder;
+                forcedJumpSelect.value = boardConfig.forcedJump ? 'on' : 'off';
+                turnTimerSelect.value = String(boardConfig.turnTimer);
+                ruleModal.classList.add('is-open');
+            });
+
+            closeRuleModal.addEventListener('click', () => {
+                const nextForced = forcedJumpSelect.value === 'on';
+                if (
+                    firstOrderSelect.value !== boardConfig.firstOrder ||
+                    nextForced !== boardConfig.forcedJump ||
+                    Number(turnTimerSelect.value) !== boardConfig.turnTimer
+                ) {
+                    openDiscardConfirm(forceCloseRuleDialog);
+                } else {
+                    forceCloseRuleDialog();
+                }
+            });
+
+            cancelRuleModal.addEventListener('click', () => closeRuleModal.click());
+
+            saveRuleModal.addEventListener('click', () => {
+                boardConfig.firstOrder = firstOrderSelect.value;
+                boardConfig.forcedJump = forcedJumpSelect.value === 'on';
+                boardConfig.turnTimer = Number(turnTimerSelect.value);
+                forceCloseRuleDialog();
+                Portal.showToast('ルール設定を更新しました。');
+            });
+
+            howToPlayButton.addEventListener('click', () => howToPlayModal.classList.add('is-open'));
+            closeHowToPlayModal.addEventListener('click', () => howToPlayModal.classList.remove('is-open'));
+            okHowToPlayModal.addEventListener('click', () => howToPlayModal.classList.remove('is-open'));
+
+            function openEndScreenWithScores(scores) {
+                if (confettiLayer) confettiLayer.innerHTML = '';
+                checkersGameplayShell.classList.remove('is-active');
+                startScreenShell.classList.remove('is-open');
+                Portal.renderRanking(rankingList, confettiLayer, Array.isArray(scores) ? scores : []);
+                endScreenShell.classList.add('is-open');
+            }
+
+            /* ==================================================================
+               チェッカー（Checkers）対局エンジン
+               ================================================================== */
+            const GRID_SIZE = 8;
+            const BLACK = 1;
+            const RED = 2;
+            const MOVE_DURATION = 240;
+            const END_DELAY_MS = 1000;
+
+            const chkCanvas = document.getElementById('checkersBoardCanvas');
+            const chkCtx = chkCanvas.getContext('2d');
+            const checkersNoticeOverlay = document.getElementById('checkersNoticeOverlay');
+            const checkersNoticeBox = document.getElementById('checkersNoticeBox');
+            const checkersGameEndNoticeOverlay = document.getElementById('checkersGameEndNoticeOverlay');
+            const checkersGameEndNoticeBox = document.getElementById('checkersGameEndNoticeBox');
+            const checkersWinnerOverlay = document.getElementById('checkersWinnerOverlay');
+            const checkersWinnerBox = document.getElementById('checkersWinnerBox');
+            const checkersWinnerText = document.getElementById('checkersWinnerText');
+            const btnCheckersHamburger = document.getElementById('btnCheckersHamburger');
+            const btnCheckersUndo = document.getElementById('btnCheckersUndo');
+            const btnCheckersHint = document.getElementById('btnCheckersHint');
+
+            let chkBoard = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+            let nextPieceId = 1;
+            let chkCellSize = 0;
+            let chkCurrentPlayer = BLACK;
+            let chkSelectedFirst = 'p1';
+            let chkForcedJump = true;
+            let chkGameMode = 'pvp';
+            let chkCpuLevel = 3;
+            let chkP1NameStr = 'プレイヤー1';
+            let chkP2NameStr = 'プレイヤー2';
+            let chkP1IsBlack = true;
+            let chkShowHints = true;
+            let chkIsGameOver = false;
+            let chkIsAnimating = false;
+            let chkHistoryStack = [];
+            let chkSelectedPos = null;
+            let chkHoverPos = null;
+            let chkLegalMoves = [];
+            let chkForcedPieceKey = null;
+            let chkPieceAnim = null;
+            let chkFadingPieces = [];
+            let chkRafId = null;
+            let chkEndNoticeTimer = null;
+            let chkWinnerBannerTimer = null;
+            let chkCpuTimer = null;
+            let chkNoticeTimer = null;
+
+            function isDarkCell(r, c) {
+                return (r + c) % 2 === 1;
+            }
+
+            function cloneChkBoard(src) {
+                return src.map(row => row.map(cell => (cell ? { ...cell } : null)));
+            }
+
+            function clearChkTimers() {
+                if (chkEndNoticeTimer) { clearTimeout(chkEndNoticeTimer); chkEndNoticeTimer = null; }
+                if (chkWinnerBannerTimer) { clearTimeout(chkWinnerBannerTimer); chkWinnerBannerTimer = null; }
+                if (chkCpuTimer) { clearTimeout(chkCpuTimer); chkCpuTimer = null; }
+                if (chkNoticeTimer) { clearTimeout(chkNoticeTimer); chkNoticeTimer = null; }
+                if (chkRafId) { cancelAnimationFrame(chkRafId); chkRafId = null; }
+            }
+
+            function showChkNotice(text) {
+                checkersNoticeBox.textContent = text;
+                checkersNoticeOverlay.classList.remove('hidden');
+                checkersNoticeBox.classList.remove('animate-pass');
+                void checkersNoticeBox.offsetWidth;
+                checkersNoticeBox.classList.add('animate-pass');
+                if (chkNoticeTimer) clearTimeout(chkNoticeTimer);
+                chkNoticeTimer = setTimeout(() => {
+                    checkersNoticeOverlay.classList.add('hidden');
+                }, 1350);
+            }
+
+            function getSingleStepMovesForPiece(boardState, r, c, jumpsOnly) {
+                const piece = boardState[r][c];
+                if (!piece) return [];
+                const stepMoves = [];
+                const forwardDr = piece.color === BLACK ? -1 : 1;
+                const moveDirs = piece.isKing ? [-1, 1] : [forwardDr];
+                const jumpDirs = [-1, 1];
+
+                if (!jumpsOnly) {
+                    for (const dr of moveDirs) {
+                        for (const dc of [-1, 1]) {
+                            const nr = r + dr;
+                            const nc = c + dc;
+                            if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE && isDarkCell(nr, nc)) {
+                                if (!boardState[nr][nc]) {
+                                    stepMoves.push({ from: { r, c }, to: { r: nr, c: nc }, captures: [], isJump: false });
+                                }
+                            }
+                        }
+                    }
+                }
+
+                for (const dr of jumpDirs) {
+                    for (const dc of [-1, 1]) {
+                        const mr = r + dr;
+                        const mc = c + dc;
+                        const tr = r + dr * 2;
+                        const tc = c + dc * 2;
+                        if (tr >= 0 && tr < GRID_SIZE && tc >= 0 && tc < GRID_SIZE && isDarkCell(tr, tc)) {
+                            const midPiece = boardState[mr][mc];
+                            if (midPiece && midPiece.color !== piece.color && !boardState[tr][tc]) {
+                                stepMoves.push({
+                                    from: { r, c },
+                                    to: { r: tr, c: tc },
+                                    captures: [{ r: mr, c: mc, piece: { ...midPiece } }],
+                                    isJump: true
+                                });
+                            }
+                        }
+                    }
+                }
+                return stepMoves;
+            }
+
+            function getAllNormalMovesOnly(boardState, player) {
+                const list = [];
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        const p = boardState[r][c];
+                        if (p && p.color === player) list.push(...getSingleStepMovesForPiece(boardState, r, c, false));
+                    }
+                }
+                return list;
+            }
+
+            function computeChkLegalMoves(boardState, player, forcedKey = null, forceJumpRule = chkForcedJump) {
+                if (forcedKey) {
+                    const [fr, fc] = forcedKey.split(',').map(Number);
+                    const p = boardState[fr] && boardState[fr][fc];
+                    return (p && p.color === player) ? getSingleStepMovesForPiece(boardState, fr, fc, true) : [];
+                }
+
+                const allJumps = [];
+                const allNormals = [];
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        const p = boardState[r][c];
+                        if (p && p.color === player) {
+                            allJumps.push(...getSingleStepMovesForPiece(boardState, r, c, true));
+                            if (!forceJumpRule) allNormals.push(...getSingleStepMovesForPiece(boardState, r, c, false));
+                        }
+                    }
+                }
+
+                if (forceJumpRule) {
+                    return allJumps.length > 0 ? allJumps : getAllNormalMovesOnly(boardState, player);
+                }
+                return [...allJumps, ...allNormals];
+            }
+
+            function findJumpSequencesFrom(boardState, r, c, color, isKing, visitedCoords, depth = 0) {
+                if (depth > 12) return [];
+                const sequences = [];
+                for (const dr of [-1, 1]) {
+                    for (const dc of [-1, 1]) {
+                        const mr = r + dr;
+                        const mc = c + dc;
+                        const tr = r + dr * 2;
+                        const tc = c + dc * 2;
+                        if (tr < 0 || tr >= GRID_SIZE || tc < 0 || tc >= GRID_SIZE || !isDarkCell(tr, tc)) continue;
+                        const midKey = `${mr},${mc}`;
+                        const destKey = `${tr},${tc}`;
+                        if (visitedCoords.has(midKey) || visitedCoords.has(destKey)) continue;
+                        const midPiece = boardState[mr][mc];
+                        if (!midPiece || midPiece.color === color || boardState[tr][tc]) continue;
+
+                        const nextBoard = cloneChkBoard(boardState);
+                        const moving = { ...nextBoard[r][c] };
+                        nextBoard[r][c] = null;
+                        nextBoard[mr][mc] = null;
+                        let promotedNow = false;
+                        if (!moving.isKing && ((color === BLACK && tr === 0) || (color === RED && tr === GRID_SIZE - 1))) {
+                            moving.isKing = true;
+                            promotedNow = true;
+                        }
+                        nextBoard[tr][tc] = moving;
+
+                        const firstStep = {
+                            from: { r, c },
+                            to: { r: tr, c: tc },
+                            captures: [{ r: mr, c: mc, piece: { ...midPiece } }],
+                            isJump: true
+                        };
+
+                        const nextVisited = new Set(visitedCoords);
+                        nextVisited.add(midKey);
+                        nextVisited.add(destKey);
+
+                        const continuations = promotedNow
+                            ? []
+                            : findJumpSequencesFrom(nextBoard, tr, tc, color, moving.isKing, nextVisited, depth + 1);
+
+                        if (continuations.length === 0) {
+                            sequences.push([firstStep]);
+                        } else {
+                            for (const cont of continuations) sequences.push([firstStep, ...cont]);
+                        }
+                    }
+                }
+                return sequences;
+            }
+
+            function getAllCPUFullPlans(boardState, player) {
+                const plans = [];
+                const hasAnyJump = (() => {
+                    for (let r = 0; r < GRID_SIZE; r++) {
+                        for (let c = 0; c < GRID_SIZE; c++) {
+                            const p = boardState[r][c];
+                            if (p && p.color === player && getSingleStepMovesForPiece(boardState, r, c, true).length > 0) return true;
+                        }
+                    }
+                    return false;
+                })();
+
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        const p = boardState[r][c];
+                        if (!p || p.color !== player) continue;
+                        if (hasAnyJump) {
+                            const seqs = findJumpSequencesFrom(boardState, r, c, p.color, p.isKing, new Set([`${r},${c}`]), 0);
+                            for (const seq of seqs) plans.push(seq);
+                        }
+                        if (!chkForcedJump || !hasAnyJump) {
+                            const normals = getSingleStepMovesForPiece(boardState, r, c, false);
+                            for (const n of normals) plans.push([n]);
+                        }
+                    }
+                }
+                return plans;
+            }
+
+            function isCurrentChkPlayerCPU() {
+                if (chkGameMode !== 'cpu') return false;
+                const cpuIsBlack = !chkP1IsBlack;
+                return (chkCurrentPlayer === BLACK && cpuIsBlack) || (chkCurrentPlayer === RED && !cpuIsBlack);
+            }
+
+            function countChkPieces() {
+                let blackCount = 0, redCount = 0, blackKings = 0, redKings = 0;
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        const cell = chkBoard[r][c];
+                        if (!cell) continue;
+                        if (cell.color === BLACK) { blackCount++; if (cell.isKing) blackKings++; }
+                        else if (cell.color === RED) { redCount++; if (cell.isKing) redKings++; }
+                    }
+                }
+                return { blackCount, redCount, blackKings, redKings };
+            }
+
+            function updateChkCompactHud() {
+                const { blackCount, redCount, blackKings, redKings } = countChkPieces();
+                const p1Score = chkP1IsBlack ? blackCount : redCount;
+                const p2Score = chkP1IsBlack ? redCount : blackCount;
+                const p1Kings = chkP1IsBlack ? blackKings : redKings;
+                const p2Kings = chkP1IsBlack ? redKings : blackKings;
+                const isP1Turn = (chkCurrentPlayer === BLACK && chkP1IsBlack) || (chkCurrentPlayer === RED && !chkP1IsBlack);
+
+                const p1Dot = document.getElementById('chkP1StoneDot');
+                const p2Dot = document.getElementById('chkP2StoneDot');
+                p1Dot.className = `w-4 h-4 rounded-full inline-block shadow ${chkP1IsBlack ? 'bg-slate-950 border-2 border-slate-400' : 'bg-rose-500 border-2 border-rose-200'}`;
+                p2Dot.className = `w-4 h-4 rounded-full inline-block shadow ${!chkP1IsBlack ? 'bg-slate-950 border-2 border-slate-400' : 'bg-rose-500 border-2 border-rose-200'}`;
+
+                document.getElementById('chkP1LabelCompact').textContent = chkP1NameStr;
+                document.getElementById('chkP2LabelCompact').textContent = chkP2NameStr;
+                document.getElementById('chkP1ScoreCompact').textContent = String(p1Score);
+                document.getElementById('chkP2ScoreCompact').textContent = String(p2Score);
+                document.getElementById('chkP1KingBadge').textContent = `王:${p1Kings}`;
+                document.getElementById('chkP2KingBadge').textContent = `王:${p2Kings}`;
+                document.getElementById('checkersP1Card').classList.toggle('is-active-turn', !chkIsGameOver && isP1Turn);
+                document.getElementById('checkersP2Card').classList.toggle('is-active-turn', !chkIsGameOver && !isP1Turn);
+            }
+
+            function finishChkMatch(winnerColor) {
+                chkIsGameOver = true;
+                updateChkCompactHud();
+
+                checkersGameEndNoticeOverlay.classList.remove('hidden');
+                checkersGameEndNoticeBox.classList.remove('animate-game-end');
+                void checkersGameEndNoticeBox.offsetWidth;
+                checkersGameEndNoticeBox.classList.add('animate-game-end');
+
+                chkEndNoticeTimer = setTimeout(() => {
+                    checkersGameEndNoticeOverlay.classList.add('hidden');
+                    const { blackCount, redCount } = countChkPieces();
+                    const p1Score = chkP1IsBlack ? blackCount : redCount;
+                    const p2Score = chkP1IsBlack ? redCount : blackCount;
+
+                    let outcomeText = '引き分け!';
+                    if (winnerColor === BLACK) outcomeText = `${chkP1IsBlack ? chkP1NameStr : chkP2NameStr}の勝ち!`;
+                    else if (winnerColor === RED) outcomeText = `${!chkP1IsBlack ? chkP1NameStr : chkP2NameStr}の勝ち!`;
+                    else if (p1Score > p2Score) outcomeText = `${chkP1NameStr}の勝ち!`;
+                    else if (p2Score > p1Score) outcomeText = `${chkP2NameStr}の勝ち!`;
+
+                    checkersWinnerText.textContent = outcomeText;
+                    checkersWinnerOverlay.classList.remove('hidden');
+                    checkersWinnerBox.classList.remove('animate-winner-banner');
+                    void checkersWinnerBox.offsetWidth;
+                    checkersWinnerBox.classList.add('animate-winner-banner');
+
+                    chkWinnerBannerTimer = setTimeout(() => {
+                        checkersWinnerOverlay.classList.add('hidden');
+                        Portal.runBlackFadeTransition(() => {
+                            openEndScreenWithScores([
+                                { id: 'p1', name: chkP1NameStr, points: p1Score, isBlack: chkP1IsBlack, unit: '駒' },
+                                { id: 'p2', name: chkP2NameStr, points: p2Score, isBlack: !chkP1IsBlack, unit: '駒' }
+                            ]);
+                        });
+                    }, 1650);
+                }, END_DELAY_MS);
+            }
+
+            function afterChkStepComplete(movedPiece, moveObj, onMultiJumpContinue) {
+                updateChkCompactHud();
+                const { blackCount, redCount } = countChkPieces();
+                if (blackCount === 0) { finishChkMatch(RED); return; }
+                if (redCount === 0) { finishChkMatch(BLACK); return; }
+
+                if (moveObj.isJump && !movedPiece._justPromoted) {
+                    const followUpJumps = getSingleStepMovesForPiece(chkBoard, moveObj.to.r, moveObj.to.c, true);
+                    if (followUpJumps.length > 0) {
+                        chkForcedPieceKey = `${moveObj.to.r},${moveObj.to.c}`;
+                        chkSelectedPos = { r: moveObj.to.r, c: moveObj.to.c };
+                        chkLegalMoves = computeChkLegalMoves(chkBoard, chkCurrentPlayer, chkForcedPieceKey, true);
+                        renderCheckers();
+
+                        if (typeof onMultiJumpContinue === 'function') {
+                            chkCpuTimer = setTimeout(onMultiJumpContinue, 320);
+                        } else if (!chkIsGameOver && chkGameMode === 'cpu' && isCurrentChkPlayerCPU()) {
+                            chkCpuTimer = setTimeout(makeChkCPUMove, 420);
+                        }
+                        return;
+                    }
+                }
+
+                movedPiece._justPromoted = false;
+                chkForcedPieceKey = null;
+                chkSelectedPos = null;
+
+                const nextPlayer = chkCurrentPlayer === BLACK ? RED : BLACK;
+                const nextMoves = computeChkLegalMoves(chkBoard, nextPlayer, null, chkForcedJump);
+                const currMoves = computeChkLegalMoves(chkBoard, chkCurrentPlayer, null, chkForcedJump);
+
+                if (nextMoves.length === 0) { finishChkMatch(chkCurrentPlayer); return; }
+                if (currMoves.length === 0 && nextMoves.length === 0) { finishChkMatch(null); return; }
+
+                chkCurrentPlayer = nextPlayer;
+                chkLegalMoves = nextMoves;
+                updateChkCompactHud();
+                renderCheckers();
+
+                if (!chkIsGameOver && chkGameMode === 'cpu' && isCurrentChkPlayerCPU()) {
+                    chkCpuTimer = setTimeout(makeChkCPUMove, 500);
+                }
+            }
+
+            function executeChkStep(moveObj, recordHistory, onMultiJumpContinue) {
+                if (chkIsGameOver || chkIsAnimating) return;
+                const piece = chkBoard[moveObj.from.r][moveObj.from.c];
+                if (!piece) return;
+
+                if (recordHistory) {
+                    chkHistoryStack.push({
+                        board: cloneChkBoard(chkBoard),
+                        currentPlayer: chkCurrentPlayer,
+                        forcedPieceKey: chkForcedPieceKey
+                    });
+                }
+
+                chkHoverPos = null;
+                const movingPiece = { ...piece, _justPromoted: false };
+                chkBoard[moveObj.from.r][moveObj.from.c] = null;
+
+                const captureTargetY = movingPiece.color === BLACK ? (GRID_SIZE - 0.5) * chkCellSize : 0.5 * chkCellSize;
+                const startNow = performance.now();
+                chkFadingPieces = [];
+                if (moveObj.captures && moveObj.captures.length > 0) {
+                    moveObj.captures.forEach(cap => {
+                        chkBoard[cap.r][cap.c] = null;
+                        const startX = cap.c * chkCellSize + chkCellSize / 2;
+                        const startY = cap.r * chkCellSize + chkCellSize / 2;
+                        const dxToSide = (movingPiece.color === BLACK ? 1 : -1) * (chkCellSize * 0.45);
+                        chkFadingPieces.push({
+                            piece: cap.piece,
+                            startX,
+                            startY,
+                            targetX: Math.max(chkCellSize * 0.5, Math.min(chkCanvas.width - chkCellSize * 0.5, startX + dxToSide)),
+                            targetY: captureTargetY,
+                            startTime: startNow,
+                            duration: MOVE_DURATION + 120
+                        });
+                    });
+                }
+
+                chkPieceAnim = {
+                    piece: movingPiece,
+                    fromR: moveObj.from.r,
+                    fromC: moveObj.from.c,
+                    toR: moveObj.to.r,
+                    toC: moveObj.to.c,
+                    startTime: startNow,
+                    duration: MOVE_DURATION
+                };
+
+                chkIsAnimating = true;
+                updateChkCompactHud();
+
+                const stepFrame = (timestamp) => {
+                    renderCheckers(timestamp);
+                    const moveRunning = chkPieceAnim && ((timestamp - chkPieceAnim.startTime) < chkPieceAnim.duration);
+                    const fadeRunning = chkFadingPieces.some(fp => (timestamp - fp.startTime) < fp.duration);
+
+                    if (moveRunning || fadeRunning) {
+                        chkRafId = requestAnimationFrame(stepFrame);
+                    } else {
+                        chkPieceAnim = null;
+                        chkFadingPieces = [];
+                        chkIsAnimating = false;
+                        chkRafId = null;
+
+                        const reachedKingRow =
+                            !movingPiece.isKing &&
+                            ((movingPiece.color === BLACK && moveObj.to.r === 0) ||
+                             (movingPiece.color === RED && moveObj.to.r === GRID_SIZE - 1));
+
+                        if (reachedKingRow) {
+                            movingPiece.isKing = true;
+                            movingPiece._justPromoted = true;
+                            showChkNotice('キング誕生！');
+                        }
+
+                        chkBoard[moveObj.to.r][moveObj.to.c] = movingPiece;
+                        renderCheckers(timestamp);
+                        afterChkStepComplete(movingPiece, moveObj, onMultiJumpContinue);
+                    }
+                };
+
+                chkRafId = requestAnimationFrame(stepFrame);
+            }
+
+            function makeChkCPUMove() {
+                if (chkIsGameOver || chkIsAnimating || !isCurrentChkPlayerCPU()) return;
+                const plans = getAllCPUFullPlans(chkBoard, chkCurrentPlayer);
+                if (plans.length === 0) {
+                    finishChkMatch(chkCurrentPlayer === BLACK ? RED : BLACK);
+                    return;
+                }
+
+                let chosenPlan = plans[0];
+                if (chkCpuLevel === 1) {
+                    chosenPlan = plans[Math.floor(Math.random() * plans.length)];
+                } else {
+                    let bestScore = -Infinity;
+                    for (const plan of plans) {
+                        const lastStep = plan[plan.length - 1];
+                        const totalCaptures = plan.reduce((acc, st) => acc + (st.captures ? st.captures.length : 0), 0);
+                        const willPromote = (chkCurrentPlayer === BLACK && lastStep.to.r === 0) || (chkCurrentPlayer === RED && lastStep.to.r === GRID_SIZE - 1);
+                        const advanceScore = chkCurrentPlayer === BLACK ? (GRID_SIZE - 1 - lastStep.to.r) * 2 : lastStep.to.r * 2;
+                        const edgeSafety = (lastStep.to.c === 0 || lastStep.to.c === GRID_SIZE - 1) ? 5 : 1;
+
+                        let score = totalCaptures * 40 + (willPromote ? 35 : 0) + advanceScore + edgeSafety;
+                        if (chkCpuLevel >= 4) {
+                            const endR = lastStep.to.r;
+                            const endC = lastStep.to.c;
+                            for (const dr of [-1, 1]) {
+                                for (const dc of [-1, 1]) {
+                                    const ar = endR + dr, ac = endC + dc;
+                                    const br = endR - dr, bc = endC - dc;
+                                    if (ar >= 0 && ar < GRID_SIZE && ac >= 0 && ac < GRID_SIZE && br >= 0 && br < GRID_SIZE && bc >= 0 && bc < GRID_SIZE) {
+                                        const threat = chkBoard[ar][ac];
+                                        if (threat && threat.color !== chkCurrentPlayer && !chkBoard[br][bc]) {
+                                            score -= chkCpuLevel === 5 ? 28 : 16;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        score += Math.random() * 3;
+                        if (score > bestScore) { bestScore = score; chosenPlan = plan; }
+                    }
+                }
+
+                const runSequenceAt = (idx) => {
+                    if (idx >= chosenPlan.length || chkIsGameOver) return;
+                    const stepObj = chosenPlan[idx];
+                    const hasMoreInPlan = idx + 1 < chosenPlan.length;
+                    executeChkStep(stepObj, idx === 0, hasMoreInPlan ? () => runSequenceAt(idx + 1) : null);
+                };
+                runSequenceAt(0);
+            }
+
+            function handleChkUndo() {
+                if (chkHistoryStack.length === 0 || chkIsAnimating) return;
+                clearChkTimers();
+                chkIsGameOver = false;
+                checkersNoticeOverlay.classList.add('hidden');
+                checkersGameEndNoticeOverlay.classList.add('hidden');
+                checkersWinnerOverlay.classList.add('hidden');
+
+                const steps = (chkGameMode === 'cpu' && chkHistoryStack.length >= 2) ? 2 : 1;
+                let prev = null;
+                for (let i = 0; i < steps; i++) {
+                    if (chkHistoryStack.length > 0) prev = chkHistoryStack.pop();
+                }
+                if (prev) {
+                    chkBoard = cloneChkBoard(prev.board);
+                    chkCurrentPlayer = prev.currentPlayer;
+                    chkForcedPieceKey = prev.forcedPieceKey || null;
+                }
+                chkSelectedPos = chkForcedPieceKey
+                    ? { r: Number(chkForcedPieceKey.split(',')[0]), c: Number(chkForcedPieceKey.split(',')[1]) }
+                    : null;
+                chkHoverPos = null;
+                chkPieceAnim = null;
+                chkFadingPieces = [];
+                chkLegalMoves = computeChkLegalMoves(chkBoard, chkCurrentPlayer, chkForcedPieceKey, chkForcedJump);
+                updateChkCompactHud();
+                renderCheckers();
+
+                if (chkGameMode === 'cpu' && isCurrentChkPlayerCPU() && chkLegalMoves.length > 0) {
+                    chkCpuTimer = setTimeout(makeChkCPUMove, 500);
+                }
+            }
+
+            function getMovablePieceKeys() {
+                const keys = new Set();
+                chkLegalMoves.forEach(m => keys.add(`${m.from.r},${m.from.c}`));
+                return keys;
+            }
+
+            function getDestinationsForSelected() {
+                if (!chkSelectedPos) return [];
+                return chkLegalMoves.filter(m => m.from.r === chkSelectedPos.r && m.from.c === chkSelectedPos.c);
+            }
+
+            function drawCrownSymbol(ctx2d, cx, cy, radius, pieceColor) {
+                ctx2d.save();
+                ctx2d.translate(cx, cy);
+                const w = radius * 0.95;
+                const h = radius * 0.62;
+                ctx2d.beginPath();
+                ctx2d.moveTo(-w * 0.5, h * 0.35);
+                ctx2d.lineTo(-w * 0.55, -h * 0.25);
+                ctx2d.lineTo(-w * 0.22, h * 0.05);
+                ctx2d.lineTo(0, -h * 0.45);
+                ctx2d.lineTo(w * 0.22, h * 0.05);
+                ctx2d.lineTo(w * 0.55, -h * 0.25);
+                ctx2d.lineTo(w * 0.5, h * 0.35);
+                ctx2d.closePath();
+
+                ctx2d.fillStyle = pieceColor === BLACK ? '#facc15' : '#fef08a';
+                ctx2d.fill();
+                ctx2d.strokeStyle = pieceColor === BLACK ? '#92400e' : '#7f1d1d';
+                ctx2d.lineWidth = Math.max(1.2, radius * 0.08);
+                ctx2d.stroke();
+                ctx2d.restore();
+            }
+
+            function drawCheckersPiece(ctx2d, cx, cy, radius, piece, options = {}) {
+                const { alpha = 1, auraIntensity = 0, isSelected = false, scale = 1 } = options;
+                ctx2d.save();
+                ctx2d.globalAlpha = Math.max(0, Math.min(1, alpha));
+                ctx2d.translate(cx, cy);
+                ctx2d.scale(scale, scale);
+
+                if (auraIntensity > 0) {
+                    const outerR = radius * (isSelected ? 1.24 : 1.18 + auraIntensity * 0.08);
+                    const auraGrad = ctx2d.createRadialGradient(0, 0, radius * 0.72, 0, 0, outerR);
+                    if (isSelected) {
+                        auraGrad.addColorStop(0, 'rgba(253, 224, 71, 0.52)');
+                        auraGrad.addColorStop(0.6, 'rgba(250, 204, 21, 0.22)');
+                        auraGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+                    } else {
+                        const coreAlpha = (0.32 + auraIntensity * 0.18).toFixed(2);
+                        const midAlpha = (0.14 + auraIntensity * 0.12).toFixed(2);
+                        auraGrad.addColorStop(0, `rgba(253, 224, 71, ${coreAlpha})`);
+                        auraGrad.addColorStop(0.62, `rgba(251, 191, 36, ${midAlpha})`);
+                        auraGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+                    }
+                    ctx2d.beginPath();
+                    ctx2d.arc(0, 0, outerR, 0, Math.PI * 2);
+                    ctx2d.fillStyle = auraGrad;
+                    ctx2d.fill();
+                }
+
+                ctx2d.beginPath();
+                ctx2d.arc(radius * 0.06, radius * 0.12, radius, 0, Math.PI * 2);
+                ctx2d.fillStyle = 'rgba(0, 0, 0, 0.38)';
+                ctx2d.fill();
+
+                ctx2d.beginPath();
+                ctx2d.arc(0, 0, radius, 0, Math.PI * 2);
+                if (piece.color === BLACK) {
+                    const grad = ctx2d.createRadialGradient(-radius * 0.22, -radius * 0.22, radius * 0.14, 0, 0, radius);
+                    grad.addColorStop(0, '#3f3f46');
+                    grad.addColorStop(0.55, '#18181b');
+                    grad.addColorStop(1, '#09090b');
+                    ctx2d.fillStyle = grad;
+                    ctx2d.fill();
+                    ctx2d.strokeStyle = isSelected ? '#facc15' : (auraIntensity > 0 ? '#eab308' : '#52525b');
+                    ctx2d.lineWidth = Math.max(1.6, radius * (isSelected || auraIntensity > 0 ? 0.095 : 0.065));
+                    ctx2d.stroke();
+                } else {
+                    const grad = ctx2d.createRadialGradient(-radius * 0.22, -radius * 0.22, radius * 0.14, 0, 0, radius);
+                    grad.addColorStop(0, '#ff3b30');
+                    grad.addColorStop(0.55, '#e11d1d');
+                    grad.addColorStop(1, '#990b0b');
+                    ctx2d.fillStyle = grad;
+                    ctx2d.fill();
+                    ctx2d.strokeStyle = isSelected ? '#facc15' : (auraIntensity > 0 ? '#fde68a' : '#fca5a5');
+                    ctx2d.lineWidth = Math.max(1.6, radius * (isSelected || auraIntensity > 0 ? 0.095 : 0.065));
+                    ctx2d.stroke();
+                }
+
+                ctx2d.save();
+                ctx2d.beginPath();
+                ctx2d.arc(0, 0, radius * 0.92, 0, Math.PI * 2);
+                ctx2d.clip();
+                const glossGrad = ctx2d.createLinearGradient(0, -radius * 0.9, 0, radius * 0.2);
+                glossGrad.addColorStop(0, piece.color === BLACK ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.18)');
+                glossGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                ctx2d.fillStyle = glossGrad;
+                ctx2d.fillRect(-radius, -radius, radius * 2, radius * 1.2);
+                ctx2d.restore();
+
+                ctx2d.beginPath();
+                ctx2d.arc(0, 0, radius * 0.72, 0, Math.PI * 2);
+                ctx2d.strokeStyle = piece.color === BLACK ? 'rgba(226, 232, 240, 0.2)' : 'rgba(255, 255, 255, 0.22)';
+                ctx2d.lineWidth = Math.max(1, radius * 0.045);
+                ctx2d.stroke();
+
+                if (piece.isKing) drawCrownSymbol(ctx2d, 0, 0, radius, piece.color);
+                ctx2d.restore();
+            }
+
+            function renderCheckers(now = performance.now()) {
+                const width = chkCanvas.width;
+                const height = chkCanvas.height;
+                if (width === 0 || height === 0 || chkCellSize === 0) return;
+
+                chkCtx.clearRect(0, 0, width, height);
+
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        const dark = isDarkCell(r, c);
+                        const sx = c * chkCellSize;
+                        const sy = r * chkCellSize;
+
+                        const cellGrad = chkCtx.createLinearGradient(sx, sy, sx + chkCellSize, sy + chkCellSize);
+                        if (dark) {
+                            cellGrad.addColorStop(0, '#3d2216');
+                            cellGrad.addColorStop(0.5, '#2d180f');
+                            cellGrad.addColorStop(1, '#1e0f09');
+                        } else {
+                            cellGrad.addColorStop(0, '#e5d4bc');
+                            cellGrad.addColorStop(0.55, '#d5bfa0');
+                            cellGrad.addColorStop(1, '#c4aa87');
+                        }
+                        chkCtx.fillStyle = cellGrad;
+                        chkCtx.fillRect(sx, sy, chkCellSize, chkCellSize);
+
+                        chkCtx.save();
+                        chkCtx.beginPath();
+                        chkCtx.rect(sx, sy, chkCellSize, chkCellSize);
+                        chkCtx.clip();
+                        chkCtx.strokeStyle = dark ? 'rgba(251, 191, 36, 0.045)' : 'rgba(92, 53, 27, 0.08)';
+                        chkCtx.lineWidth = Math.max(1, chkCellSize * 0.015);
+                        const grainSeed = (r * 7 + c * 13) % 5;
+                        for (let g = 1; g <= 3; g++) {
+                            const gy = sy + (chkCellSize / 4) * g;
+                            const wave = Math.sin(g * 1.4 + grainSeed) * (chkCellSize * 0.04);
+                            chkCtx.beginPath();
+                            chkCtx.moveTo(sx, gy + wave);
+                            chkCtx.bezierCurveTo(
+                                sx + chkCellSize * 0.33, gy - wave,
+                                sx + chkCellSize * 0.66, gy + wave,
+                                sx + chkCellSize, gy - wave * 0.5
+                            );
+                            chkCtx.stroke();
+                        }
+                        chkCtx.restore();
+                    }
+                }
+
+                const woodFrameGrad = chkCtx.createLinearGradient(0, 0, width, height);
+                woodFrameGrad.addColorStop(0, '#6b3e22');
+                woodFrameGrad.addColorStop(0.5, '#472713');
+                woodFrameGrad.addColorStop(1, '#291509');
+                chkCtx.strokeStyle = woodFrameGrad;
+                chkCtx.lineWidth = Math.max(4, chkCellSize * 0.08);
+                chkCtx.strokeRect(
+                    chkCtx.lineWidth / 2,
+                    chkCtx.lineWidth / 2,
+                    width - chkCtx.lineWidth,
+                    height - chkCtx.lineWidth
+                );
+
+                const movableKeys = getMovablePieceKeys();
+                const destMoves = getDestinationsForSelected();
+                const destMap = new Map();
+                destMoves.forEach(m => destMap.set(`${m.to.r},${m.to.c}`, m));
+
+                if (chkSelectedPos && !chkIsGameOver && !chkIsAnimating && !isCurrentChkPlayerCPU()) {
+                    const selX = chkSelectedPos.c * chkCellSize;
+                    const selY = chkSelectedPos.r * chkCellSize;
+                    chkCtx.save();
+                    chkCtx.fillStyle = 'rgba(250, 204, 21, 0.22)';
+                    chkCtx.fillRect(selX, selY, chkCellSize, chkCellSize);
+                    chkCtx.strokeStyle = '#fde047';
+                    chkCtx.lineWidth = Math.max(2, chkCellSize * 0.04);
+                    chkCtx.strokeRect(selX + 2, selY + 2, chkCellSize - 4, chkCellSize - 4);
+                    chkCtx.restore();
+
+                    if (chkShowHints) {
+                        destMoves.forEach(m => {
+                            const cx = m.to.c * chkCellSize + chkCellSize / 2;
+                            const cy = m.to.r * chkCellSize + chkCellSize / 2;
+                            chkCtx.save();
+                            chkCtx.beginPath();
+                            chkCtx.arc(cx, cy, chkCellSize * (m.isJump ? 0.2 : 0.15), 0, Math.PI * 2);
+                            chkCtx.fillStyle = m.isJump ? '#fb7185' : '#fbbf24';
+                            chkCtx.shadowColor = m.isJump ? '#f43f5e' : '#f59e0b';
+                            chkCtx.shadowBlur = chkCellSize * 0.12;
+                            chkCtx.fill();
+                            chkCtx.restore();
+                        });
+                    }
+                }
+
+                const pulseWave = 0.5 + 0.5 * Math.sin((now / 1000) * Math.PI * 2.4);
+                const canInteract = !chkIsGameOver && !chkIsAnimating && !isCurrentChkPlayerCPU();
+                const pieceRadius = chkCellSize * 0.37;
+
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        const piece = chkBoard[r][c];
+                        if (!piece) continue;
+                        const key = `${r},${c}`;
+                        const cx = c * chkCellSize + chkCellSize / 2;
+                        const cy = r * chkCellSize + chkCellSize / 2;
+
+                        const isSelected = Boolean(chkSelectedPos && chkSelectedPos.r === r && chkSelectedPos.c === c);
+                        const isMovable = movableKeys.has(key);
+
+                        let aura = 0;
+                        if (canInteract && isMovable) {
+                            if (chkSelectedPos) aura = isSelected ? 1 : 0;
+                            else if (chkShowHints) aura = pulseWave;
+                        }
+
+                        drawCheckersPiece(chkCtx, cx, cy, pieceRadius, piece, {
+                            auraIntensity: aura,
+                            isSelected,
+                            scale: isSelected ? 1.05 : 1.0
+                        });
+                    }
+                }
+
+                if (chkPieceAnim) {
+                    const rawT = Math.max(0, Math.min((now - chkPieceAnim.startTime) / chkPieceAnim.duration, 1));
+                    const easedT = 1 - Math.pow(1 - rawT, 3);
+                    const fromX = chkPieceAnim.fromC * chkCellSize + chkCellSize / 2;
+                    const fromY = chkPieceAnim.fromR * chkCellSize + chkCellSize / 2;
+                    const toX = chkPieceAnim.toC * chkCellSize + chkCellSize / 2;
+                    const toY = chkPieceAnim.toR * chkCellSize + chkCellSize / 2;
+                    const curX = fromX + (toX - fromX) * easedT;
+                    const curY = fromY + (toY - fromY) * easedT;
+                    const liftScale = 1 + Math.sin(rawT * Math.PI) * 0.14;
+
+                    drawCheckersPiece(chkCtx, curX, curY, pieceRadius, chkPieceAnim.piece, {
+                        auraIntensity: 0.7,
+                        isSelected: true,
+                        scale: liftScale
+                    });
+                }
+
+                if (chkFadingPieces.length > 0) {
+                    chkFadingPieces = chkFadingPieces.filter(fp => (now - fp.startTime) < fp.duration);
+                    chkFadingPieces.forEach(fp => {
+                        const t = Math.max(0, Math.min((now - fp.startTime) / fp.duration, 1));
+                        const ease = 1 - Math.pow(1 - t, 2);
+                        const fx = fp.startX + (fp.targetX - fp.startX) * ease;
+                        const fy = fp.startY + (fp.targetY - fp.startY) * ease;
+                        drawCheckersPiece(chkCtx, fx, fy, pieceRadius, fp.piece, {
+                            alpha: 1 - t,
+                            auraIntensity: 0,
+                            isSelected: false,
+                            scale: 1 - t * 0.35
+                        });
+                    });
+                }
+
+                if (canInteract && chkSelectedPos && chkHoverPos) {
+                    const hKey = `${chkHoverPos.r},${chkHoverPos.c}`;
+                    if (destMap.has(hKey)) {
+                        const selPiece = chkBoard[chkSelectedPos.r][chkSelectedPos.c];
+                        if (selPiece) {
+                            const hx = chkHoverPos.c * chkCellSize + chkCellSize / 2;
+                            const hy = chkHoverPos.r * chkCellSize + chkCellSize / 2;
+                            drawCheckersPiece(chkCtx, hx, hy, pieceRadius, selPiece, {
+                                alpha: 0.45,
+                                auraIntensity: 0,
+                                isSelected: false,
+                                scale: 1
+                            });
+                        }
+                    }
+                }
+            }
+
+            function startChkAuraLoop() {
+                if (chkRafId) cancelAnimationFrame(chkRafId);
+                const loop = (ts) => {
+                    if (!checkersGameplayShell.classList.contains('is-active')) {
+                        chkRafId = null;
+                        return;
+                    }
+                    renderCheckers(ts);
+                    chkRafId = requestAnimationFrame(loop);
+                };
+                chkRafId = requestAnimationFrame(loop);
+            }
+
+            function resizeCheckersCanvas() {
+                const container = chkCanvas.parentElement;
+                if (!container) return;
+                const dpr = window.devicePixelRatio || 1;
+                const rect = container.getBoundingClientRect();
+                const isDesktop = window.innerWidth > 680;
+                const availW = isDesktop
+                    ? window.innerWidth - (Math.max(392, window.innerWidth * 0.37))
+                    : (rect.width || container.clientWidth || window.innerWidth * 0.72) - 16;
+                const availH = isDesktop
+                    ? window.innerHeight - 120
+                    : (rect.height || container.clientHeight || window.innerHeight * 0.76) - 16;
+                const maxSize = isDesktop ? 960 : 680;
+                const cssSize = Math.max(240, Math.min(availW, availH, maxSize));
+
+                chkCanvas.width = Math.round(cssSize * dpr);
+                chkCanvas.height = Math.round(cssSize * dpr);
+                chkCanvas.style.width = `${cssSize}px`;
+                chkCanvas.style.height = `${cssSize}px`;
+
+                chkCellSize = chkCanvas.width / GRID_SIZE;
+                renderCheckers();
+            }
+
+            function getClickedCheckersCell(clientX, clientY) {
+                const rect = chkCanvas.getBoundingClientRect();
+                if (rect.width === 0 || rect.height === 0 || chkCellSize === 0) return null;
+                const clickX = (clientX - rect.left) * (chkCanvas.width / rect.width);
+                const clickY = (clientY - rect.top) * (chkCanvas.height / rect.height);
+                const c = Math.floor(clickX / chkCellSize);
+                const r = Math.floor(clickY / chkCellSize);
+                return (r >= 0 && r < GRID_SIZE && c >= 0 && c < GRID_SIZE) ? { r, c } : null;
+            }
+
+            function handleCheckersCellTap(cell) {
+                if (!cell || chkIsGameOver || chkIsAnimating || isCurrentChkPlayerCPU()) return;
+                const movableKeys = getMovablePieceKeys();
+                const cellKey = `${cell.r},${cell.c}`;
+
+                if (chkSelectedPos) {
+                    if (chkSelectedPos.r === cell.r && chkSelectedPos.c === cell.c) {
+                        if (!chkForcedPieceKey) {
+                            chkSelectedPos = null;
+                            chkHoverPos = null;
+                            renderCheckers();
+                        } else {
+                            Portal.showToast('連続ジャンプ中は同じ駒で跳び続けてください。');
+                        }
+                        return;
+                    }
+                    const matchedMove = chkLegalMoves.find(
+                        m => m.from.r === chkSelectedPos.r && m.from.c === chkSelectedPos.c && m.to.r === cell.r && m.to.c === cell.c
+                    );
+                    if (matchedMove) {
+                        executeChkStep(matchedMove, true, null);
+                        return;
+                    }
+                }
+
+                const clickedPiece = chkBoard[cell.r][cell.c];
+                if (clickedPiece && clickedPiece.color === chkCurrentPlayer) {
+                    if (chkForcedPieceKey && cellKey !== chkForcedPieceKey) {
+                        Portal.showToast('連続ジャンプ中の駒を選択してください。');
+                        return;
+                    }
+                    if (movableKeys.has(cellKey)) {
+                        chkSelectedPos = { r: cell.r, c: cell.c };
+                        renderCheckers();
+                    } else {
+                        Portal.showToast(chkForcedJump ? '現在ジャンプ可能な駒が優先されます。' : 'この駒は現在動かせません。');
+                    }
+                }
+            }
+
+            function initCheckersBoard() {
+                nextPieceId = 1;
+                chkBoard = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+                for (let r = 0; r <= 2; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        if (isDarkCell(r, c)) chkBoard[r][c] = { id: nextPieceId++, color: RED, isKing: false };
+                    }
+                }
+                for (let r = 5; r <= 7; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        if (isDarkCell(r, c)) chkBoard[r][c] = { id: nextPieceId++, color: BLACK, isKing: false };
+                    }
+                }
+            }
+
+            function startCheckersMatch(overrideConfig = null) {
+                clearChkTimers();
+                if (overrideConfig) {
+                    chkGameMode = overrideConfig.mode || 'pvp';
+                    chkCpuLevel = parseInt(overrideConfig.cpuLevel ?? 3, 10);
+                    chkSelectedFirst = overrideConfig.selectedFirst || 'p1';
+                    chkForcedJump = overrideConfig.forcedJump !== undefined ? Boolean(overrideConfig.forcedJump) : true;
+                    chkP1NameStr = overrideConfig.p1Name || 'プレイヤー1';
+                    chkP2NameStr = overrideConfig.p2Name || (chkGameMode === 'cpu' ? `CPU(Lv.${chkCpuLevel})` : 'プレイヤー2');
+                }
+
+                if (chkSelectedFirst === 'p1') chkP1IsBlack = true;
+                else if (chkSelectedFirst === 'p2') chkP1IsBlack = false;
+                else chkP1IsBlack = Math.random() < 0.5;
+
+                initCheckersBoard();
+                chkCurrentPlayer = BLACK;
+                chkIsGameOver = false;
+                chkIsAnimating = false;
+                chkSelectedPos = null;
+                chkHoverPos = null;
+                chkForcedPieceKey = null;
+                chkPieceAnim = null;
+                chkFadingPieces = [];
+                chkHistoryStack = [];
+                chkLegalMoves = computeChkLegalMoves(chkBoard, chkCurrentPlayer, null, chkForcedJump);
+
+                checkersNoticeOverlay.classList.add('hidden');
+                checkersGameEndNoticeOverlay.classList.add('hidden');
+                checkersWinnerOverlay.classList.add('hidden');
+
+                updateChkCompactHud();
+                resizeCheckersCanvas();
+                window.requestAnimationFrame(() => {
+                    resizeCheckersCanvas();
+                    startChkAuraLoop();
+                    if (chkGameMode === 'cpu' && isCurrentChkPlayerCPU() && chkLegalMoves.length > 0) {
+                        chkCpuTimer = setTimeout(makeChkCPUMove, 550);
+                    }
+                });
+            }
+
+            btnCheckersUndo.addEventListener('click', handleChkUndo);
+            btnCheckersHint.addEventListener('click', () => {
+                chkShowHints = !chkShowHints;
+                btnCheckersHint.classList.toggle('opacity-50', !chkShowHints);
+                renderCheckers();
+            });
+
+            chkCanvas.addEventListener('mousemove', (e) => {
+                if (chkIsGameOver || chkIsAnimating || isCurrentChkPlayerCPU()) return;
+                const cell = getClickedCheckersCell(e.clientX, e.clientY);
+                const prevKey = chkHoverPos ? `${chkHoverPos.r},${chkHoverPos.c}` : '';
+                const nextKey = cell ? `${cell.r},${cell.c}` : '';
+                if (prevKey !== nextKey) { chkHoverPos = cell; renderCheckers(); }
+            });
+
+            chkCanvas.addEventListener('mouseleave', () => {
+                if (chkHoverPos) { chkHoverPos = null; renderCheckers(); }
+            });
+
+            chkCanvas.addEventListener('click', (e) => {
+                if (chkIsGameOver || chkIsAnimating || isCurrentChkPlayerCPU()) return;
+                const cell = getClickedCheckersCell(e.clientX, e.clientY);
+                if (cell) handleCheckersCellTap(cell);
+            });
+
+            chkCanvas.addEventListener('touchstart', (e) => {
+                if (chkIsGameOver || chkIsAnimating || isCurrentChkPlayerCPU()) return;
+                e.preventDefault();
+                const touch = e.touches[0];
+                chkHoverPos = getClickedCheckersCell(touch.clientX, touch.clientY);
+                renderCheckers();
+            }, { passive: false });
+
+            chkCanvas.addEventListener('touchend', (e) => {
+                if (chkIsGameOver || chkIsAnimating || isCurrentChkPlayerCPU()) return;
+                e.preventDefault();
+                const touch = e.changedTouches[0];
+                const cell = touch ? getClickedCheckersCell(touch.clientX, touch.clientY) : chkHoverPos;
+                chkHoverPos = null;
+                if (cell) handleCheckersCellTap(cell);
+            }, { passive: false });
+
+            function closeHamburgerMenu() {
+                hamburgerMenu.classList.remove('is-open');
+                btnCheckersHamburger.setAttribute('aria-expanded', 'false');
+            }
+
+            btnCheckersHamburger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const willOpen = !hamburgerMenu.classList.contains('is-open');
+                hamburgerMenu.classList.toggle('is-open', willOpen);
+                btnCheckersHamburger.setAttribute('aria-expanded', String(willOpen));
+            });
+
+            document.addEventListener('click', (e) => {
+                if (hamburgerMenu.classList.contains('is-open') && !hamburgerMenu.contains(e.target) && !e.target.closest('#btnCheckersHamburger')) {
+                    closeHamburgerMenu();
+                }
+            });
+
+            document.getElementById('btnMenuRules').addEventListener('click', () => {
+                closeHamburgerMenu();
+                rulesModal.classList.add('is-open');
+            });
+            document.getElementById('btnMenuHowToPlay').addEventListener('click', () => {
+                closeHamburgerMenu();
+                howToPlayModal.classList.add('is-open');
+            });
+            document.getElementById('btnMenuQuit').addEventListener('click', () => {
+                closeHamburgerMenu();
+                quitGameConfirmModal.classList.add('is-open');
+            });
+
+            btnCloseRules.addEventListener('click', () => rulesModal.classList.remove('is-open'));
+            btnCloseRulesFooter.addEventListener('click', () => rulesModal.classList.remove('is-open'));
+
+            confirmQuitGameButton.addEventListener('click', () => {
+                quitGameConfirmModal.classList.remove('is-open');
+                clearChkTimers();
+                Portal.returnToLobby({ toast: 'ゲームを終了し、試合データを破棄しました。' });
+            });
+
+            cancelQuitGameButton.addEventListener('click', () => {
+                quitGameConfirmModal.classList.remove('is-open');
+            });
+
+            startGameButton.addEventListener('click', () => {
+                Portal.runBlackFadeTransition(() => {
+                    const hasCpu = boardConfig.cpuLevels.length > 0;
+                    const lv = hasCpu ? boardConfig.cpuLevels[0] : 3;
+                    startScreenShell.classList.remove('is-open');
+                    endScreenShell.classList.remove('is-open');
+                    checkersGameplayShell.classList.add('is-active');
+                    startCheckersMatch({
+                        mode: hasCpu ? 'cpu' : 'pvp',
+                        cpuLevel: lv,
+                        selectedFirst: boardConfig.firstOrder,
+                        forcedJump: boardConfig.forcedJump,
+                        p1Name: boardConfig.registeredPlayers[0] || 'プレイヤー1',
+                        p2Name: hasCpu ? `CPU(Lv.${lv})` : (boardConfig.registeredPlayers[1] || 'プレイヤー2')
+                    });
+                });
+            });
+
+            playAgainButton.addEventListener('click', () => {
+                Portal.runBlackFadeTransition(() => {
+                    if (confettiLayer) confettiLayer.innerHTML = '';
+                    endScreenShell.classList.remove('is-open');
+                    checkersGameplayShell.classList.add('is-active');
+                    startCheckersMatch();
+                });
+            });
+
+            returnTitleButton.addEventListener('click', () => {
+                if (confettiLayer) confettiLayer.innerHTML = '';
+                clearChkTimers();
+                Portal.returnToLobby({ toast: 'ゲーム選択画面へ戻りました。' });
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeHamburgerMenu();
+                    if (quitGameConfirmModal.classList.contains('is-open')) quitGameConfirmModal.classList.remove('is-open');
+                    else if (rulesModal.classList.contains('is-open')) rulesModal.classList.remove('is-open');
+                    else if (howToPlayModal.classList.contains('is-open')) howToPlayModal.classList.remove('is-open');
+                    else if (discardConfirmModal.classList.contains('is-open')) closeDiscardConfirm();
+                    else if (ruleModal.classList.contains('is-open')) closeRuleModal.click();
+                    else if (playerModal.classList.contains('is-open')) cancelPlayerModal.click();
+                }
+            });
+
+            window.addEventListener('resize', () => {
+                if (checkersGameplayShell.classList.contains('is-active')) resizeCheckersCanvas();
+            });
+
+            syncTitleParticipantDisplay();
+        })();
+    </script>
+</body>
+</html>

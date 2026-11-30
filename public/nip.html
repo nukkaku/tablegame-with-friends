@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>みんなでテーブルゲーム - ニップ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="portal-common.css">
+</head>
+<body>
+    <div id="blackFadeOverlay" class="black-fade-overlay" aria-hidden="true"></div>
+
+    <!-- ニップ 初期・設定画面 -->
+    <div id="startScreenShell" class="start-screen-shell is-open" aria-label="ニップ初期画面">
+        <div class="viewport-shell">
+            <header class="top-bar">
+                <button type="button" id="boardBackButton" class="back-btn" aria-label="もどる">
+                    <span aria-hidden="true">←</span>
+                    <span>もどる</span>
+                </button>
+            </header>
+
+            <main class="center-stage">
+                <section id="boardTitleView" class="view-panel is-active" aria-label="ニップタイトル画面">
+                    <h1 class="game-title">ニップ</h1>
+                    <p class="game-description">
+                        格子交点と円形外周を組み合わせた盤面で石を挟んで裏返し、最終的に自分の石が多い方が勝利する対戦ゲームです。
+                    </p>
+                    <div id="titleParticipantCount" class="participant-badge">参加人数: 2人（プレイヤー1・プレイヤー2）</div>
+                    <div class="button-column">
+                        <button type="button" id="startGameButton" class="ui-btn ui-btn--start-pink">
+                            <span>ゲームスタート</span>
+                        </button>
+                        <button type="button" id="howToPlayButton" class="ui-btn ui-btn--secondary">
+                            <span>遊び方</span>
+                        </button>
+                        <button type="button" id="openSettingsViewButton" class="ui-btn ui-btn--secondary">
+                            <span>設定変更</span>
+                        </button>
+                    </div>
+                </section>
+
+                <section id="boardSettingsView" class="view-panel" aria-label="ニップ設定変更画面">
+                    <h2 class="settings-heading">設定変更</h2>
+                    <div class="button-column">
+                        <button type="button" id="playerSettingsButton" class="ui-btn ui-btn--secondary">
+                            <span>プレイヤー設定</span>
+                        </button>
+                        <button type="button" id="ruleSettingsButton" class="ui-btn ui-btn--secondary">
+                            <span>ルール設定</span>
+                        </button>
+                        <button type="button" id="confirmSettingsButton" class="ui-btn ui-btn--primary">
+                            <span>保存する</span>
+                        </button>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- ニップ 対局中画面 -->
+    <div id="nipGameplayShell" class="gameplay-shell" style="background-color: #134d20;" aria-label="ニップ対局画面">
+        <div class="w-full max-w-7xl flex items-center justify-between gap-2 px-1 py-0.5 z-10">
+            <div class="flex items-center gap-2 shrink-0">
+                <span class="inline-block whitespace-nowrap text-sm sm:text-base font-black tracking-wider text-emerald-100 bg-emerald-950/80 px-3 py-1 rounded-lg border border-emerald-500/40 shadow">
+                    ニップ
+                </span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="btnNipHint" type="button" class="whitespace-nowrap bg-amber-600/80 hover:bg-amber-500 text-white text-xs sm:text-sm font-bold px-3 py-1 rounded-lg border border-amber-300/40 transition shadow">
+                    ガイド
+                </button>
+                <button id="btnNipUndo" type="button" class="whitespace-nowrap bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs sm:text-sm font-bold px-3 py-1 rounded-lg border border-slate-500 transition shadow">
+                    待った
+                </button>
+                <button id="btnNipHamburger" type="button" aria-expanded="false" aria-label="メニューを開く" class="whitespace-nowrap bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-bold px-3 py-1 rounded-lg border border-slate-500 transition shadow">
+                    ☰
+                </button>
+            </div>
+        </div>
+
+        <div class="relative flex-1 w-full max-w-7xl flex items-center justify-between gap-2 sm:gap-4 min-h-0 my-1 gameplay-stage-row">
+            <div class="w-full sm:w-auto flex items-center justify-between sm:contents gap-2">
+                <aside id="nipP1Card" class="player-side-card is-active-turn" aria-label="プレイヤー1情報">
+                    <span id="nipP1StoneDot" class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-black border border-slate-400 inline-block shrink-0 shadow"></span>
+                    <span id="nipP1LabelCompact" class="text-xs sm:text-sm font-bold text-slate-100 truncate max-w-[84px] sm:max-w-[120px] text-center">プレイヤー1</span>
+                    <div class="flex items-baseline gap-0.5 shrink-0">
+                        <span id="nipP1ScoreCompact" class="text-lg sm:text-2xl font-black text-amber-300">2</span>
+                        <span class="text-[11px] sm:text-xs font-bold text-slate-300">石</span>
+                    </div>
+                </aside>
+
+                <aside id="nipP2Card" class="player-side-card sm:order-3" aria-label="プレイヤー2情報">
+                    <span id="nipP2StoneDot" class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-white border border-slate-300 inline-block shrink-0 shadow"></span>
+                    <span id="nipP2LabelCompact" class="text-xs sm:text-sm font-bold text-slate-100 truncate max-w-[84px] sm:max-w-[120px] text-center">プレイヤー2</span>
+                    <div class="flex items-baseline gap-0.5 shrink-0">
+                        <span id="nipP2ScoreCompact" class="text-lg sm:text-2xl font-black text-amber-300">2</span>
+                        <span class="text-[11px] sm:text-xs font-bold text-slate-300">石</span>
+                    </div>
+                </aside>
+            </div>
+
+            <main class="relative flex-1 w-full flex items-center justify-center min-w-0 min-h-0 sm:order-2">
+                <canvas id="nipBoardCanvas" class="board-canvas-el"></canvas>
+
+                <div id="nipPassOverlay" class="hidden absolute top-1/2 left-1/2 pointer-events-none z-20">
+                    <div id="nipPassBox" class="bg-black/85 text-amber-400 font-extrabold text-3xl md:text-5xl px-8 py-4 rounded-2xl border-2 border-amber-400 shadow-2xl backdrop-blur-sm whitespace-nowrap animate-pass">
+                        パス
+                    </div>
+                </div>
+
+                <div id="nipGameEndNoticeOverlay" class="hidden absolute top-1/2 left-1/2 pointer-events-none z-25">
+                    <div id="nipGameEndNoticeBox" class="bg-[#0b1021]/92 text-[#f8fafc] font-black text-3xl md:text-5xl px-9 py-5 rounded-2xl border-2 border-[#60a5fa] shadow-2xl backdrop-blur-md whitespace-nowrap">
+                        ゲーム終了
+                    </div>
+                </div>
+
+                <div id="nipWinnerOverlay" class="hidden absolute top-1/2 left-1/2 pointer-events-none z-30">
+                    <div id="nipWinnerBox" class="-translate-x-1/2 -translate-y-1/2 bg-gradient-to-br from-[#131d38]/95 via-[#1e2d56]/95 to-[#0b1021]/95 text-[#fef08a] font-black text-2xl sm:text-4xl md:text-5xl px-8 py-5 rounded-2xl border-2 border-amber-300 shadow-[0_0_38px_rgba(250,204,21,0.55)] backdrop-blur-md whitespace-nowrap text-center">
+                        <span id="nipWinnerText">プレイヤー1の勝ち!</span>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- 共通ハンバーガーメニュー -->
+    <div id="hamburgerMenu" class="hamburger-menu-card" role="menu" aria-label="対局メニュー">
+        <button id="btnMenuRules" type="button" role="menuitem" class="hamburger-menu-btn">ルール確認</button>
+        <button id="btnMenuHowToPlay" type="button" role="menuitem" class="hamburger-menu-btn">遊び方</button>
+        <button id="btnMenuQuit" type="button" role="menuitem" class="hamburger-menu-btn hamburger-menu-btn--danger">ゲーム終了</button>
+    </div>
+
+    <!-- 最終結果画面 -->
+    <div id="endScreenShell" class="end-screen-shell" role="dialog" aria-modal="true" aria-label="最終結果画面">
+        <div id="confettiLayer" class="confetti-layer" aria-hidden="true"></div>
+        <div class="end-viewport-shell">
+            <header class="top-bar"></header>
+            <main class="center-stage">
+                <h1 class="result-heading">最終結果</h1>
+                <section class="ranking-panel" aria-label="最終順位ランキング">
+                    <div id="rankingList" class="ranking-list"></div>
+                </section>
+                <div class="button-column">
+                    <button type="button" id="playAgainButton" class="ui-btn ui-btn--start-pink">
+                        <span>もう一度遊ぶ</span>
+                    </button>
+                    <button type="button" id="returnTitleButton" class="ui-btn ui-btn--purple">
+                        <span>ほかのゲームで遊ぶ</span>
+                    </button>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- モーダル群 -->
+    <div id="playerModal" class="start-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="playerModalTitle">
+        <div class="start-modal-dialog">
+            <div class="start-modal-head">
+                <h3 id="playerModalTitle" class="start-modal-heading">プレイヤー設定</h3>
+            </div>
+            <div class="start-form-field" style="margin-bottom: 0;">
+                <div class="start-form-label-row">
+                    <span>メンバー一覧</span>
+                    <span id="modalTotalParticipants" class="start-form-value-badge">合計: 2人</span>
+                </div>
+                <div id="rosterList" class="roster-list"></div>
+            </div>
+            <div class="cpu-action-row">
+                <button type="button" id="addCpuButton" class="cpu-adjust-btn">CPUを増やす</button>
+                <button type="button" id="removeCpuButton" class="cpu-adjust-btn">CPUを減らす</button>
+            </div>
+            <div class="start-modal-footer-actions">
+                <button type="button" id="cancelPlayerModal" class="start-modal-btn start-modal-btn--cancel">キャンセル</button>
+                <button type="button" id="savePlayerModal" class="start-modal-btn start-modal-btn--save">保存する</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="ruleModal" class="start-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="ruleModalTitle">
+        <div class="start-modal-dialog">
+            <div class="start-modal-head">
+                <h3 id="ruleModalTitle" class="start-modal-heading">ルール設定</h3>
+                <button type="button" id="closeRuleModal" class="start-modal-close-btn" aria-label="閉じる">✕</button>
+            </div>
+            <div class="start-form-field">
+                <div class="start-form-label-row"><label for="firstOrderSelect">先手（黒石）</label></div>
+                <select id="firstOrderSelect" class="start-form-select start-form-select--full">
+                    <option value="p1">プレイヤー1（黒）</option>
+                    <option value="p2">プレイヤー2 / CPU（黒）</option>
+                    <option value="rand">ランダム</option>
+                </select>
+            </div>
+            <div class="start-form-field">
+                <div class="start-form-label-row"><label for="turnTimerSelect">ターン制限時間</label></div>
+                <select id="turnTimerSelect" class="start-form-select start-form-select--full">
+                    <option value="30">30秒</option>
+                    <option value="60" selected>60秒</option>
+                    <option value="90">90秒</option>
+                    <option value="0">無制限</option>
+                </select>
+            </div>
+            <div class="start-modal-footer-actions">
+                <button type="button" id="cancelRuleModal" class="start-modal-btn start-modal-btn--cancel">キャンセル</button>
+                <button type="button" id="saveRuleModal" class="start-modal-btn start-modal-btn--save">保存する</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="howToPlayModal" class="start-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="howToPlayModalTitle">
+        <div class="start-modal-dialog">
+            <div class="start-modal-head">
+                <h3 id="howToPlayModalTitle" class="start-modal-heading">ニップの遊び方</h3>
+                <button type="button" id="closeHowToPlayModal" class="start-modal-close-btn" aria-label="閉じる">✕</button>
+            </div>
+            <ul class="howto-list">
+                <li class="howto-item"><strong>1. 基本ルール</strong>交点と円形外周を組み合わせた盤面で対戦するリバーシです。先手は黒石、後手は白石を担当します。</li>
+                <li class="howto-item"><strong>2. 特殊ルール</strong>縦・横・斜めの直線上に加え、一番外側の円周上（360度ループ）で相手の石を挟むと、間の石を自分の色に返せます。</li>
+            </ul>
+            <div class="start-modal-footer-actions">
+                <button type="button" id="okHowToPlayModal" class="start-modal-btn start-modal-btn--save">閉じる</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="rulesModal" class="start-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="rulesModalTitle">
+        <div class="start-modal-dialog">
+            <div class="start-modal-head">
+                <h3 id="rulesModalTitle" class="start-modal-heading">ニップのルール</h3>
+                <button type="button" id="btnCloseRules" class="start-modal-close-btn" aria-label="閉じる">✕</button>
+            </div>
+            <ul class="howto-list">
+                <li class="howto-item"><strong>【基本構成】</strong>格子交点と円形外周を組み合わせた全52ノードの盤面で遊ぶリバーシです。</li>
+                <li class="howto-item"><strong>【挟み込みと外周ループ】</strong>縦・横・斜めの直線上に加え、一番外側の円周上（360度ループ）で相手の石を挟むと、間の石を自分の色に返せます。</li>
+                <li class="howto-item"><strong>【パスと終局】</strong>置ける場所がない場合は自動的にパスとなり、両者とも置けなくなった時または全ノードが埋まった時に終局します。</li>
+            </ul>
+            <div class="start-modal-footer-actions">
+                <button type="button" id="btnCloseRulesFooter" class="start-modal-btn start-modal-btn--save">閉じる</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="discardConfirmModal" class="start-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="discardConfirmMessage">
+        <div class="start-modal-dialog">
+            <p id="discardConfirmMessage" class="howto-item" style="margin-bottom: 0; color: var(--text-light); font-weight: 700; text-align: center;">
+                変更内容が破棄されます。よろしいですか？
+            </p>
+            <div class="start-modal-footer-actions">
+                <button type="button" id="confirmDiscardButton" class="start-modal-btn start-modal-btn--save">破棄</button>
+                <button type="button" id="cancelDiscardButton" class="start-modal-btn start-modal-btn--cancel">戻る</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="quitGameConfirmModal" class="start-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="quitGameConfirmMessage">
+        <div class="start-modal-dialog">
+            <p id="quitGameConfirmMessage" class="howto-item" style="margin-bottom: 0; color: var(--text-light); font-weight: 700; text-align: center;">
+                ゲームを終了しますか？終了した場合、試合データは破棄されます。
+            </p>
+            <div class="start-modal-footer-actions">
+                <button type="button" id="confirmQuitGameButton" class="start-modal-btn start-modal-btn--save">終了する</button>
+                <button type="button" id="cancelQuitGameButton" class="start-modal-btn start-modal-btn--cancel">ゲームに戻る</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="portal-common.js"></script>
+    <script>
+        (function () {
+            'use strict';
+
+            const Portal = window.PortalCommon;
+            Portal.ensureStandaloneBackdrop();
+
+            const startScreenShell = document.getElementById('startScreenShell');
+            const nipGameplayShell = document.getElementById('nipGameplayShell');
+            const endScreenShell = document.getElementById('endScreenShell');
+            const boardBackButton = document.getElementById('boardBackButton');
+            const boardTitleView = document.getElementById('boardTitleView');
+            const boardSettingsView = document.getElementById('boardSettingsView');
+            const titleParticipantCount = document.getElementById('titleParticipantCount');
+            const startGameButton = document.getElementById('startGameButton');
+            const howToPlayButton = document.getElementById('howToPlayButton');
+            const openSettingsViewButton = document.getElementById('openSettingsViewButton');
+            const playerSettingsButton = document.getElementById('playerSettingsButton');
+            const ruleSettingsButton = document.getElementById('ruleSettingsButton');
+            const confirmSettingsButton = document.getElementById('confirmSettingsButton');
+
+            const playerModal = document.getElementById('playerModal');
+            const modalTotalParticipants = document.getElementById('modalTotalParticipants');
+            const rosterList = document.getElementById('rosterList');
+            const addCpuButton = document.getElementById('addCpuButton');
+            const removeCpuButton = document.getElementById('removeCpuButton');
+            const cancelPlayerModal = document.getElementById('cancelPlayerModal');
+            const savePlayerModal = document.getElementById('savePlayerModal');
+
+            const ruleModal = document.getElementById('ruleModal');
+            const closeRuleModal = document.getElementById('closeRuleModal');
+            const cancelRuleModal = document.getElementById('cancelRuleModal');
+            const saveRuleModal = document.getElementById('saveRuleModal');
+            const firstOrderSelect = document.getElementById('firstOrderSelect');
+            const turnTimerSelect = document.getElementById('turnTimerSelect');
+
+            const howToPlayModal = document.getElementById('howToPlayModal');
+            const closeHowToPlayModal = document.getElementById('closeHowToPlayModal');
+            const okHowToPlayModal = document.getElementById('okHowToPlayModal');
+            const rulesModal = document.getElementById('rulesModal');
+            const btnCloseRules = document.getElementById('btnCloseRules');
+            const btnCloseRulesFooter = document.getElementById('btnCloseRulesFooter');
+            const discardConfirmModal = document.getElementById('discardConfirmModal');
+            const confirmDiscardButton = document.getElementById('confirmDiscardButton');
+            const cancelDiscardButton = document.getElementById('cancelDiscardButton');
+            const hamburgerMenu = document.getElementById('hamburgerMenu');
+            const quitGameConfirmModal = document.getElementById('quitGameConfirmModal');
+            const confirmQuitGameButton = document.getElementById('confirmQuitGameButton');
+            const cancelQuitGameButton = document.getElementById('cancelQuitGameButton');
+            const rankingList = document.getElementById('rankingList');
+            const confettiLayer = document.getElementById('confettiLayer');
+            const playAgainButton = document.getElementById('playAgainButton');
+            const returnTitleButton = document.getElementById('returnTitleButton');
+
+            const initParams = Portal.parsePortalParams();
+            const activeHumans = initParams.playerNames.slice(0, initParams.playerCount);
+
+            const boardConfig = {
+                registeredPlayers: activeHumans.length >= 2 ? activeHumans.slice(0, 2) : [activeHumans[0] || 'プレイヤー1'],
+                cpuLevels: activeHumans.length >= 2 ? [] : [3],
+                firstOrder: 'p1',
+                turnTimer: 60
+            };
+
+            let boardView = 'title';
+            let draftCpuLevels = [];
+            let pendingDiscardAction = null;
+
+            function getTotalParticipants(players, cpuLevels) {
+                return players.length + cpuLevels.length;
+            }
+
+            function buildMemberSummary(players, cpuLevels) {
+                return players.concat(cpuLevels.map((lv, idx) => `CPU${idx + 1}(Lv.${lv})`)).join('・');
+            }
+
+            function syncTitleParticipantDisplay() {
+                const total = getTotalParticipants(boardConfig.registeredPlayers, boardConfig.cpuLevels);
+                const breakdown = buildMemberSummary(boardConfig.registeredPlayers, boardConfig.cpuLevels);
+                titleParticipantCount.textContent = `参加人数: ${total}人（${breakdown}）`;
+            }
+
+            function switchBoardView(nextView) {
+                boardView = nextView;
+                boardTitleView.classList.toggle('is-active', nextView === 'title');
+                boardSettingsView.classList.toggle('is-active', nextView === 'settings');
+            }
+
+            function openDiscardConfirm(onDiscard) {
+                pendingDiscardAction = onDiscard;
+                discardConfirmModal.classList.add('is-open');
+            }
+
+            function closeDiscardConfirm() {
+                discardConfirmModal.classList.remove('is-open');
+                pendingDiscardAction = null;
+            }
+
+            confirmDiscardButton.addEventListener('click', () => {
+                const action = pendingDiscardAction;
+                closeDiscardConfirm();
+                if (typeof action === 'function') action();
+                Portal.showToast('変更内容を破棄しました。');
+            });
+
+            cancelDiscardButton.addEventListener('click', closeDiscardConfirm);
+
+            boardBackButton.addEventListener('click', () => {
+                if (boardView === 'settings') switchBoardView('title');
+                else Portal.returnToLobby();
+            });
+
+            openSettingsViewButton.addEventListener('click', () => switchBoardView('settings'));
+
+            confirmSettingsButton.addEventListener('click', () => {
+                syncTitleParticipantDisplay();
+                switchBoardView('title');
+                Portal.showToast(`設定を保存しました（参加人数: ${getTotalParticipants(boardConfig.registeredPlayers, boardConfig.cpuLevels)}人）。`);
+            });
+
+            function syncCpuButtons() {
+                const total = getTotalParticipants(boardConfig.registeredPlayers, draftCpuLevels);
+                addCpuButton.disabled = total >= 2;
+                removeCpuButton.disabled = draftCpuLevels.length <= 0;
+            }
+
+            function renderRosterAndControls() {
+                modalTotalParticipants.textContent = `合計: ${getTotalParticipants(boardConfig.registeredPlayers, draftCpuLevels)}人`;
+                rosterList.innerHTML = '';
+
+                const summaryRow = document.createElement('div');
+                summaryRow.className = 'roster-row';
+                summaryRow.innerHTML = `
+                    <span class="roster-name">定員</span>
+                    <span class="roster-center-note">遊べる人数: 2人</span>
+                    <span class="roster-role-tag">固定</span>
+                `;
+                rosterList.appendChild(summaryRow);
+
+                boardConfig.registeredPlayers.forEach((playerName) => {
+                    const row = document.createElement('div');
+                    row.className = 'roster-row';
+                    row.innerHTML = `<span class="roster-name"></span><span class="roster-role-tag">プレイヤー</span>`;
+                    row.querySelector('.roster-name').textContent = playerName;
+                    rosterList.appendChild(row);
+                });
+
+                draftCpuLevels.forEach((level, idx) => {
+                    const row = document.createElement('div');
+                    row.className = 'roster-row';
+                    const nameEl = document.createElement('span');
+                    nameEl.className = 'roster-name';
+                    nameEl.textContent = `CPU${idx + 1}`;
+                    const controlWrap = document.createElement('div');
+                    controlWrap.className = 'roster-cpu-control';
+                    const select = document.createElement('select');
+                    select.className = 'start-form-select';
+                    for (let lv = 1; lv <= 5; lv++) {
+                        const opt = document.createElement('option');
+                        opt.value = String(lv);
+                        opt.textContent = `Lv.${lv}`;
+                        if (lv === level) opt.selected = true;
+                        select.appendChild(opt);
+                    }
+                    select.addEventListener('change', () => { draftCpuLevels[idx] = Number(select.value); });
+                    controlWrap.appendChild(select);
+                    row.appendChild(nameEl);
+                    row.appendChild(controlWrap);
+                    rosterList.appendChild(row);
+                });
+                syncCpuButtons();
+            }
+
+            addCpuButton.addEventListener('click', () => {
+                if (getTotalParticipants(boardConfig.registeredPlayers, draftCpuLevels) >= 2) return;
+                draftCpuLevels.push(3);
+                renderRosterAndControls();
+            });
+
+            removeCpuButton.addEventListener('click', () => {
+                if (draftCpuLevels.length <= 0) return;
+                draftCpuLevels.pop();
+                renderRosterAndControls();
+            });
+
+            function forceClosePlayerDialog() { playerModal.classList.remove('is-open'); }
+            playerSettingsButton.addEventListener('click', () => {
+                draftCpuLevels = boardConfig.cpuLevels.slice();
+                renderRosterAndControls();
+                playerModal.classList.add('is-open');
+            });
+            cancelPlayerModal.addEventListener('click', () => {
+                const changed = draftCpuLevels.length !== boardConfig.cpuLevels.length || draftCpuLevels.some((lv, i) => lv !== boardConfig.cpuLevels[i]);
+                if (changed) openDiscardConfirm(forceClosePlayerDialog);
+                else forceClosePlayerDialog();
+            });
+            savePlayerModal.addEventListener('click', () => {
+                boardConfig.cpuLevels = draftCpuLevels.slice();
+                syncTitleParticipantDisplay();
+                forceClosePlayerDialog();
+                Portal.showToast('プレイヤー設定を更新しました。');
+            });
+
+            function forceCloseRuleDialog() { ruleModal.classList.remove('is-open'); }
+            ruleSettingsButton.addEventListener('click', () => {
+                firstOrderSelect.value = boardConfig.firstOrder;
+                turnTimerSelect.value = String(boardConfig.turnTimer);
+                ruleModal.classList.add('is-open');
+            });
+            closeRuleModal.addEventListener('click', () => {
+                if (firstOrderSelect.value !== boardConfig.firstOrder || Number(turnTimerSelect.value) !== boardConfig.turnTimer) {
+                    openDiscardConfirm(forceCloseRuleDialog);
+                } else {
+                    forceCloseRuleDialog();
+                }
+            });
+            cancelRuleModal.addEventListener('click', () => closeRuleModal.click());
+            saveRuleModal.addEventListener('click', () => {
+                boardConfig.firstOrder = firstOrderSelect.value;
+                boardConfig.turnTimer = Number(turnTimerSelect.value);
+                forceCloseRuleDialog();
+                Portal.showToast('ルール設定を更新しました。');
+            });
+
+            howToPlayButton.addEventListener('click', () => howToPlayModal.classList.add('is-open'));
+            closeHowToPlayModal.addEventListener('click', () => howToPlayModal.classList.remove('is-open'));
+            okHowToPlayModal.addEventListener('click', () => howToPlayModal.classList.remove('is-open'));
+
+            function openEndScreenWithScores(scores) {
+                if (confettiLayer) confettiLayer.innerHTML = '';
+                nipGameplayShell.classList.remove('is-active');
+                startScreenShell.classList.remove('is-open');
+                Portal.renderRanking(rankingList, confettiLayer, Array.isArray(scores) ? scores : []);
+                endScreenShell.classList.add('is-open');
+            }
+
+            /* ==================================================================
+               ニップ（外周ループ付き盤面）対局エンジン
+               ================================================================== */
+            const GRID_SIZE = 8;
+            const EMPTY_STONE = 0;
+            const BLACK_STONE = 1;
+            const WHITE_STONE = 2;
+            const FLIP_DURATION = 350;
+            const END_DELAY_MS = 1000;
+
+            const nipCanvas = document.getElementById('nipBoardCanvas');
+            const nipCtx = nipCanvas.getContext('2d');
+            const nipPassOverlay = document.getElementById('nipPassOverlay');
+            const nipPassBox = document.getElementById('nipPassBox');
+            const nipGameEndNoticeOverlay = document.getElementById('nipGameEndNoticeOverlay');
+            const nipGameEndNoticeBox = document.getElementById('nipGameEndNoticeBox');
+            const nipWinnerOverlay = document.getElementById('nipWinnerOverlay');
+            const nipWinnerBox = document.getElementById('nipWinnerBox');
+            const nipWinnerText = document.getElementById('nipWinnerText');
+            const btnNipHamburger = document.getElementById('btnNipHamburger');
+            const btnNipUndo = document.getElementById('btnNipUndo');
+            const btnNipHint = document.getElementById('btnNipHint');
+
+            const NIP_VALID_NODES = [
+                [0, 0, 1, 1, 1, 1, 0, 0],
+                [0, 1, 1, 1, 1, 1, 1, 0],
+                [1, 1, 1, 1, 1, 1, 1, 1],
+                [1, 1, 1, 1, 1, 1, 1, 1],
+                [1, 1, 1, 1, 1, 1, 1, 1],
+                [1, 1, 1, 1, 1, 1, 1, 1],
+                [0, 1, 1, 1, 1, 1, 1, 0],
+                [0, 0, 1, 1, 1, 1, 0, 0]
+            ];
+
+            const NIP_OUTER_RING = [
+                { r: 0, c: 2 }, { r: 0, c: 3 }, { r: 0, c: 4 }, { r: 0, c: 5 },
+                { r: 1, c: 6 }, { r: 2, c: 7 }, { r: 3, c: 7 }, { r: 4, c: 7 }, { r: 5, c: 7 }, { r: 6, c: 6 },
+                { r: 7, c: 5 }, { r: 7, c: 4 }, { r: 7, c: 3 }, { r: 7, c: 2 },
+                { r: 6, c: 1 }, { r: 5, c: 0 }, { r: 4, c: 0 }, { r: 3, c: 0 }, { r: 2, c: 0 }, { r: 1, c: 1 }
+            ].sort((a, b) => Math.atan2(a.r - 3.5, a.c - 3.5) - Math.atan2(b.r - 3.5, b.c - 3.5));
+
+            const NIP_OUTER_SET = new Set(NIP_OUTER_RING.map(n => `${n.r},${n.c}`));
+            let nipEdges = [];
+            let nipCenter = { x: 0, y: 0 };
+            let nipOuterR = 0;
+            let nipCoords = {};
+            let nipBoard = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(EMPTY_STONE));
+            let nipCurrentPlayer = BLACK_STONE;
+            let nipSelectedFirst = 'p1';
+            let nipGameMode = 'pvp';
+            let nipCpuLevel = 3;
+            let nipP1NameStr = 'プレイヤー1';
+            let nipP2NameStr = 'プレイヤー2';
+            let nipP1IsBlack = true;
+            let nipShowHints = true;
+            let nipIsGameOver = false;
+            let nipIsAnimating = false;
+            let nipHistoryStack = [];
+            let nipAnimMap = new Map();
+            let nipFlipsMap = new Map();
+            let nipRafId = null;
+            let nipEndNoticeTimer = null;
+            let nipWinnerBannerTimer = null;
+            let nipEndScreenTimer = null;
+            let nipCpuTimer = null;
+
+            function clearNipTimers() {
+                if (nipEndNoticeTimer) { clearTimeout(nipEndNoticeTimer); nipEndNoticeTimer = null; }
+                if (nipWinnerBannerTimer) { clearTimeout(nipWinnerBannerTimer); nipWinnerBannerTimer = null; }
+                if (nipEndScreenTimer) { clearTimeout(nipEndScreenTimer); nipEndScreenTimer = null; }
+                if (nipCpuTimer) { clearTimeout(nipCpuTimer); nipCpuTimer = null; }
+                if (nipRafId) { cancelAnimationFrame(nipRafId); nipRafId = null; }
+            }
+
+            function isNipValid(r, c) {
+                return r >= 0 && r < GRID_SIZE && c >= 0 && c < GRID_SIZE && NIP_VALID_NODES[r][c] === 1;
+            }
+
+            function isNipOuter(r, c) {
+                return NIP_OUTER_SET.has(`${r},${c}`);
+            }
+
+            function buildNipGeometry(width) {
+                const gridSpacing = width / 8.2;
+                const originX = nipCenter.x - 3.5 * gridSpacing;
+                const originY = nipCenter.y - 3.5 * gridSpacing;
+                nipOuterR = gridSpacing * Math.sqrt(12.5);
+                const stoneRingRadius = nipOuterR + gridSpacing * 0.15;
+                nipCoords = {};
+
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        if (!isNipValid(r, c)) continue;
+                        const baseX = originX + c * gridSpacing;
+                        const baseY = originY + r * gridSpacing;
+                        const isCorner4 = (r === 1 || r === 6) && (c === 1 || c === 6);
+                        if (!isCorner4 && isNipOuter(r, c)) {
+                            const relX = (c - 3.5) * gridSpacing;
+                            const relY = (r - 3.5) * gridSpacing;
+                            if (r === 0 || r === 1 || r === 6 || r === 7) {
+                                const clampedX = Math.max(-stoneRingRadius * 0.96, Math.min(stoneRingRadius * 0.96, relX));
+                                const dy = Math.sqrt(Math.max(0, stoneRingRadius * stoneRingRadius - clampedX * clampedX));
+                                nipCoords[`${r},${c}`] = { x: baseX, y: nipCenter.y + (r <= 1 ? -dy : dy) };
+                            } else {
+                                const clampedY = Math.max(-stoneRingRadius * 0.96, Math.min(stoneRingRadius * 0.96, relY));
+                                const dx = Math.sqrt(Math.max(0, stoneRingRadius * stoneRingRadius - clampedY * clampedY));
+                                nipCoords[`${r},${c}`] = { x: nipCenter.x + (c <= 1 ? -dx : dx), y: baseY };
+                            }
+                        } else {
+                            nipCoords[`${r},${c}`] = { x: baseX, y: baseY };
+                        }
+                    }
+                }
+
+                const dirs8 = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1]];
+                const seen = new Set();
+                nipEdges = [];
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        if (!isNipValid(r, c)) continue;
+                        for (const [dr, dc] of dirs8) {
+                            let nr = r + dr, nc = c + dc;
+                            let nearest = null;
+                            while (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE) {
+                                if (isNipValid(nr, nc)) { nearest = { r: nr, c: nc }; break; }
+                                nr += dr; nc += dc;
+                            }
+                            if (!nearest) continue;
+                            if (isNipOuter(r, c) && isNipOuter(nearest.r, nearest.c)) continue;
+                            const k1 = `${r},${c}->${nearest.r},${nearest.c}`;
+                            const k2 = `${nearest.r},${nearest.c}->${r},${c}`;
+                            const key = k1 < k2 ? k1 : k2;
+                            if (!seen.has(key)) { seen.add(key); nipEdges.push([{ r, c }, nearest]); }
+                        }
+                    }
+                }
+            }
+
+            function getNipFlips(r, c, player, boardState = nipBoard) {
+                if (!isNipValid(r, c) || boardState[r][c] !== EMPTY_STONE) return [];
+                const opp = player === BLACK_STONE ? WHITE_STONE : BLACK_STONE;
+                const found = [];
+                const dirs8 = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1]];
+
+                for (const [dr, dc] of dirs8) {
+                    let cr = r + dr, cc = c + dc;
+                    const line = [];
+                    while (isNipValid(cr, cc) && boardState[cr][cc] === opp) {
+                        line.push({ r: cr, c: cc });
+                        cr += dr; cc += dc;
+                    }
+                    if (line.length > 0 && isNipValid(cr, cc) && boardState[cr][cc] === player) found.push(...line);
+                }
+
+                if (isNipOuter(r, c)) {
+                    const idx = NIP_OUTER_RING.findIndex(n => n.r === r && n.c === c);
+                    const total = NIP_OUTER_RING.length;
+                    const cw = [];
+                    for (let s = 1; s < total; s++) {
+                        const node = NIP_OUTER_RING[(idx + s) % total];
+                        const val = boardState[node.r][node.c];
+                        if (val === opp) cw.push(node);
+                        else if (val === player) { if (cw.length > 0) found.push(...cw); break; }
+                        else break;
+                    }
+                    const ccw = [];
+                    for (let s = 1; s < total; s++) {
+                        const node = NIP_OUTER_RING[(idx - s + total) % total];
+                        const val = boardState[node.r][node.c];
+                        if (val === opp) ccw.push(node);
+                        else if (val === player) { if (ccw.length > 0) found.push(...ccw); break; }
+                        else break;
+                    }
+                }
+
+                const unique = new Map();
+                found.forEach(item => unique.set(`${item.r},${item.c}`, item));
+                return Array.from(unique.values());
+            }
+
+            function getAllNipMoves(player, boardState = nipBoard) {
+                const map = new Map();
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        if (isNipValid(r, c) && boardState[r][c] === EMPTY_STONE) {
+                            const flips = getNipFlips(r, c, player, boardState);
+                            if (flips.length > 0) map.set(`${r},${c}`, flips);
+                        }
+                    }
+                }
+                return map;
+            }
+
+            function countNipStones() {
+                let blackCount = 0, whiteCount = 0;
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        if (nipBoard[r][c] === BLACK_STONE) blackCount++;
+                        if (nipBoard[r][c] === WHITE_STONE) whiteCount++;
+                    }
+                }
+                return { blackCount, whiteCount };
+            }
+
+            function updateNipCompactHud() {
+                const { blackCount, whiteCount } = countNipStones();
+                const p1Score = nipP1IsBlack ? blackCount : whiteCount;
+                const p2Score = nipP1IsBlack ? whiteCount : blackCount;
+                const isP1Turn = (nipCurrentPlayer === BLACK_STONE && nipP1IsBlack) || (nipCurrentPlayer === WHITE_STONE && !nipP1IsBlack);
+
+                document.getElementById('nipP1StoneDot').className = `w-4 h-4 rounded-full inline-block shadow ${nipP1IsBlack ? 'bg-black border border-slate-400' : 'bg-white border border-slate-300'}`;
+                document.getElementById('nipP2StoneDot').className = `w-4 h-4 rounded-full inline-block shadow ${!nipP1IsBlack ? 'bg-black border border-slate-400' : 'bg-white border border-slate-300'}`;
+
+                document.getElementById('nipP1LabelCompact').textContent = nipP1NameStr;
+                document.getElementById('nipP2LabelCompact').textContent = nipP2NameStr;
+                document.getElementById('nipP1ScoreCompact').textContent = String(p1Score);
+                document.getElementById('nipP2ScoreCompact').textContent = String(p2Score);
+                document.getElementById('nipP1Card').classList.toggle('is-active-turn', !nipIsGameOver && isP1Turn);
+                document.getElementById('nipP2Card').classList.toggle('is-active-turn', !nipIsGameOver && !isP1Turn);
+            }
+
+            function isCurrentNipPlayerCPU() {
+                if (nipGameMode !== 'cpu') return false;
+                const cpuIsBlack = !nipP1IsBlack;
+                return (nipCurrentPlayer === BLACK_STONE && cpuIsBlack) || (nipCurrentPlayer === WHITE_STONE && !cpuIsBlack);
+            }
+
+            function drawDisc(ctx, x, y, r, color, scaleY) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.scale(1, Math.max(0.05, scaleY));
+
+                ctx.beginPath();
+                ctx.arc(r * 0.08, r * 0.14, r, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.arc(0, 0, r, 0, Math.PI * 2);
+                const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+                if (color === BLACK_STONE) {
+                    grad.addColorStop(0, '#475569');
+                    grad.addColorStop(0.45, '#1e293b');
+                    grad.addColorStop(1, '#020617');
+                } else {
+                    grad.addColorStop(0, '#ffffff');
+                    grad.addColorStop(0.75, '#f1f5f9');
+                    grad.addColorStop(1, '#cbd5e1');
+                }
+                ctx.fillStyle = grad;
+                ctx.fill();
+                ctx.strokeStyle = color === BLACK_STONE ? '#64748b' : '#94a3b8';
+                ctx.lineWidth = Math.max(1.2, r * 0.06);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            function endNipGame() {
+                nipGameEndNoticeOverlay.classList.remove('hidden');
+                nipGameEndNoticeBox.classList.remove('animate-game-end');
+                void nipGameEndNoticeBox.offsetWidth;
+                nipGameEndNoticeBox.classList.add('animate-game-end');
+
+                nipEndNoticeTimer = setTimeout(() => {
+                    nipGameEndNoticeOverlay.classList.add('hidden');
+                    const { blackCount, whiteCount } = countNipStones();
+                    const p1Score = nipP1IsBlack ? blackCount : whiteCount;
+                    const p2Score = nipP1IsBlack ? whiteCount : blackCount;
+
+                    let outcomeText = '引き分け!';
+                    if (p1Score > p2Score) outcomeText = `${nipP1NameStr}の勝ち!`;
+                    else if (p2Score > p1Score) outcomeText = `${nipP2NameStr}の勝ち!`;
+
+                    nipWinnerText.textContent = outcomeText;
+                    nipWinnerOverlay.classList.remove('hidden');
+                    nipWinnerBox.classList.remove('animate-winner-banner');
+                    void nipWinnerBox.offsetWidth;
+                    nipWinnerBox.classList.add('animate-winner-banner');
+
+                    nipWinnerBannerTimer = setTimeout(() => {
+                        nipWinnerOverlay.classList.add('hidden');
+                        Portal.runBlackFadeTransition(() => {
+                            openEndScreenWithScores([
+                                { id: 'p1', name: nipP1NameStr, points: p1Score, isBlack: nipP1IsBlack, unit: '石' },
+                                { id: 'p2', name: nipP2NameStr, points: p2Score, isBlack: !nipP1IsBlack, unit: '石' }
+                            ]);
+                        });
+                    }, 1650);
+                }, END_DELAY_MS);
+            }
+
+            function afterNipMoveComplete() {
+                updateNipCompactHud();
+                const nextPlayer = nipCurrentPlayer === BLACK_STONE ? WHITE_STONE : BLACK_STONE;
+                const nextMoves = getAllNipMoves(nextPlayer, nipBoard);
+                const currMoves = getAllNipMoves(nipCurrentPlayer, nipBoard);
+
+                if (nextMoves.size === 0 && currMoves.size === 0) {
+                    nipIsGameOver = true;
+                    updateNipCompactHud();
+                    nipEndScreenTimer = setTimeout(() => endNipGame(), END_DELAY_MS);
+                    return;
+                }
+
+                if (nextMoves.size === 0) {
+                    nipFlipsMap = getAllNipMoves(nipCurrentPlayer, nipBoard);
+                    renderNip();
+                    nipPassOverlay.classList.remove('hidden');
+                    nipPassBox.classList.remove('animate-pass');
+                    void nipPassBox.offsetWidth;
+                    nipPassBox.classList.add('animate-pass');
+                    setTimeout(() => nipPassOverlay.classList.add('hidden'), 1350);
+                    nipCpuTimer = setTimeout(() => {
+                        if (!nipIsGameOver && nipGameMode === 'cpu' && isCurrentNipPlayerCPU()) makeNipCPUMove();
+                    }, 1350);
+                    return;
+                }
+
+                nipCurrentPlayer = nextPlayer;
+                nipFlipsMap = nextMoves;
+                updateNipCompactHud();
+                renderNip();
+
+                if (!nipIsGameOver && nipGameMode === 'cpu' && isCurrentNipPlayerCPU()) {
+                    nipCpuTimer = setTimeout(makeNipCPUMove, 500);
+                }
+            }
+
+            function attemptNipMove(r, c) {
+                if (nipIsGameOver || nipIsAnimating) return;
+                const flips = nipFlipsMap.get(`${r},${c}`);
+                if (!flips || flips.length === 0) return;
+
+                nipHistoryStack.push({ board: nipBoard.map(row => [...row]), currentPlayer: nipCurrentPlayer });
+                const now = performance.now();
+                nipBoard[r][c] = nipCurrentPlayer;
+                nipAnimMap.clear();
+                flips.forEach(f => {
+                    const prev = nipBoard[f.r][f.c];
+                    nipBoard[f.r][f.c] = nipCurrentPlayer;
+                    nipAnimMap.set(`${f.r},${f.c}`, { startTime: now, duration: FLIP_DURATION, fromPlayer: prev, toPlayer: nipCurrentPlayer });
+                });
+
+                nipIsAnimating = true;
+                updateNipCompactHud();
+
+                const step = (ts) => {
+                    renderNip(ts);
+                    const running = Array.from(nipAnimMap.values()).some(a => (ts - a.startTime) < a.duration);
+                    if (running) {
+                        nipRafId = requestAnimationFrame(step);
+                    } else {
+                        nipAnimMap.clear();
+                        nipIsAnimating = false;
+                        nipRafId = null;
+                        renderNip(ts);
+                        afterNipMoveComplete();
+                    }
+                };
+                nipRafId = requestAnimationFrame(step);
+            }
+
+            function makeNipCPUMove() {
+                if (nipIsGameOver || nipIsAnimating || !isCurrentNipPlayerCPU()) return;
+                const entries = Array.from(getAllNipMoves(nipCurrentPlayer, nipBoard).entries());
+                if (entries.length === 0) return;
+                entries.sort((a, b) => b[1].length - a[1].length);
+                const pick = nipCpuLevel === 1 ? entries[Math.floor(Math.random() * entries.length)] : entries[0];
+                const [r, c] = pick[0].split(',').map(Number);
+                attemptNipMove(r, c);
+            }
+
+            function handleNipUndo() {
+                if (nipHistoryStack.length === 0 || nipIsAnimating) return;
+                clearNipTimers();
+                nipIsGameOver = false;
+                nipPassOverlay.classList.add('hidden');
+                nipGameEndNoticeOverlay.classList.add('hidden');
+                nipWinnerOverlay.classList.add('hidden');
+
+                const steps = (nipGameMode === 'cpu' && nipHistoryStack.length >= 2) ? 2 : 1;
+                let prev = null;
+                for (let i = 0; i < steps; i++) {
+                    if (nipHistoryStack.length > 0) prev = nipHistoryStack.pop();
+                }
+                if (prev) {
+                    nipBoard = prev.board.map(row => [...row]);
+                    nipCurrentPlayer = prev.currentPlayer;
+                }
+                nipAnimMap.clear();
+                nipFlipsMap = getAllNipMoves(nipCurrentPlayer, nipBoard);
+                updateNipCompactHud();
+                renderNip();
+
+                if (nipGameMode === 'cpu' && isCurrentNipPlayerCPU() && nipFlipsMap.size > 0) {
+                    nipCpuTimer = setTimeout(makeNipCPUMove, 500);
+                }
+            }
+
+            function renderNip(now = performance.now()) {
+                const width = nipCanvas.width;
+                const height = nipCanvas.height;
+                if (width === 0 || height === 0 || nipOuterR === 0) return;
+
+                nipCtx.clearRect(0, 0, width, height);
+                nipCtx.fillStyle = '#1e7e34';
+                nipCtx.fillRect(0, 0, width, height);
+
+                nipCtx.beginPath();
+                nipCtx.arc(nipCenter.x, nipCenter.y, nipOuterR, 0, Math.PI * 2);
+                nipCtx.strokeStyle = '#000000';
+                nipCtx.lineWidth = Math.max(2, width * 0.005);
+                nipCtx.stroke();
+
+                nipCtx.lineWidth = Math.max(1.5, width * 0.0035);
+                nipEdges.forEach(([a, b]) => {
+                    const pa = nipCoords[`${a.r},${a.c}`];
+                    const pb = nipCoords[`${b.r},${b.c}`];
+                    if (pa && pb) {
+                        nipCtx.beginPath();
+                        nipCtx.moveTo(pa.x, pa.y);
+                        nipCtx.lineTo(pb.x, pb.y);
+                        nipCtx.stroke();
+                    }
+                });
+
+                const discRadius = (nipCanvas.width / GRID_SIZE) * 0.4;
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        if (!isNipValid(r, c)) continue;
+                        const key = `${r},${c}`;
+                        const pos = nipCoords[key];
+                        if (!pos) continue;
+                        const cell = nipBoard[r][c];
+
+                        if (nipAnimMap.has(key)) {
+                            const anim = nipAnimMap.get(key);
+                            const progress = Math.max(0, Math.min((now - anim.startTime) / anim.duration, 1));
+                            const scaleY = Math.abs(Math.cos(progress * Math.PI));
+                            const showing = progress < 0.5 ? anim.fromPlayer : anim.toPlayer;
+                            drawDisc(nipCtx, pos.x, pos.y, discRadius, showing, scaleY);
+                        } else if (cell !== EMPTY_STONE) {
+                            drawDisc(nipCtx, pos.x, pos.y, discRadius, cell, 1.0);
+                        } else if (nipShowHints && !nipIsGameOver && !nipIsAnimating && !isCurrentNipPlayerCPU() && nipFlipsMap.has(key)) {
+                            nipCtx.save();
+                            nipCtx.beginPath();
+                            nipCtx.arc(pos.x, pos.y, nipOuterR * 0.045, 0, Math.PI * 2);
+                            nipCtx.fillStyle = '#fbbf24';
+                            nipCtx.fill();
+                            nipCtx.restore();
+                        }
+                    }
+                }
+            }
+
+            function resizeNipCanvas() {
+                const container = nipCanvas.parentElement;
+                if (!container) return;
+                const dpr = window.devicePixelRatio || 1;
+                const rect = container.getBoundingClientRect();
+                const isDesktop = window.innerWidth > 680;
+                const availW = isDesktop
+                    ? window.innerWidth - (Math.max(392, window.innerWidth * 0.37))
+                    : (rect.width || container.clientWidth || window.innerWidth * 0.72) - 16;
+                const availH = isDesktop
+                    ? window.innerHeight - 120
+                    : (rect.height || container.clientHeight || window.innerHeight * 0.76) - 16;
+                const maxSize = isDesktop ? 960 : 680;
+                const cssSize = Math.max(260, Math.min(availW, availH, maxSize));
+
+                nipCanvas.width = Math.round(cssSize * dpr);
+                nipCanvas.height = Math.round(cssSize * dpr);
+                nipCanvas.style.width = `${cssSize}px`;
+                nipCanvas.style.height = `${cssSize}px`;
+                nipCenter = { x: nipCanvas.width / 2, y: nipCanvas.width / 2 };
+                buildNipGeometry(nipCanvas.width);
+                renderNip();
+            }
+
+            function startNipMatch(overrideConfig = null) {
+                clearNipTimers();
+                if (overrideConfig) {
+                    nipGameMode = overrideConfig.mode || 'pvp';
+                    nipCpuLevel = parseInt(overrideConfig.cpuLevel ?? 3, 10);
+                    nipSelectedFirst = overrideConfig.selectedFirst || 'p1';
+                    nipP1NameStr = overrideConfig.p1Name || 'プレイヤー1';
+                    nipP2NameStr = overrideConfig.p2Name || (nipGameMode === 'cpu' ? `CPU(Lv.${nipCpuLevel})` : 'プレイヤー2');
+                }
+                nipP1IsBlack = nipSelectedFirst === 'p2' ? false : (nipSelectedFirst === 'rand' ? Math.random() < 0.5 : true);
+                nipBoard = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(EMPTY_STONE));
+                nipBoard[3][3] = WHITE_STONE;
+                nipBoard[3][4] = BLACK_STONE;
+                nipBoard[4][3] = BLACK_STONE;
+                nipBoard[4][4] = WHITE_STONE;
+                nipCurrentPlayer = BLACK_STONE;
+                nipIsGameOver = false;
+                nipIsAnimating = false;
+                nipHistoryStack = [];
+                nipAnimMap.clear();
+                nipPassOverlay.classList.add('hidden');
+                nipGameEndNoticeOverlay.classList.add('hidden');
+                nipWinnerOverlay.classList.add('hidden');
+                nipFlipsMap = getAllNipMoves(nipCurrentPlayer, nipBoard);
+                updateNipCompactHud();
+                resizeNipCanvas();
+                window.requestAnimationFrame(() => {
+                    resizeNipCanvas();
+                    if (nipGameMode === 'cpu' && isCurrentNipPlayerCPU() && nipFlipsMap.size > 0) {
+                        nipCpuTimer = setTimeout(makeNipCPUMove, 550);
+                    }
+                });
+            }
+
+            btnNipUndo.addEventListener('click', handleNipUndo);
+            btnNipHint.addEventListener('click', () => {
+                nipShowHints = !nipShowHints;
+                btnNipHint.classList.toggle('opacity-50', !nipShowHints);
+                renderNip();
+            });
+
+            nipCanvas.addEventListener('click', (e) => {
+                if (nipIsGameOver || nipIsAnimating || isCurrentNipPlayerCPU() || nipOuterR === 0) return;
+                const rect = nipCanvas.getBoundingClientRect();
+                const clickX = (e.clientX - rect.left) * (nipCanvas.width / rect.width);
+                const clickY = (e.clientY - rect.top) * (nipCanvas.height / rect.height);
+                let closest = null;
+                let minDist = nipOuterR * 0.16;
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        if (!isNipValid(r, c)) continue;
+                        const pos = nipCoords[`${r},${c}`];
+                        if (!pos) continue;
+                        const dist = Math.hypot(clickX - pos.x, clickY - pos.y);
+                        if (dist < minDist) { minDist = dist; closest = { r, c }; }
+                    }
+                }
+                if (closest) attemptNipMove(closest.r, closest.c);
+            });
+
+            function closeHamburgerMenu() {
+                hamburgerMenu.classList.remove('is-open');
+                btnNipHamburger.setAttribute('aria-expanded', 'false');
+            }
+
+            btnNipHamburger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const willOpen = !hamburgerMenu.classList.contains('is-open');
+                hamburgerMenu.classList.toggle('is-open', willOpen);
+                btnNipHamburger.setAttribute('aria-expanded', String(willOpen));
+            });
+
+            document.addEventListener('click', (e) => {
+                if (hamburgerMenu.classList.contains('is-open') && !hamburgerMenu.contains(e.target) && !e.target.closest('#btnNipHamburger')) {
+                    closeHamburgerMenu();
+                }
+            });
+
+            document.getElementById('btnMenuRules').addEventListener('click', () => {
+                closeHamburgerMenu();
+                rulesModal.classList.add('is-open');
+            });
+            document.getElementById('btnMenuHowToPlay').addEventListener('click', () => {
+                closeHamburgerMenu();
+                howToPlayModal.classList.add('is-open');
+            });
+            document.getElementById('btnMenuQuit').addEventListener('click', () => {
+                closeHamburgerMenu();
+                quitGameConfirmModal.classList.add('is-open');
+            });
+
+            btnCloseRules.addEventListener('click', () => rulesModal.classList.remove('is-open'));
+            btnCloseRulesFooter.addEventListener('click', () => rulesModal.classList.remove('is-open'));
+
+            confirmQuitGameButton.addEventListener('click', () => {
+                quitGameConfirmModal.classList.remove('is-open');
+                clearNipTimers();
+                Portal.returnToLobby({ toast: 'ゲームを終了し、試合データを破棄しました。' });
+            });
+            cancelQuitGameButton.addEventListener('click', () => quitGameConfirmModal.classList.remove('is-open'));
+
+            startGameButton.addEventListener('click', () => {
+                Portal.runBlackFadeTransition(() => {
+                    const hasCpu = boardConfig.cpuLevels.length > 0;
+                    const lv = hasCpu ? boardConfig.cpuLevels[0] : 3;
+                    startScreenShell.classList.remove('is-open');
+                    endScreenShell.classList.remove('is-open');
+                    nipGameplayShell.classList.add('is-active');
+                    startNipMatch({
+                        mode: hasCpu ? 'cpu' : 'pvp',
+                        cpuLevel: lv,
+                        selectedFirst: boardConfig.firstOrder,
+                        p1Name: boardConfig.registeredPlayers[0] || 'プレイヤー1',
+                        p2Name: hasCpu ? `CPU(Lv.${lv})` : (boardConfig.registeredPlayers[1] || 'プレイヤー2')
+                    });
+                });
+            });
+
+            playAgainButton.addEventListener('click', () => {
+                Portal.runBlackFadeTransition(() => {
+                    if (confettiLayer) confettiLayer.innerHTML = '';
+                    endScreenShell.classList.remove('is-open');
+                    nipGameplayShell.classList.add('is-active');
+                    startNipMatch();
+                });
+            });
+
+            returnTitleButton.addEventListener('click', () => {
+                if (confettiLayer) confettiLayer.innerHTML = '';
+                clearNipTimers();
+                Portal.returnToLobby({ toast: 'ゲーム選択画面へ戻りました。' });
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeHamburgerMenu();
+                    if (quitGameConfirmModal.classList.contains('is-open')) quitGameConfirmModal.classList.remove('is-open');
+                    else if (rulesModal.classList.contains('is-open')) rulesModal.classList.remove('is-open');
+                    else if (howToPlayModal.classList.contains('is-open')) howToPlayModal.classList.remove('is-open');
+                    else if (discardConfirmModal.classList.contains('is-open')) closeDiscardConfirm();
+                    else if (ruleModal.classList.contains('is-open')) closeRuleModal.click();
+                    else if (playerModal.classList.contains('is-open')) cancelPlayerModal.click();
+                }
+            });
+
+            window.addEventListener('resize', () => {
+                if (nipGameplayShell.classList.contains('is-active')) resizeNipCanvas();
+            });
+
+            syncTitleParticipantDisplay();
+        })();
+    </script>
+</body>
+</html>

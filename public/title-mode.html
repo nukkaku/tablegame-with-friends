@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>みんなでテーブルゲーム - 初期画面・プレイ方法選択</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="portal-common.css">
+</head>
+<body>
+    <div id="whiteFadeOverlay" class="white-fade-overlay" aria-hidden="true"></div>
+    <div id="blackFadeOverlay" class="black-fade-overlay" aria-hidden="true"></div>
+
+    <div id="menuShell" class="menu-shell is-active" aria-label="初期画面・プレイ方法選択">
+        <div class="viewport-shell">
+            <header class="top-bar">
+                <button type="button" id="menuBackButton" class="back-btn" aria-label="もどる">
+                    <span aria-hidden="true">←</span>
+                    <span>もどる</span>
+                </button>
+            </header>
+
+            <main class="selector-stage">
+                <!-- 1. 初期画面 -->
+                <section id="titleStep" class="step-view is-active" aria-label="初期画面">
+                    <div class="screen-header">
+                        <h1 class="screen-title" aria-label="みんなでテーブルゲーム">
+                            <span id="minnaLine" class="title-line-minna" aria-hidden="true"></span>
+                            <span id="tableLine" class="title-line-table" aria-hidden="true">テーブルゲーム</span>
+                        </h1>
+                        <p class="tap-to-start-label">TAP TO START</p>
+                    </div>
+                </section>
+
+                <!-- 2. プレイ方法選択画面 -->
+                <section id="playModeStep" class="step-view" aria-label="プレイ方法選択画面">
+                    <div class="screen-header">
+                        <h1 class="sub-screen-title">プレイ方法を選択</h1>
+                    </div>
+                    <div class="mode-choice-list">
+                        <button type="button" id="singleDeviceBtn" class="mode-choice-btn mode-choice-btn--single">
+                            1台で遊ぶ
+                        </button>
+                        <button type="button" id="multiDeviceBtn" class="mode-choice-btn mode-choice-btn--multi">
+                            複数台で遊ぶ
+                        </button>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script src="portal-common.js"></script>
+    <script>
+        (function () {
+            'use strict';
+
+            const Portal = window.PortalCommon;
+            Portal.ensureStandaloneBackdrop();
+
+            const menuShell = document.getElementById('menuShell');
+            const titleStep = document.getElementById('titleStep');
+            const playModeStep = document.getElementById('playModeStep');
+            const menuBackButton = document.getElementById('menuBackButton');
+            const singleDeviceBtn = document.getElementById('singleDeviceBtn');
+            const multiDeviceBtn = document.getElementById('multiDeviceBtn');
+            const minnaLine = document.getElementById('minnaLine');
+            const tableLine = document.getElementById('tableLine');
+            const whiteFadeOverlay = document.getElementById('whiteFadeOverlay');
+
+            const MINNA_CHAR_STYLES = [
+                { char: 'み', color: '#fde047' },
+                { char: 'ん', color: '#38bdf8' },
+                { char: 'な', color: '#fb7185' },
+                { char: 'で', color: '#4ade80' }
+            ];
+
+            let currentStep = 'title';
+            let titleAnimTimer = null;
+            let isTitleTransitioning = false;
+
+            function playTitleAnimation() {
+                if (titleAnimTimer) {
+                    window.clearTimeout(titleAnimTimer);
+                    titleAnimTimer = null;
+                }
+                minnaLine.innerHTML = '';
+                const spans = MINNA_CHAR_STYLES.map((item, idx) => {
+                    const span = document.createElement('span');
+                    span.className = 'title-char-fall';
+                    span.textContent = item.char;
+                    span.style.setProperty('--char-color', item.color);
+                    span.style.animationDelay = `${idx * 95}ms`;
+                    minnaLine.appendChild(span);
+                    return span;
+                });
+
+                tableLine.classList.remove('is-animated');
+                void tableLine.offsetWidth;
+
+                window.requestAnimationFrame(() => {
+                    spans.forEach((span) => span.classList.add('is-animated'));
+                });
+
+                titleAnimTimer = window.setTimeout(() => {
+                    if (currentStep === 'title') tableLine.classList.add('is-animated');
+                }, MINNA_CHAR_STYLES.length * 95 + 220);
+            }
+
+            function goToStep(nextStep) {
+                currentStep = nextStep;
+                titleStep.classList.toggle('is-active', nextStep === 'title');
+                playModeStep.classList.toggle('is-active', nextStep === 'playMode');
+                menuShell.classList.toggle('is-title-tap-anywhere', nextStep === 'title');
+                menuBackButton.style.display = nextStep === 'title' ? 'none' : 'inline-flex';
+                if (nextStep === 'title') playTitleAnimation();
+            }
+
+            function transitionWithWhiteFade(changeScreen) {
+                if (isTitleTransitioning) return;
+                isTitleTransitioning = true;
+                whiteFadeOverlay.classList.add('is-active');
+                window.setTimeout(() => {
+                    changeScreen();
+                    whiteFadeOverlay.classList.remove('is-active');
+                    window.setTimeout(() => {
+                        isTitleTransitioning = false;
+                    }, 280);
+                }, 280);
+            }
+
+            function advanceFromTitleScreen() {
+                if (currentStep !== 'title' || isTitleTransitioning) return;
+                transitionWithWhiteFade(() => goToStep('playMode'));
+            }
+
+            titleStep.addEventListener('click', advanceFromTitleScreen);
+
+            menuShell.addEventListener('click', (e) => {
+                if (currentStep !== 'title') return;
+                if (e.target.closest('button, a, input, select, textarea, label')) return;
+                advanceFromTitleScreen();
+            });
+
+            singleDeviceBtn.addEventListener('click', () => {
+                Portal.navigatePortal('lobby.html', {
+                    step: 'localSetup',
+                    state: { playMode: 'local' }
+                });
+            });
+
+            multiDeviceBtn.addEventListener('click', () => {
+                Portal.navigatePortal('lobby.html', {
+                    step: 'gameSelect',
+                    toast: '複数台モードでゲーム選択画面へ進みました。',
+                    state: { playMode: 'multi' }
+                });
+            });
+
+            menuBackButton.addEventListener('click', () => {
+                if (currentStep === 'playMode') {
+                    transitionWithWhiteFade(() => goToStep('title'));
+                }
+            });
+
+            const params = Portal.parsePortalParams();
+            goToStep(params.step === 'playMode' ? 'playMode' : 'title');
+        })();
+    </script>
+</body>
+</html>
