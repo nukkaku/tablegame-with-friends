@@ -6,11 +6,14 @@ import {fileURLToPath} from 'url';
 import type { Plugin } from 'vite';
 import {defineConfig} from 'vite';
 
-function blackjackPublicHtmlPlugin(rootDir: string): Plugin {
+const BASE_PATH = '/tablegame-with-friends/';
+
+function blackjackPublicHtmlPlugin(rootDir: string, basePath: string): Plugin {
   const publicHtmlPath = path.resolve(rootDir, 'public/blackjack.html');
   let entryJsFile = '';
   const importedCssFiles = new Set<string>();
   const importedPreloadChunks = new Set<string>();
+  const normalizedBase = basePath.endsWith('/') ? basePath : `${basePath}/`;
 
   return {
     name: 'blackjack-public-html',
@@ -66,9 +69,13 @@ function blackjackPublicHtmlPlugin(rootDir: string): Plugin {
       if (!fs.existsSync(distBlackjackPath)) return;
       const html = fs.readFileSync(distBlackjackPath, 'utf8');
       const tags = [
-        ...Array.from(importedCssFiles).map((href) => `<link rel="stylesheet" crossorigin href="/${href}">`),
-        ...Array.from(importedPreloadChunks).map((href) => `<link rel="modulepreload" crossorigin href="/${href}">`),
-        `<script type="module" crossorigin src="/${entryJsFile}"></script>`,
+        ...Array.from(importedCssFiles).map(
+          (href) => `<link rel="stylesheet" crossorigin href="${normalizedBase}${href}">`
+        ),
+        ...Array.from(importedPreloadChunks).map(
+          (href) => `<link rel="modulepreload" crossorigin href="${normalizedBase}${href}">`
+        ),
+        `<script type="module" crossorigin src="${normalizedBase}${entryJsFile}"></script>`,
       ].join('\n    ');
       const updated = html.replace(/<script\s+type="module"\s+src="\/src\/main\.tsx"><\/script>/i, tags);
       fs.writeFileSync(distBlackjackPath, updated, 'utf8');
@@ -81,10 +88,11 @@ export default defineConfig(() => {
   const previewPort = Number(process.env.PORT) || 8080;
 
   return {
+    base: BASE_PATH,
     plugins: [
       react(),
       tailwindcss(),
-      blackjackPublicHtmlPlugin(rootDir),
+      blackjackPublicHtmlPlugin(rootDir, BASE_PATH),
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
