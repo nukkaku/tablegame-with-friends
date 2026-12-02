@@ -16,18 +16,23 @@
     ];
 
     const GAME_CATALOG = [
-        { id: 'blackjack', genre: 'trump', name: 'ブラックジャック', symbol: '♥', file: 'blackjack.html' },
-        { id: 'reversi', genre: 'board', name: 'リバーシ', symbol: '●', file: 'reversi.html' },
-        { id: 'nip', genre: 'board', name: 'ニップ', symbol: '◈', file: 'nip.html' },
-        { id: 'checkers', genre: 'board', name: 'チェッカー', symbol: '♛', file: 'checkers.html' },
-        { id: 'yacht', genre: 'dice', name: 'ヨット', symbol: '🎲', file: 'yacht.html', externalYacht: true },
-        { id: 'shutbox', genre: 'dice', name: 'シャット・ザ・ロック', symbol: '🎲', file: 'shutbox.html' }
+        { id: 'blackjack', genre: 'trump', name: 'ブラックジャック', symbol: '♥', file: 'blackjack.html', minPlayers: 1, maxPlayers: 6, unit: '$' },
+        { id: 'concentration', genre: 'trump', name: '神経衰弱', symbol: '♠', file: 'concentration.html', minPlayers: 2, maxPlayers: 4, unit: '組' },
+        { id: 'pigstail', genre: 'trump', name: 'ぶたのしっぽ', symbol: '🐷', file: 'pigstail.html', minPlayers: 2, maxPlayers: 4, unit: '枚', lowestScoreWins: true },
+        { id: 'reversi', genre: 'board', name: 'リバーシ', symbol: '●', file: 'reversi.html', minPlayers: 2, maxPlayers: 2, unit: '石' },
+        { id: 'nip', genre: 'board', name: 'ニップ', symbol: '◈', file: 'nip.html', minPlayers: 2, maxPlayers: 2, unit: '石' },
+        { id: 'checkers', genre: 'board', name: 'チェッカー', symbol: '♛', file: 'checkers.html', minPlayers: 2, maxPlayers: 2, unit: '駒' },
+        { id: 'hasamishogi', genre: 'board', name: 'はさみ将棋', symbol: '歩', file: 'hasamishogi.html', minPlayers: 2, maxPlayers: 2, unit: '枚' },
+        { id: 'yacht', genre: 'dice', name: 'ヨット', symbol: '🎲', file: 'yacht.html', minPlayers: 1, maxPlayers: 4, unit: '点', externalYacht: true },
+        { id: 'shutbox', genre: 'dice', name: 'シャット・ザ・ロック', symbol: '🎲', file: 'shutbox.html', minPlayers: 1, maxPlayers: 4, unit: '点', lowestScoreWins: true },
+        { id: 'dotsandboxes', genre: 'paper', name: 'ドットアンドボックス', symbol: '✎', file: 'dotsandboxes.html', minPlayers: 2, maxPlayers: 4, unit: '点' }
     ];
 
     const GENRE_LABELS = {
         trump: 'トランプゲーム',
         board: 'ボードゲーム',
-        dice: 'ダイスゲーム'
+        dice: 'ダイスゲーム',
+        paper: 'ペーパーゲーム'
     };
 
     const isEmbedded = window.parent !== window;
@@ -35,8 +40,28 @@
         document.documentElement.classList.add('is-embedded-frame');
     }
 
+    let standaloneStream = null;
+    let isGameplayActive = false;
+
     function randBetween(min, max) {
         return min + Math.random() * (max - min);
+    }
+
+    function escapeHtml(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function getGameById(id) {
+        return GAME_CATALOG.find((game) => game.id === id) || null;
+    }
+
+    function getGamesByGenre(genre) {
+        return GAME_CATALOG.filter((game) => game.genre === genre);
     }
 
     function initBackgroundStream(bgIconsLayer) {
@@ -44,10 +69,12 @@
         const particles = [];
         let lastFrameTime = null;
         let rafId = null;
+        let vw = window.innerWidth;
+        let vh = window.innerHeight;
+        let isPaused = false;
+        let isDocHidden = typeof document !== 'undefined' ? Boolean(document.hidden) : false;
 
         function resetParticle(item, scatterInsideViewport) {
-            const vw = window.innerWidth;
-            const vh = window.innerHeight;
             const vec = STREAM_VECTORS[Math.floor(Math.random() * STREAM_VECTORS.length)];
             const size = Math.round(randBetween(56, 92));
             const speed = randBetween(26, 60);
@@ -58,8 +85,10 @@
             const waveFreq = randBetween(1.1, 2.2);
             const waveAmp = randBetween(8, 16);
             const norm = Math.hypot(vec.dx, vec.dy) || 1;
-            const vx = (vec.dx / norm) * speed;
-            const vy = (vec.dy / norm) * speed;
+            const dirX = vec.dx / norm;
+            const dirY = vec.dy / norm;
+            const vx = dirX * speed;
+            const vy = dirY * speed;
             const pad = size + 48;
 
             let x = randBetween(-pad, vw + pad);
@@ -79,6 +108,8 @@
             item.y = y;
             item.vx = vx;
             item.vy = vy;
+            item.perpNormX = -dirY;
+            item.perpNormY = dirX;
             item.rotation = rotation;
             item.rotationVel = rotationVel;
             item.wavePhase = wavePhase;
@@ -91,26 +122,23 @@
         }
 
         function renderParticle(item) {
-            const perpX = -item.vy;
-            const perpY = item.vx;
-            const perpLen = Math.hypot(perpX, perpY) || 1;
             const offset = Math.sin(item.age * item.waveFreq + item.wavePhase) * item.waveAmp;
-            const drawX = item.x + (perpX / perpLen) * offset;
-            const drawY = item.y + (perpY / perpLen) * offset;
+            const drawX = item.x + item.perpNormX * offset;
+            const drawY = item.y + item.perpNormY * offset;
             item.el.style.transform = `translate3d(${drawX.toFixed(1)}px, ${drawY.toFixed(1)}px, 0) rotate(${item.rotation.toFixed(1)}deg)`;
         }
 
         function isOutside(item) {
-            const vw = window.innerWidth;
-            const vh = window.innerHeight;
             const bound = item.size + 120;
             return item.x < -bound || item.x > vw + bound || item.y < -bound || item.y > vh + bound;
         }
 
         function populate() {
+            vw = window.innerWidth;
+            vh = window.innerHeight;
             bgIconsLayer.innerHTML = '';
             particles.length = 0;
-            const total = window.innerWidth < 640 ? 14 : 20;
+            const total = vw < 640 ? 14 : 20;
             for (let i = 0; i < total; i++) {
                 const el = document.createElement('div');
                 el.className = 'stream-icon';
@@ -124,6 +152,10 @@
         }
 
         function tickStream(now) {
+            if (isPaused || isDocHidden) {
+                rafId = null;
+                return;
+            }
             if (lastFrameTime === null) lastFrameTime = now;
             const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
             lastFrameTime = now;
@@ -139,10 +171,59 @@
             rafId = window.requestAnimationFrame(tickStream);
         }
 
+        function syncRafState() {
+            if (isPaused || isDocHidden) {
+                if (rafId !== null) {
+                    window.cancelAnimationFrame(rafId);
+                    rafId = null;
+                }
+                lastFrameTime = null;
+            } else if (rafId === null) {
+                lastFrameTime = null;
+                rafId = window.requestAnimationFrame(tickStream);
+            }
+        }
+
+        function setPaused(paused) {
+            const next = Boolean(paused);
+            if (isPaused === next) return;
+            isPaused = next;
+            syncRafState();
+        }
+
+        function onVisibilityChange() {
+            isDocHidden = Boolean(document.hidden);
+            syncRafState();
+        }
+
+        function onResize() {
+            populate();
+        }
+
         populate();
-        rafId = window.requestAnimationFrame(tickStream);
-        window.addEventListener('resize', populate);
-        return { populate, stop: () => rafId && window.cancelAnimationFrame(rafId) };
+        syncRafState();
+        window.addEventListener('resize', onResize);
+        if (typeof document !== 'undefined') {
+            document.addEventListener('visibilitychange', onVisibilityChange);
+        }
+
+        return {
+            populate,
+            pause: () => setPaused(true),
+            resume: () => setPaused(false),
+            setPaused,
+            stop: () => {
+                isPaused = true;
+                if (rafId !== null) {
+                    window.cancelAnimationFrame(rafId);
+                    rafId = null;
+                }
+                window.removeEventListener('resize', onResize);
+                if (typeof document !== 'undefined') {
+                    document.removeEventListener('visibilitychange', onVisibilityChange);
+                }
+            }
+        };
     }
 
     function ensureStandaloneBackdrop() {
@@ -168,7 +249,23 @@
         document.body.insertBefore(scrim, document.body.firstChild);
         document.body.insertBefore(icons, scrim);
         document.body.insertBefore(grad, icons);
-        initBackgroundStream(icons);
+        standaloneStream = initBackgroundStream(icons);
+        if (isGameplayActive && standaloneStream) {
+            standaloneStream.setPaused(true);
+        }
+    }
+
+    function notifyGameplayActive(active) {
+        isGameplayActive = Boolean(active);
+        if (standaloneStream) {
+            standaloneStream.setPaused(isGameplayActive);
+        }
+        if (isEmbedded && window.parent) {
+            window.parent.postMessage({
+                type: 'portal:gameplay-state',
+                active: isGameplayActive
+            }, '*');
+        }
     }
 
     function createFadeController() {
@@ -251,8 +348,8 @@
         if (confettiCleanupTimer) window.clearTimeout(confettiCleanupTimer);
         confettiLayer.innerHTML = '';
         const palette = ['#facc15', '#60a5fa', '#f472b6', '#34d399', '#c084fc', '#fb923c', '#f8fafc'];
-        const pieceCount = window.innerWidth < 640 ? 48 : 80;
         const vw = window.innerWidth;
+        const pieceCount = vw < 640 ? 48 : 80;
 
         for (let i = 0; i < pieceCount; i++) {
             const piece = document.createElement('span');
@@ -330,7 +427,8 @@
             card.style.setProperty('--anim-delay', `${delayMap.get(idx) || 0}ms`);
 
             const badgeTier = entry.rank <= 3 ? ` rank-badge--${entry.rank}` : '';
-            const unitText = entry.unit || '駒';
+            const unitText = escapeHtml(entry.unit || '駒');
+            const safeName = escapeHtml(entry.name);
             const scoreBoxHtml = unitText === '$'
                 ? `<span class="score-unit">$</span><span class="score-value">${entry.points}</span>`
                 : `<span class="score-value">${entry.points}</span><span class="score-unit">${unitText}</span>`;
@@ -338,7 +436,7 @@
             card.innerHTML = `
                 <div class="rank-left">
                     <div class="rank-badge${badgeTier}">${entry.rank}位</div>
-                    <span class="player-name">${entry.name}</span>
+                    <span class="player-name">${safeName}</span>
                 </div>
                 <div class="score-box">
                     ${scoreBoxHtml}
@@ -401,6 +499,7 @@
     }
 
     function navigatePortal(targetFile, options = {}) {
+        notifyGameplayActive(false);
         const statePatch = options.state || {};
         saveSessionState(statePatch);
         if (isEmbedded && window.parent) {
@@ -437,6 +536,7 @@
     }
 
     function returnToLobby(options = {}) {
+        notifyGameplayActive(false);
         if (isEmbedded && window.parent) {
             window.parent.postMessage({
                 type: 'portal:return-to-lobby',
@@ -450,6 +550,264 @@
         });
     }
 
+    function createSeededRng(seed) {
+        let a = (Number(seed) >>> 0) || 1;
+        return function () {
+            a = (a + 0x6d2b79f5) | 0;
+            let t = Math.imul(a ^ (a >>> 15), 1 | a);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+
+    function shuffleWithRng(list, rng = Math.random) {
+        const copy = Array.isArray(list) ? list.slice() : [];
+        for (let i = copy.length - 1; i > 0; i--) {
+            const j = Math.floor(rng() * (i + 1));
+            const tmp = copy[i];
+            copy[i] = copy[j];
+            copy[j] = tmp;
+        }
+        return copy;
+    }
+
+    function computeFirstIsP1(seed, selectedFirst) {
+        if (selectedFirst === 'p2') return false;
+        if (selectedFirst === 'rand') {
+            const s = (Number(seed) >>> 0) || 1;
+            const bit = ((s >>> 16) ^ s) & 1;
+            return bit === 0;
+        }
+        return true;
+    }
+
+    const multiListeners = {
+        state: new Set(),
+        action: new Set(),
+        turn_synced: new Set(),
+        error: new Set(),
+        closed: new Set(),
+        left: new Set()
+    };
+    let currentMultiRoom = null;
+    let currentMultiConnected = false;
+
+    function emitMultiEvent(eventName, payload) {
+        const set = multiListeners[eventName];
+        if (!set) return;
+        set.forEach((cb) => {
+            try {
+                cb(payload);
+            } catch (err) {
+                console.error('Multi event listener error:', err);
+            }
+        });
+    }
+
+    if (typeof window !== 'undefined') {
+        window.addEventListener('message', (event) => {
+            const data = event.data;
+            if (!data || typeof data !== 'object') return;
+            if (data.type === 'portal:multi-state') {
+                currentMultiRoom = data.room || null;
+                if (typeof data.connected === 'boolean') currentMultiConnected = data.connected;
+                emitMultiEvent('state', {
+                    room: currentMultiRoom,
+                    connected: currentMultiConnected,
+                    eventKind: data.eventKind || null,
+                    resumed: Boolean(data.resumed)
+                });
+                return;
+            }
+            if (data.type === 'portal:multi-action') {
+                if (currentMultiRoom && currentMultiRoom.match && data.matchId === currentMultiRoom.match.matchId) {
+                    currentMultiRoom.match.seq = data.action?.seq ?? currentMultiRoom.match.seq;
+                    if (typeof data.activeTurnSeat === 'number') {
+                        currentMultiRoom.match.activeTurnSeat = data.activeTurnSeat;
+                    }
+                    if (!Array.isArray(currentMultiRoom.match.actions)) {
+                        currentMultiRoom.match.actions = [];
+                    }
+                    currentMultiRoom.match.actions.push(data.action);
+                }
+                emitMultiEvent('action', data);
+                return;
+            }
+            if (data.type === 'portal:multi-turn-synced') {
+                if (currentMultiRoom && currentMultiRoom.match && data.matchId === currentMultiRoom.match.matchId) {
+                    if (typeof data.seq === 'number') currentMultiRoom.match.seq = data.seq;
+                    if (typeof data.activeTurnSeat === 'number') {
+                        currentMultiRoom.match.activeTurnSeat = data.activeTurnSeat;
+                    }
+                }
+                emitMultiEvent('turn_synced', data);
+                return;
+            }
+            if (data.type === 'portal:multi-error') {
+                emitMultiEvent('error', data);
+                return;
+            }
+            if (data.type === 'portal:multi-closed') {
+                currentMultiRoom = null;
+                emitMultiEvent('closed', data);
+                return;
+            }
+            if (data.type === 'portal:multi-left') {
+                currentMultiRoom = null;
+                emitMultiEvent('left', data);
+            }
+        });
+    }
+
+    const Multi = {
+        createSeededRng,
+        shuffleWithRng,
+        computeFirstIsP1,
+        isActive() {
+            return Boolean(currentMultiRoom && currentMultiRoom.roomId);
+        },
+        isModeSelected() {
+            return parsePortalParams().playMode === 'multi';
+        },
+        isConnected() {
+            return currentMultiConnected;
+        },
+        getRoom() {
+            return currentMultiRoom;
+        },
+        getMatch() {
+            return currentMultiRoom?.match || null;
+        },
+        getMe() {
+            return currentMultiRoom?.me || null;
+        },
+        getMySeat() {
+            return currentMultiRoom?.me ? currentMultiRoom.me.seatIndex : -1;
+        },
+        isHost() {
+            return Boolean(currentMultiRoom?.me?.isHost);
+        },
+        getHumanCount() {
+            if (currentMultiRoom?.match?.config?.registeredPlayers) {
+                return currentMultiRoom.match.config.registeredPlayers.length;
+            }
+            if (currentMultiRoom?.gameConfig?.registeredPlayers) {
+                return currentMultiRoom.gameConfig.registeredPlayers.length;
+            }
+            return currentMultiRoom?.members?.length || 1;
+        },
+        getActiveTurnSeat() {
+            return currentMultiRoom?.match?.activeTurnSeat ?? -1;
+        },
+        canAct(turnSeat) {
+            if (!this.isActive()) return true;
+            const mySeat = this.getMySeat();
+            if (mySeat < 0) return false;
+            const seatToCheck = typeof turnSeat === 'number' ? turnSeat : this.getActiveTurnSeat();
+            return seatToCheck === mySeat;
+        },
+        shouldHostRunCpu(turnSeat) {
+            if (!this.isActive()) return true;
+            if (!this.isHost()) return false;
+            const seatToCheck = typeof turnSeat === 'number' ? turnSeat : this.getActiveTurnSeat();
+            return seatToCheck >= this.getHumanCount();
+        },
+        send(type, data = {}) {
+            if (isEmbedded && window.parent) {
+                window.parent.postMessage({
+                    type: 'portal:ws-send',
+                    payload: { type, ...data }
+                }, '*');
+                return true;
+            }
+            return false;
+        },
+        requestState() {
+            if (isEmbedded && window.parent) {
+                window.parent.postMessage({ type: 'portal:multi-get-state' }, '*');
+            }
+        },
+        sendAction(opts = {}) {
+            const match = this.getMatch();
+            if (!match) return false;
+            return this.send('game_action', {
+                matchId: opts.matchId || match.matchId,
+                gameId: opts.gameId || match.gameId,
+                actionType: opts.actionType,
+                payload: opts.payload ?? {},
+                isCpuAction: Boolean(opts.isCpuAction),
+                nextActiveTurnSeat: typeof opts.nextActiveTurnSeat === 'number' ? opts.nextActiveTurnSeat : undefined
+            });
+        },
+        syncSnapshot(snapshotData, activeTurnSeat, seq) {
+            const match = this.getMatch();
+            if (!match) return false;
+            if (!this.isHost() && this.getMySeat() !== match.activeTurnSeat) return false;
+            return this.send('match_snapshot', {
+                matchId: match.matchId,
+                seq: typeof seq === 'number' ? seq : match.seq,
+                activeTurnSeat: typeof activeTurnSeat === 'number' ? activeTurnSeat : match.activeTurnSeat,
+                snapshot: snapshotData
+            });
+        },
+        finishMatch(opts = {}) {
+            const match = this.getMatch();
+            if (!match) return false;
+            return this.send('finish_match', {
+                matchId: opts.matchId || match.matchId,
+                scores: Array.isArray(opts.scores) ? opts.scores : [],
+                lowestScoreWins: typeof opts.lowestScoreWins === 'boolean' ? opts.lowestScoreWins : undefined,
+                winnerMessage: typeof opts.winnerMessage === 'string' ? opts.winnerMessage : undefined
+            });
+        },
+        on(eventName, cb) {
+            if (multiListeners[eventName] && typeof cb === 'function') {
+                multiListeners[eventName].add(cb);
+            }
+            return () => this.off(eventName, cb);
+        },
+        off(eventName, cb) {
+            multiListeners[eventName]?.delete(cb);
+        },
+        ensureTurnPill(containerEl, insertBeforeEl = null) {
+            if (!containerEl) return null;
+            let pill = containerEl.querySelector('.multi-turn-pill');
+            if (!pill) {
+                pill = document.createElement('span');
+                pill.className = 'multi-turn-pill';
+                pill.hidden = true;
+                if (insertBeforeEl && insertBeforeEl.parentNode === containerEl) {
+                    containerEl.insertBefore(pill, insertBeforeEl);
+                } else {
+                    containerEl.appendChild(pill);
+                }
+            }
+            return pill;
+        },
+        renderTurnPill(pillEl, opts = {}) {
+            if (!pillEl) return;
+            if (!this.isActive() || opts.gameOver) {
+                pillEl.hidden = true;
+                return;
+            }
+            const activeSeat = typeof opts.activeSeat === 'number' ? opts.activeSeat : this.getActiveTurnSeat();
+            const isCpu = Boolean(opts.isCpu) || activeSeat >= this.getHumanCount();
+            const isMyTurn = !isCpu && activeSeat === this.getMySeat();
+            const activeName = String(opts.activeName || (isCpu ? 'CPU' : `プレイヤー${activeSeat + 1}`));
+            pillEl.hidden = false;
+            pillEl.className = `multi-turn-pill${opts.lightTheme ? ' multi-turn-pill--light' : ''} ${isMyTurn ? 'is-my-turn' : 'is-other-turn'}`;
+            pillEl.textContent = isMyTurn
+                ? 'あなたのターン'
+                : `${activeName}のターン（待機中）`;
+        }
+    };
+
+    if (isEmbedded && window.parent) {
+        try {
+            window.parent.postMessage({ type: 'portal:multi-get-state' }, '*');
+        } catch (_) {}
+    }
+
     const fadeCtrl = createFadeController();
     window.runBlackFadeTransition = fadeCtrl.runBlackFadeTransition;
     window.showPortalToast = showToast;
@@ -459,6 +817,10 @@
         GENRE_LABELS,
         isEmbedded,
         randBetween,
+        escapeHtml,
+        getGameById,
+        getGamesByGenre,
+        notifyGameplayActive,
         initBackgroundStream,
         ensureStandaloneBackdrop,
         runBlackFadeTransition: fadeCtrl.runBlackFadeTransition,
@@ -469,6 +831,7 @@
         saveSessionState,
         buildPortalUrl,
         navigatePortal,
-        returnToLobby
+        returnToLobby,
+        Multi
     };
 })();

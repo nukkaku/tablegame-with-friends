@@ -58,11 +58,15 @@
                     <button type="button" id="returnTitleButton" class="ui-btn ui-btn--purple">
                         <span>ほかのゲームで遊ぶ</span>
                     </button>
+                    <div id="yachtMultiWaitNotice" class="multi-wait-banner" hidden>
+                        ホストの操作を待っています…
+                    </div>
                 </div>
             </main>
         </div>
     </div>
 
+    <div id="multiReconnectBanner" class="multi-reconnect-banner" role="status" aria-live="polite"></div>
     <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
 
     <script src="/portal-common.js"></script>
@@ -71,6 +75,7 @@
             'use strict';
 
             const Portal = window.PortalCommon;
+            const MULTI_SESSION_KEY = 'table-games:multi-session';
             const bgIconsLayer = document.getElementById('bgIconsLayer');
             const portalStageFrame = document.getElementById('portalStageFrame');
             const whiteFadeOverlay = document.getElementById('whiteFadeOverlay');
@@ -83,9 +88,11 @@
             const confettiLayer = document.getElementById('confettiLayer');
             const playAgainButton = document.getElementById('playAgainButton');
             const returnTitleButton = document.getElementById('returnTitleButton');
+            const yachtMultiWaitNotice = document.getElementById('yachtMultiWaitNotice');
+            const multiReconnectBanner = document.getElementById('multiReconnectBanner');
             const toastBanner = document.getElementById('toastBanner');
 
-            Portal.initBackgroundStream(bgIconsLayer);
+            const bgStream = Portal.initBackgroundStream(bgIconsLayer);
 
             let portalState = {
                 playMode: 'local',
@@ -96,7 +103,54 @@
 
             let toastTimer = null;
             let isFading = false;
+            let pendingNavigation = null;
             let yachtResultsActive = false;
+            let currentStageFile = '';
+
+            // WebSocket Multiplayer State
+            let ws = null;
+            let wsConnected = false;
+            let currentMultiRoom = null;
+            let pendingWsQueue = [];
+            let reconnectTimer = null;
+            let reconnectAttempts = 0;
+            let manualClose = false;
+
+            function getStoredMultiSession() {
+                try {
+                    const raw = sessionStorage.getItem(MULTI_SESSION_KEY);
+                    if (!raw) return null;
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed.roomId === 'string' && typeof parsed.clientToken === 'string') {
+                        return parsed;
+                    }
+                } catch (_) {}
+                return null;
+            }
+
+            function saveMultiSession(roomId, clientToken) {
+                try {
+                    sessionStorage.setItem(MULTI_SESSION_KEY, JSON.stringify({ roomId, clientToken }));
+                } catch (_) {}
+            }
+
+            function clearMultiSession() {
+                try {
+                    sessionStorage.removeItem(MULTI_SESSION_KEY);
+                } catch (_) {}
+            }
+
+            function setReconnectBanner(visible, text = '再接続中…') {
+                if (!multiReconnectBanner) return;
+                multiReconnectBanner.textContent = text;
+                multiReconnectBanner.classList.toggle('is-visible', Boolean(visible));
+            }
+
+            function setGameplayActive(active) {
+                if (bgStream && typeof bgStream.setPaused === 'function') {
+                    bgStream.setPaused(Boolean(active));
+                }
+            }
 
             function showHostToast(message) {
                 if (!message || !toastBanner) return;
@@ -106,6 +160,14 @@
                 toastTimer = window.setTimeout(() => {
                     toastBanner.classList.remove('is-visible');
                 }, 3000);
+            }
+
+            function postToStage(msg) {
+                try {
+                    if (portalStageFrame.contentWindow) {
+                        portalStageFrame.contentWindow.postMessage(msg, '*');
+                    }
+                } catch (_) {}
             }
 
             function applyStatePatch(patch) {
@@ -145,8 +207,8 @@
                 return Portal.buildPortalUrl(targetFile, params);
             }
 
-            function runFadeAndAction(overlay, durationMs, midAction, afterLoadDelayMs) {
-                if (isFading) return;
+            function runFadeAndAction(overlay, durationMs, midAction) {
+                if (isFading) return false;
                 isFading = true;
                 overlay.classList.add('is-active');
                 window.setTimeout(() => {
@@ -155,6 +217,11 @@
                             overlay.classList.remove('is-active');
                             window.setTimeout(() => {
                                 isFading = false;
+                                if (pendingNavigation) {
+                                    const next = pendingNavigation;
+                                    pendingNavigation = null;
+                                    navigateStage(next.targetFile, next.options);
+                                }
                             }, durationMs + 20);
                         });
                     };
@@ -165,9 +232,16 @@
                         done();
                     }
                 }, durationMs);
+                return true;
             }
 
             function navigateStage(targetFile, options = {}) {
+                if (isFading) {
+                    pendingNavigation = { targetFile, options };
+                    return;
+                }
+                setGameplayActive(false);
+                currentStageFile = targetFile;
                 const dest = buildStageUrl(targetFile, {
                     step: options.step || '',
                     genre: options.genre || portalState.activeGenre
@@ -183,6 +257,15 @@
                         portalStageFrame.removeEventListener('load', onLoad);
                         portalStageFrame.style.visibility = 'visible';
                         portalStageFrame.style.zIndex = '20';
+                        if (currentMultiRoom) {
+                            postToStage({
+                                type: 'portal:multi-state',
+                                room: currentMultiRoom,
+                                connected: wsConnected,
+                                eventKind: options.eventKind || null,
+                                resumed: Boolean(options.resumed)
+                            });
+                        }
                         if (typeof onReady === 'function') onReady();
                         if (options.toast) showHostToast(options.toast);
                     };
@@ -197,20 +280,29 @@
                 } else if (options.transition === 'white') {
                     runFadeAndAction(whiteFadeOverlay, 280, (done) => loadStage(done));
                 } else {
-                    portalStageFrame.style.visibility = 'visible';
-                    portalStageFrame.style.zIndex = '20';
-                    portalStageFrame.src = dest;
-                    if (options.toast) showHostToast(options.toast);
+                    loadStage();
+                }
+            }
+
+            function updateYachtEndScreenControls() {
+                const isMulti = Boolean(currentMultiRoom && currentMultiRoom.roomId);
+                const isHost = !isMulti || Boolean(currentMultiRoom?.me?.isHost);
+                playAgainButton.hidden = isMulti && !isHost;
+                returnTitleButton.hidden = isMulti && !isHost;
+                if (yachtMultiWaitNotice) {
+                    yachtMultiWaitNotice.hidden = !(isMulti && !isHost);
                 }
             }
 
             function openYachtEndScreen(scores) {
+                setGameplayActive(false);
                 const resultScores = Array.isArray(scores) ? scores : [];
                 endScreenShell.classList.add('yacht-reference-result');
                 document.body.classList.add('yacht-reference-result');
                 resultHeading.textContent = 'ヨット';
                 if (confettiLayer) confettiLayer.innerHTML = '';
                 Portal.renderRanking(rankingList, confettiLayer, resultScores, {});
+                updateYachtEndScreenControls();
                 endScreenShell.classList.add('is-open');
             }
 
@@ -253,10 +345,293 @@
                 showAnnouncement(0);
             }
 
+            function resolveStageTargetForRoom(room) {
+                if (!room) return { file: 'title-mode.html', step: 'playMode', genre: 'board' };
+                if (room.status === 'recruiting') {
+                    return { file: 'lobby.html', step: 'multiWaiting', genre: room.selectedGenre || 'board' };
+                }
+                if (room.status === 'gameSelect') {
+                    return { file: 'lobby.html', step: 'gameSelect', genre: room.selectedGenre || 'board' };
+                }
+                if (room.activeGameId) {
+                    const entry = Portal.getGameById(room.activeGameId);
+                    if (entry) {
+                        return { file: entry.file, step: '', genre: entry.genre || room.selectedGenre || 'board' };
+                    }
+                }
+                return { file: 'lobby.html', step: 'gameSelect', genre: room.selectedGenre || 'board' };
+            }
+
+            function syncRoomToPortalAndStage(room, extra = {}) {
+                currentMultiRoom = room;
+                if (!room) return;
+                if (room.me && room.roomId && room.me.clientToken) {
+                    saveMultiSession(room.roomId, room.me.clientToken);
+                }
+
+                const memberNames = Array.isArray(room.members) ? room.members.map((m) => m.name) : [];
+                applyStatePatch({
+                    playMode: 'multi',
+                    playerCount: Math.min(4, Math.max(1, memberNames.length || 1)),
+                    playerNames: [
+                        memberNames[0] || 'プレイヤー1',
+                        memberNames[1] || 'プレイヤー2',
+                        memberNames[2] || 'プレイヤー3',
+                        memberNames[3] || 'プレイヤー4'
+                    ],
+                    activeGenre: room.selectedGenre || 'board'
+                });
+
+                const target = resolveStageTargetForRoom(room);
+                const eventKind = extra.eventKind || null;
+                const resumed = Boolean(extra.resumed);
+
+                // Yacht end screen handling
+                if (room.status === 'result' && room.activeGameId === 'yacht' && room.endScores) {
+                    updateYachtEndScreenControls();
+                    if (!yachtResultsActive) {
+                        yachtResultsActive = true;
+                        if (eventKind === 'match_finished') {
+                            showYachtFinishSequence(room.endScores.scores || []);
+                        } else {
+                            portalStageFrame.style.visibility = 'hidden';
+                            openYachtEndScreen(room.endScores.scores || []);
+                        }
+                    }
+                } else if (yachtResultsActive && room.status !== 'result') {
+                    closeYachtEndScreen();
+                    portalStageFrame.style.visibility = 'visible';
+                    portalStageFrame.style.zIndex = '20';
+                }
+
+                if (extra.toast) {
+                    showHostToast(extra.toast);
+                }
+
+                const needNav = currentStageFile !== target.file;
+                if (needNav) {
+                    const shouldFade = currentStageFile !== '' && !resumed;
+                    navigateStage(target.file, {
+                        step: target.step,
+                        genre: target.genre,
+                        transition: shouldFade ? 'black' : 'none',
+                        eventKind,
+                        resumed
+                    });
+                } else {
+                    postToStage({
+                        type: 'portal:multi-state',
+                        room: currentMultiRoom,
+                        connected: wsConnected,
+                        eventKind,
+                        resumed
+                    });
+                }
+            }
+
+            function scheduleWsReconnect() {
+                if (manualClose || reconnectTimer) return;
+                const stored = getStoredMultiSession();
+                if (!stored) return;
+                const delays = [500, 1000, 2000, 3500, 5000];
+                const delay = delays[Math.min(reconnectAttempts, delays.length - 1)];
+                reconnectAttempts += 1;
+                setReconnectBanner(true, '通信が切断されました。再接続中…');
+                reconnectTimer = window.setTimeout(() => {
+                    reconnectTimer = null;
+                    openWebSocket();
+                }, delay);
+            }
+
+            function openWebSocket() {
+                if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+                    return;
+                }
+                const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+                const url = `${proto}//${window.location.host}/ws`;
+                ws = new WebSocket(url);
+
+                ws.addEventListener('open', () => {
+                    wsConnected = true;
+                    reconnectAttempts = 0;
+                    setReconnectBanner(false);
+                    const stored = getStoredMultiSession();
+                    const queuedHasJoinOrCreate = pendingWsQueue.some(
+                        (m) => m.type === 'create_room' || m.type === 'join_room' || m.type === 'resume_session'
+                    );
+                    if (stored && !queuedHasJoinOrCreate) {
+                        ws.send(JSON.stringify({
+                            type: 'resume_session',
+                            roomId: stored.roomId,
+                            clientToken: stored.clientToken
+                        }));
+                    }
+                    while (pendingWsQueue.length > 0 && ws.readyState === WebSocket.OPEN) {
+                        const item = pendingWsQueue.shift();
+                        ws.send(JSON.stringify(item));
+                    }
+                    if (currentMultiRoom) {
+                        postToStage({
+                            type: 'portal:multi-state',
+                            room: currentMultiRoom,
+                            connected: true
+                        });
+                    }
+                });
+
+                ws.addEventListener('message', (event) => {
+                    let msg;
+                    try {
+                        msg = JSON.parse(event.data);
+                    } catch (_) {
+                        return;
+                    }
+                    if (!msg || typeof msg !== 'object') return;
+
+                    if (msg.type === 'session_ready') {
+                        setReconnectBanner(false);
+                        syncRoomToPortalAndStage(msg.room, { resumed: Boolean(msg.resumed) });
+                        return;
+                    }
+                    if (msg.type === 'room_state') {
+                        syncRoomToPortalAndStage(msg.room, {
+                            eventKind: msg.eventKind || null,
+                            toast: msg.toast || ''
+                        });
+                        return;
+                    }
+                    if (msg.type === 'match_action') {
+                        if (currentMultiRoom?.match && msg.matchId === currentMultiRoom.match.matchId) {
+                            currentMultiRoom.match.seq = msg.action?.seq ?? currentMultiRoom.match.seq;
+                            if (typeof msg.activeTurnSeat === 'number') {
+                                currentMultiRoom.match.activeTurnSeat = msg.activeTurnSeat;
+                            }
+                            if (!Array.isArray(currentMultiRoom.match.actions)) {
+                                currentMultiRoom.match.actions = [];
+                            }
+                            currentMultiRoom.match.actions.push(msg.action);
+                        }
+                        postToStage({
+                            type: 'portal:multi-action',
+                            matchId: msg.matchId,
+                            gameId: msg.gameId,
+                            action: msg.action,
+                            activeTurnSeat: msg.activeTurnSeat
+                        });
+                        return;
+                    }
+                    if (msg.type === 'turn_synced') {
+                        if (currentMultiRoom?.match && msg.matchId === currentMultiRoom.match.matchId) {
+                            if (typeof msg.seq === 'number') currentMultiRoom.match.seq = msg.seq;
+                            if (typeof msg.activeTurnSeat === 'number') {
+                                currentMultiRoom.match.activeTurnSeat = msg.activeTurnSeat;
+                            }
+                        }
+                        postToStage({
+                            type: 'portal:multi-turn-synced',
+                            matchId: msg.matchId,
+                            seq: msg.seq,
+                            activeTurnSeat: msg.activeTurnSeat
+                        });
+                        return;
+                    }
+                    if (msg.type === 'room_closed' || msg.type === 'session_expired') {
+                        clearMultiSession();
+                        currentMultiRoom = null;
+                        setReconnectBanner(false);
+                        if (yachtResultsActive) closeYachtEndScreen();
+                        applyStatePatch({ playMode: 'local' });
+                        const reason = msg.reason || msg.message || 'ルームが終了しました。';
+                        postToStage({ type: 'portal:multi-closed', reason });
+                        navigateStage('title-mode.html', {
+                            step: 'playMode',
+                            transition: 'black',
+                            toast: reason
+                        });
+                        return;
+                    }
+                    if (msg.type === 'left_room') {
+                        clearMultiSession();
+                        currentMultiRoom = null;
+                        if (yachtResultsActive) closeYachtEndScreen();
+                        postToStage({ type: 'portal:multi-left' });
+                        navigateStage('lobby.html', {
+                            step: 'multiChoice',
+                            transition: 'black',
+                            toast: 'ルームから退出しました。'
+                        });
+                        return;
+                    }
+                    if (msg.type === 'error') {
+                        postToStage({
+                            type: 'portal:multi-error',
+                            code: msg.code,
+                            message: msg.message
+                        });
+                        if (msg.message) showHostToast(msg.message);
+                    }
+                });
+
+                ws.addEventListener('close', () => {
+                    wsConnected = false;
+                    ws = null;
+                    if (currentMultiRoom) {
+                        postToStage({
+                            type: 'portal:multi-state',
+                            room: currentMultiRoom,
+                            connected: false
+                        });
+                    }
+                    scheduleWsReconnect();
+                });
+            }
+
+            function sendWsPayload(payload) {
+                if (!payload || typeof payload !== 'object') return;
+                if (payload.type === 'create_room' || payload.type === 'join_room' || payload.type === 'resume_session') {
+                    manualClose = false;
+                }
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    ws.send(JSON.stringify(payload));
+                } else {
+                    pendingWsQueue.push(payload);
+                    openWebSocket();
+                }
+            }
+
+            portalStageFrame.addEventListener('load', () => {
+                if (currentMultiRoom) {
+                    postToStage({
+                        type: 'portal:multi-state',
+                        room: currentMultiRoom,
+                        connected: wsConnected
+                    });
+                }
+            });
+
             window.addEventListener('message', (event) => {
                 if (event.source !== portalStageFrame.contentWindow) return;
                 const data = event.data;
                 if (!data || typeof data !== 'object') return;
+
+                if (data.type === 'portal:ws-send') {
+                    sendWsPayload(data.payload);
+                    return;
+                }
+
+                if (data.type === 'portal:multi-get-state') {
+                    postToStage({
+                        type: 'portal:multi-state',
+                        room: currentMultiRoom,
+                        connected: wsConnected
+                    });
+                    return;
+                }
+
+                if (data.type === 'portal:gameplay-state') {
+                    setGameplayActive(Boolean(data.active));
+                    return;
+                }
 
                 if (data.type === 'portal:sync-state') {
                     applyStatePatch(data.state);
@@ -280,6 +655,12 @@
                 }
 
                 if (data.type === 'portal:return-to-lobby') {
+                    if (currentMultiRoom && currentMultiRoom.roomId) {
+                        if (currentMultiRoom.me?.isHost) {
+                            sendWsPayload({ type: 'back_to_game_select', toast: data.toast || 'ゲーム選択画面へ戻りました。' });
+                        }
+                        return;
+                    }
                     navigateStage('lobby.html', {
                         step: 'gameSelect',
                         genre: portalState.activeGenre,
@@ -290,26 +671,32 @@
                 }
 
                 if (data.type === 'table-games:start-yacht') {
+                    setGameplayActive(true);
                     runFadeAndAction(blackFadeOverlay, 340, (done) => {
-                        if (portalStageFrame.contentWindow) {
-                            portalStageFrame.contentWindow.postMessage({ type: 'table-games:begin-yacht' }, '*');
-                        }
+                        postToStage({ type: 'table-games:begin-yacht' });
                         done();
                     });
                     return;
                 }
 
                 if (data.type === 'table-games:restart-yacht') {
+                    setGameplayActive(true);
                     runFadeAndAction(blackFadeOverlay, 340, (done) => {
-                        if (portalStageFrame.contentWindow) {
-                            portalStageFrame.contentWindow.postMessage({ type: 'table-games:restart-yacht' }, '*');
-                        }
+                        postToStage({ type: 'table-games:restart-yacht' });
                         done();
                     });
                     return;
                 }
 
                 if (data.type === 'table-games:yacht-results') {
+                    if (currentMultiRoom && currentMultiRoom.roomId) {
+                        sendWsPayload({
+                            type: 'finish_match',
+                            matchId: currentMultiRoom.match?.matchId,
+                            scores: Array.isArray(data.scores) ? data.scores : []
+                        });
+                        return;
+                    }
                     if (yachtResultsActive) return;
                     yachtResultsActive = true;
                     showYachtFinishSequence(Array.isArray(data.scores) ? data.scores : []);
@@ -317,6 +704,13 @@
                 }
 
                 if (data.type === 'table-games:return-from-yacht') {
+                    if (currentMultiRoom && currentMultiRoom.roomId) {
+                        if (currentMultiRoom.me?.isHost) {
+                            sendWsPayload({ type: 'back_to_game_select', toast: 'ゲーム選択画面へ戻りました。' });
+                        }
+                        return;
+                    }
+                    setGameplayActive(false);
                     const count = Number(data.count);
                     if (Number.isInteger(count) && count >= 1 && count <= 4) {
                         portalState.playerCount = count;
@@ -335,6 +729,7 @@
                         if (yachtResultsActive) closeYachtEndScreen();
                         let finished = false;
                         let fallbackTimer = null;
+                        currentStageFile = 'lobby.html';
                         const dest = buildStageUrl('lobby.html', {
                             step: 'gameSelect',
                             genre: 'dice'
@@ -358,24 +753,46 @@
 
             playAgainButton.addEventListener('click', () => {
                 if (!yachtResultsActive || !portalStageFrame.contentWindow) return;
+                if (currentMultiRoom && currentMultiRoom.roomId) {
+                    if (!currentMultiRoom.me?.isHost) return;
+                    sendWsPayload({
+                        type: 'play_again',
+                        gameId: 'yacht',
+                        config: currentMultiRoom.gameConfig || {}
+                    });
+                    return;
+                }
+                setGameplayActive(true);
                 runFadeAndAction(blackFadeOverlay, 340, (done) => {
                     closeYachtEndScreen();
                     portalStageFrame.style.zIndex = '20';
                     portalStageFrame.style.visibility = 'visible';
-                    portalStageFrame.contentWindow.postMessage({ type: 'table-games:restart-yacht' }, '*');
+                    postToStage({ type: 'table-games:restart-yacht' });
                     done();
                 });
             });
 
             returnTitleButton.addEventListener('click', () => {
-                if (yachtResultsActive && portalStageFrame.contentWindow) {
-                    portalStageFrame.contentWindow.postMessage({ type: 'table-games:leave-yacht-results' }, '*');
+                if (!yachtResultsActive || !portalStageFrame.contentWindow) return;
+                if (currentMultiRoom && currentMultiRoom.roomId) {
+                    if (!currentMultiRoom.me?.isHost) return;
+                    sendWsPayload({
+                        type: 'back_to_game_select',
+                        toast: 'ゲーム選択画面へ戻りました。'
+                    });
+                    return;
                 }
+                postToStage({ type: 'table-games:leave-yacht-results' });
             });
 
             const entryParams = new URLSearchParams(window.location.search);
             const directGenre = entryParams.get('return') === 'collection' ? entryParams.get('select') : null;
-            if (directGenre && Portal.GENRE_LABELS[directGenre]) {
+            const storedMultiSession = getStoredMultiSession();
+
+            if (storedMultiSession && !directGenre) {
+                setReconnectBanner(true, '前回のルームへ再接続中…');
+                openWebSocket();
+            } else if (directGenre && Portal.GENRE_LABELS[directGenre]) {
                 const requestedCount = Number(entryParams.get('count'));
                 const nextNames = Array.from({ length: 4 }, (_, index) => entryParams.get(`name${index + 1}`) || `プレイヤー${index + 1}`);
                 applyStatePatch({
@@ -384,9 +801,11 @@
                     playerNames: nextNames,
                     activeGenre: directGenre
                 });
+                currentStageFile = 'lobby.html';
                 portalStageFrame.src = buildStageUrl('lobby.html', { step: 'gameSelect', genre: directGenre });
             } else {
                 Portal.saveSessionState(portalState);
+                currentStageFile = 'title-mode.html';
                 portalStageFrame.src = buildStageUrl('title-mode.html', { step: 'title' });
             }
         })();

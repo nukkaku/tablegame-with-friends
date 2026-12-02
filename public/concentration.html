@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>みんなでテーブルゲーム - 神経衰弱</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="portal-common.css">
+    <style>
+        /* ======================================================================
+           神経衰弱：クラシック・グリーンフェルト＆トランプカードUI
+           ====================================================================== */
+        #concGameplayShell {
+            background: radial-gradient(circle at 50% 30%, #155e3b 0%, #0d3f27 60%, #072617 100%);
+            color: #f8fafc;
+            padding: 10px 14px 14px;
+            gap: 8px;
+        }
+
+        .conc-topbar {
+            width: 100%;
+            max-width: 1180px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-shrink: 0;
+            z-index: 10;
+        }
+
+        .conc-brand-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .conc-title-text {
+            font-size: clamp(0.98rem, 2vw, 1.18rem);
+            font-weight: 900;
+            letter-spacing: 0.04em;
+            color: #f8fafc;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .conc-meta-text {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #cbd5e1;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .conc-action-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .conc-tool-btn {
+            font-family: var(--font-kaku-gothic);
+            white-space: nowrap;
+            flex-shrink: 0;
+            min-height: 36px;
+            padding: 6px 13px;
+            border-radius: 10px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            background: rgba(15, 23, 42, 0.55);
+            color: #f8fafc;
+            transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .conc-tool-btn:hover {
+            background: rgba(30, 41, 59, 0.82);
+            border-color: rgba(255, 255, 255, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .conc-table-surface {
+            position: relative;
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            max-width: 1180px;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 10px;
+            border-radius: 16px;
+            border: 2px solid rgba(212, 175, 55, 0.28);
+            background:
+                radial-gradient(circle at 50% 42%, rgba(22, 101, 52, 0.45) 0%, rgba(7, 38, 23, 0.72) 100%);
+            box-shadow:
+                inset 0 0 42px rgba(0, 0, 0, 0.42),
+                0 16px 38px rgba(0, 0, 0, 0.35);
+            padding: 12px 14px 14px;
+            overflow: hidden;
+        }
+
+        .conc-score-rail {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 8px;
+            width: 100%;
+            flex-shrink: 0;
+        }
+
+        .conc-player-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            background: rgba(15, 23, 42, 0.52);
+            border: 1.5px solid rgba(255, 255, 255, 0.14);
+            transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+            min-width: 0;
+        }
+
+        .conc-player-card.is-active-turn {
+            background: rgba(15, 23, 42, 0.88);
+            border-color: var(--turn-accent, #facc15);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35), inset 0 -3px 0 var(--turn-accent, #facc15);
+            transform: translateY(-2px);
+        }
+
+        .conc-player-meta {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .conc-player-swatch {
+            width: 11px;
+            height: 11px;
+            border-radius: 999px;
+            background-color: var(--turn-accent, #facc15);
+            flex-shrink: 0;
+        }
+
+        .conc-player-name {
+            font-size: 0.86rem;
+            font-weight: 800;
+            color: #f8fafc;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .conc-player-score {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 2px;
+            flex-shrink: 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .conc-score-num {
+            font-size: 1.25rem;
+            font-weight: 900;
+            color: #fde047;
+            line-height: 1;
+        }
+
+        .conc-score-unit {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #cbd5e1;
+        }
+
+        .conc-board-stage {
+            position: relative;
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .conc-card-grid {
+            display: grid;
+            align-content: center;
+            justify-content: center;
+        }
+
+        /* トランプカード（3Dフリップ） */
+        .conc-card-btn {
+            position: relative;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            cursor: pointer;
+            perspective: 900px;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            outline: none;
+        }
+
+        .conc-card-btn:focus-visible .conc-card-inner {
+            box-shadow: 0 0 0 3px #facc15, 0 8px 18px rgba(0, 0, 0, 0.45);
+        }
+
+        .conc-card-btn.is-locked {
+            cursor: default;
+        }
+
+        .conc-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: var(--card-radius, 8px);
+            transform-style: preserve-3d;
+            transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+            box-shadow: 0 5px 14px rgba(0, 0, 0, 0.38);
+        }
+
+        .conc-card-btn:not(.is-flipped):not(.is-matched):not(.is-locked):hover .conc-card-inner {
+            transform: translateY(-3px);
+        }
+
+        .conc-card-btn.is-flipped .conc-card-inner,
+        .conc-card-btn.is-matched .conc-card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .conc-card-btn.is-matched .conc-card-inner {
+            opacity: 0.42;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+        }
+
+        .conc-card-btn.is-matched-pop .conc-card-inner {
+            box-shadow: 0 0 0 2.5px #4ade80, 0 0 18px rgba(74, 222, 128, 0.55);
+        }
+
+        .conc-card-btn.is-mismatch .conc-card-inner {
+            box-shadow: 0 0 0 2.5px #fb7185, 0 6px 16px rgba(244, 63, 94, 0.45);
+        }
+
+        .conc-card-face {
+            position: absolute;
+            inset: 0;
+            border-radius: var(--card-radius, 8px);
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            overflow: hidden;
+        }
+
+        .conc-card-back {
+            background-color: #ffffff;
+            padding: 4px;
+            display: flex;
+        }
+
+        .conc-card-back-pattern {
+            flex: 1;
+            border-radius: calc(var(--card-radius, 8px) - 3px);
+            background-color: #1e3a8a;
+            background-image:
+                repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.14) 0 2px, transparent 2px 8px),
+                repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.14) 0 2px, transparent 2px 8px);
+            border: 1.5px solid rgba(255, 255, 255, 0.72);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .conc-card-back-emblem {
+            width: 44%;
+            aspect-ratio: 1;
+            border-radius: 999px;
+            border: 1.5px solid rgba(250, 204, 21, 0.7);
+            background: rgba(15, 23, 42, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: rgba(253, 224, 71, 0.85);
+            font-size: var(--card-back-emblem-size, 14px);
+            font-weight: 900;
+            line-height: 1;
+        }
+
+        .conc-card-front {
+            transform: rotateY(180deg);
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: var(--card-pad, 5px);
+            color: #0f172a;
+        }
+
+        .conc-card-front.is-red {
+            color: #dc2626;
+        }
+
+        .conc-corner {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            line-height: 1;
+            width: fit-content;
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .conc-corner--bottom {
+            align-self: flex-end;
+            transform: rotate(180deg);
+        }
+
+        .conc-corner-rank {
+            font-size: var(--card-rank-size, 14px);
+            letter-spacing: -0.04em;
+        }
+
+        .conc-corner-suit {
+            font-size: var(--card-mini-suit-size, 11px);
+            margin-top: 1px;
+        }
+
+        .conc-center-suit {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: var(--card-center-suit-size, 26px);
+            line-height: 1;
+            pointer-events: none;
+        }
+
+        @media (max-width: 600px) {
+            #concGameplayShell {
+                padding: 8px 8px 10px;
+            }
+            .conc-meta-text {
+                display: none;
+            }
+            .conc-score-rail {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 6px;
+            }
+            .conc-player-card {
+                padding: 6px 8px;
+            }
+            .conc-score-num {
+                font-size: 1.05rem;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .conc-tool-btn,
+            .conc-player-card,
+            .conc-card-inner {
+                transition: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="blackFadeOverlay" class="black-fade-overlay" aria-hidden="true"></div>
+
+    <!-- 神経衰弱 対局中画面 -->
+    <div id="concGameplayShell" class="gameplay-shell" aria-label="神経衰弱対局画面">
+        <header class="conc-topbar">
+            <div class="conc-brand-group">
+                <span class="conc-title-text">神経衰弱</span>
+                <span id="concRemainMeta" class="conc-meta-text">残り 12組</span>
+            </div>
+            <div class="conc-action-group">
+                <button id="btnConcHamburger" type="button" aria-expanded="false" aria-label="メニューを開く" class="conc-tool-btn">☰</button>
+            </div>
+        </header>
+
+        <div class="conc-table-surface">
+            <div id="concScoreRail" class="conc-score-rail" aria-label="参加プレイヤー状況"></div>
+
+            <main id="concBoardStage" class="conc-board-stage">
+                <div id="concCardGrid" class="conc-card-grid" aria-label="トランプカード盤面"></div>
+
+                <div id="concGameEndNoticeOverlay" class="hidden absolute top-1/2 left-1/2 pointer-events-none z-25">
+                    <div id="concGameEndNoticeBox" class="bg-[#0b1021]/92 text-[#f8fafc] font-black text-3xl md:text-5xl px-9 py-5 rounded-2xl border-2 border-[#60a5fa] shadow-2xl backdrop-blur-md whitespace-nowrap">
+                        ゲーム終了
+                    </div>
+                </div>
+
+                <div id="concWinnerOverlay" class="hidden absolute top-1/2 left-1/2 pointer-events-none z-30">
+                    <div id="concWinnerBox" class="-translate-x-1/2 -translate-y-1/2 bg-gradient-to-br from-[#131d38]/95 via-[#1e2d56]/95 to-[#0b1021]/95 text-[#fef08a] font-black text-2xl sm:text-4xl md:text-5xl px-8 py-5 rounded-2xl border-2 border-amber-300 shadow-[0_0_38px_rgba(250,204,21,0.55)] backdrop-blur-md whitespace-nowrap text-center">
+                        <span id="concWinnerText">プレイヤー1の勝ち!</span>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="portal-common.js"></script>
+    <script src="portal-game-shell.js"></script>
+    <script>
+        (function () {
+            'use strict';
+
+            const Portal = window.PortalCommon;
+            Portal.ensureStandaloneBackdrop();
+
+            const PLAYER_ACCENTS = ['#facc15', '#38bdf8', '#fb7185', '#4ade80'];
+            const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+            const SUITS = [
+                { key: 'spade', symbol: '♠', color: 'black' },
+                { key: 'heart', symbol: '♥', color: 'red' },
+                { key: 'diamond', symbol: '♦', color: 'red' },
+                { key: 'club', symbol: '♣', color: 'black' }
+            ];
+            const CPU_MEMORY_CFG = {
+                1: { capacity: 3, recall: 0.30 },
+                2: { capacity: 5, recall: 0.50 },
+                3: { capacity: 8, recall: 0.72 },
+                4: { capacity: 13, recall: 0.88 },
+                5: { capacity: 24, recall: 0.98 }
+            };
+
+            const concGameplayShell = document.getElementById('concGameplayShell');
+            const concBrandGroup = document.querySelector('.conc-brand-group');
+            const concTurnPill = Portal.Multi.ensureTurnPill(concBrandGroup);
+            const concRemainMeta = document.getElementById('concRemainMeta');
+            const concScoreRail = document.getElementById('concScoreRail');
+            const concBoardStage = document.getElementById('concBoardStage');
+            const concCardGrid = document.getElementById('concCardGrid');
+
+            const initParams = Portal.parsePortalParams();
+            const initialHumans = initParams.playerNames.slice(0, initParams.playerCount);
+            const resolvedHumans = initialHumans.length ? initialHumans.slice(0, 4) : ['プレイヤー1'];
+
+            // 対局状態
+            let deck = [];
+            let cardEls = [];
+            let players = [];
+            let scoreCardEls = [];
+            let currentTurn = 0;
+            let flippedIndices = [];
+            let isResolving = false;
+            let isGameOver = false;
+            let cpuMemories = [];
+            let activeTimers = [];
+            let audioCtx = null;
+            let concOpSeq = 0;
+            const concHandledOpIds = new Set();
+
+            function clearAllGameTimers() {
+                activeTimers.forEach((id) => window.clearTimeout(id));
+                activeTimers = [];
+                if (shell) shell.clearFinishTimers();
+            }
+
+            const shell = window.PortalGameShell.mount({
+                gameId: 'concentration',
+                description: '裏向きのトランプカードを2枚ずつめくり、同じ数字のペアを見つけて獲得枚数を競う定番トランプゲームです。',
+                howToPlayItems: [
+                    { heading: '1. カードを2枚めくる', body: '自分の番に、裏向きのカードを1枚ずつ合計2枚めくります。' },
+                    { heading: '2. ペアを揃えて獲得', body: '2枚の数字が揃うとそのペア（1組）を獲得します。標準ルールではそのまま続けてめくれます。' },
+                    { heading: '3. カードの位置を記憶', body: '揃わなかったカードは裏向きに戻ります。めくられたカードの位置を覚えて次の番で揃えましょう。' }
+                ],
+                rulesItems: [
+                    { heading: '【カード構成】', body: '設定した枚数（12〜52枚）のトランプカードをランダムに並べて対戦します。' },
+                    { heading: '【ペア判定】', body: '同じ数字（または同じ数字＋同じ色）のカードが揃うと1組獲得します。' },
+                    { heading: '【勝敗の決定】', body: 'すべてのペアが揃った時点でゲーム終了となり、最も多くの組を獲得したプレイヤーが勝利します。' }
+                ],
+                gameplayShellId: 'concGameplayShell',
+                hamburgerButtonId: 'btnConcHamburger',
+                playerConfig: {
+                    capacityNote: '遊べる人数: 2〜4人（1人時はCPU対戦）',
+                    capacityTag: '固定',
+                    maxPlayers: 4,
+                    enforceCpuWhenSingle: true,
+                    defaultCpuLevel: 3,
+                    initialRegisteredPlayers: resolvedHumans,
+                    initialCpuLevels: resolvedHumans.length === 1 ? [3] : []
+                },
+                initialRules: {
+                    cardCount: 24,
+                    matchRule: 'rank',
+                    streakTurn: 'keep',
+                    turnOrder: 'seq'
+                },
+                ruleFields: [
+                    {
+                        id: 'cardCountSelect',
+                        key: 'cardCount',
+                        label: 'カード枚数',
+                        valueType: 'number',
+                        options: [
+                            { value: '12', label: '12枚（6組）' },
+                            { value: '20', label: '20枚（10組）' },
+                            { value: '24', label: '24枚（12組）' },
+                            { value: '36', label: '36枚（18組）' },
+                            { value: '52', label: '52枚（26組・フル）' }
+                        ]
+                    },
+                    {
+                        id: 'matchRuleSelect',
+                        key: 'matchRule',
+                        label: 'ペア成立条件',
+                        options: [
+                            { value: 'rank', label: '同じ数字（スート問わず）' },
+                            { value: 'rankColor', label: '同じ数字＋同じ色（赤同士・黒同士）' }
+                        ]
+                    },
+                    {
+                        id: 'streakTurnSelect',
+                        key: 'streakTurn',
+                        label: '揃えた時の手番',
+                        options: [
+                            { value: 'keep', label: '続けてもう1回めくる' },
+                            { value: 'pass', label: '次のプレイヤーへ交代' }
+                        ]
+                    },
+                    {
+                        id: 'turnOrderSelect',
+                        key: 'turnOrder',
+                        label: '手番順',
+                        options: [
+                            { value: 'seq', label: '登録順（1Pから）' },
+                            { value: 'rand', label: 'ランダム' }
+                        ]
+                    }
+                ],
+                confirmSettingsToast: (cfg) => `設定を保存しました（${cfg.cardCount}枚 / ${cfg.registeredPlayers.length + cfg.cpuLevels.length}人）。`,
+                ruleSaveToast: (cfg) => `ルール設定を更新しました（${cfg.cardCount}枚）。`,
+                onStartGame: (cfg, ctx) => startConcMatch(cfg, ctx),
+                onPlayAgain: (cfg, ctx) => startConcMatch(cfg, ctx),
+                onQuitGame: clearAllGameTimers,
+                quitToast: 'ゲームを終了し、試合データを破棄しました。',
+                returnToLobbyToast: 'ゲーム選択画面へ戻りました。',
+                multiplayer: {
+                    finishOverlayIds: {
+                        endNoticeOverlayId: 'concGameEndNoticeOverlay',
+                        endNoticeBoxId: 'concGameEndNoticeBox',
+                        winnerOverlayId: 'concWinnerOverlay',
+                        winnerBoxId: 'concWinnerBox',
+                        winnerTextId: 'concWinnerText',
+                        delayMs: 250,
+                        endNoticeDurationMs: 980,
+                        winnerDurationMs: 1670
+                    },
+                    applySnapshot: (match, cfg) => {
+                        if (match?.snapshot?.data) {
+                            restoreConcSnapshot(match.snapshot.data, cfg);
+                        }
+                    },
+                    onAction: (act, ctx) => {
+                        const p = act?.payload || {};
+                        if (p._opId && concHandledOpIds.has(p._opId)) {
+                            if (!ctx?.isReplay) return;
+                        }
+                        if (p._opId) concHandledOpIds.add(p._opId);
+                        if (act.actionType === 'flip') {
+                            const idx = Number(p.idx);
+                            if (ctx?.isReplay) applyConcFlipInstant(idx);
+                            else revealCard(idx, { fromRemote: true });
+                        }
+                    },
+                    onRoomState: () => {
+                        updateHud();
+                    }
+                }
+            });
+
+            function playCardSound(kind) {
+                try {
+                    const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioContextCtor) return;
+                    if (!audioCtx) audioCtx = new AudioContextCtor();
+                    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+                    const now = audioCtx.currentTime;
+
+                    if (kind === 'flip') {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(380, now);
+                        osc.frequency.exponentialRampToValueAtTime(620, now + 0.06);
+                        gain.gain.setValueAtTime(0.08, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.075);
+                    } else if (kind === 'match') {
+                        [523.25, 659.25, 783.99].forEach((freq, idx) => {
+                            const osc = audioCtx.createOscillator();
+                            const gain = audioCtx.createGain();
+                            osc.type = 'sine';
+                            osc.frequency.setValueAtTime(freq, now + idx * 0.055);
+                            gain.gain.setValueAtTime(0.1, now + idx * 0.055);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.055 + 0.16);
+                            osc.connect(gain);
+                            gain.connect(audioCtx.destination);
+                            osc.start(now + idx * 0.055);
+                            osc.stop(now + idx * 0.055 + 0.17);
+                        });
+                    } else if (kind === 'miss') {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(240, now);
+                        osc.frequency.exponentialRampToValueAtTime(160, now + 0.13);
+                        gain.gain.setValueAtTime(0.07, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.15);
+                    } else if (kind === 'win') {
+                        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+                            const osc = audioCtx.createOscillator();
+                            const gain = audioCtx.createGain();
+                            osc.type = 'sine';
+                            osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+                            gain.gain.setValueAtTime(0.1, now + idx * 0.08);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.25);
+                            osc.connect(gain);
+                            gain.connect(audioCtx.destination);
+                            osc.start(now + idx * 0.08);
+                            osc.stop(now + idx * 0.08 + 0.26);
+                        });
+                    }
+                } catch (_) {}
+            }
+
+            function scheduleTimer(fn, delayMs) {
+                const id = window.setTimeout(() => {
+                    activeTimers = activeTimers.filter((t) => t !== id);
+                    fn();
+                }, delayMs);
+                activeTimers.push(id);
+                return id;
+            }
+
+            function makeConcOpId() {
+                concOpSeq += 1;
+                return `${shell.getMySeat()}-${Date.now()}-${concOpSeq}`;
+            }
+
+            function canLocalHumanActConc() {
+                const active = players[currentTurn];
+                if (isGameOver || isResolving || !active || active.isCpu) return false;
+                return shell.canActSeat(active.seatIndex);
+            }
+
+            function shuffleArray(arr, rng = Math.random) {
+                const copy = arr.slice();
+                for (let i = copy.length - 1; i > 0; i--) {
+                    const j = Math.floor(rng() * (i + 1));
+                    const tmp = copy[i];
+                    copy[i] = copy[j];
+                    copy[j] = tmp;
+                }
+                return copy;
+            }
+
+            function buildParticipantsForMatch(cfg, rng = Math.random) {
+                const list = cfg.registeredPlayers.map((name, idx) => ({
+                    name,
+                    isCpu: false,
+                    cpuLevel: 0,
+                    seatIndex: idx
+                }));
+                cfg.cpuLevels.forEach((lv, idx) => {
+                    list.push({
+                        name: `CPU${idx + 1}(Lv.${lv})`,
+                        isCpu: true,
+                        cpuLevel: lv,
+                        seatIndex: list.length
+                    });
+                });
+                if (list.length < 2) {
+                    list.push({
+                        name: 'CPU1(Lv.3)',
+                        isCpu: true,
+                        cpuLevel: 3,
+                        seatIndex: list.length
+                    });
+                }
+                const ordered = cfg.turnOrder === 'rand'
+                    ? shuffleArray(list.slice(0, 4), rng)
+                    : list.slice(0, 4);
+
+                return ordered.map((p, idx) => ({
+                    id: idx,
+                    seatIndex: p.seatIndex,
+                    name: p.name,
+                    isCpu: p.isCpu,
+                    cpuLevel: p.cpuLevel,
+                    accent: PLAYER_ACCENTS[idx % PLAYER_ACCENTS.length],
+                    score: 0
+                }));
+            }
+
+            function buildCardDeck(cardCount, matchRule, rng = Math.random) {
+                const pairsNeeded = Math.floor(cardCount / 2);
+                const cards = [];
+
+                if (matchRule === 'rankColor') {
+                    const colorPairs = [];
+                    RANKS.forEach((rank) => {
+                        colorPairs.push([
+                            { rank, suit: SUITS[1], matchKey: `${rank}:red` },
+                            { rank, suit: SUITS[2], matchKey: `${rank}:red` }
+                        ]);
+                        colorPairs.push([
+                            { rank, suit: SUITS[0], matchKey: `${rank}:black` },
+                            { rank, suit: SUITS[3], matchKey: `${rank}:black` }
+                        ]);
+                    });
+                    const selected = pairsNeeded >= colorPairs.length
+                        ? colorPairs
+                        : shuffleArray(colorPairs, rng).slice(0, pairsNeeded);
+                    selected.forEach((pair) => {
+                        pair.forEach((c) => cards.push({
+                            rank: c.rank,
+                            suit: c.suit.symbol,
+                            isRed: c.suit.color === 'red',
+                            matchKey: c.matchKey,
+                            matched: false
+                        }));
+                    });
+                } else {
+                    const allPairs = [];
+                    RANKS.forEach((rank) => {
+                        const shuffledSuits = shuffleArray(SUITS, rng);
+                        allPairs.push([
+                            { rank, suit: shuffledSuits[0], matchKey: rank },
+                            { rank, suit: shuffledSuits[1], matchKey: rank }
+                        ]);
+                        allPairs.push([
+                            { rank, suit: shuffledSuits[2], matchKey: rank },
+                            { rank, suit: shuffledSuits[3], matchKey: rank }
+                        ]);
+                    });
+                    const selected = pairsNeeded >= allPairs.length
+                        ? allPairs
+                        : shuffleArray(allPairs, rng).slice(0, pairsNeeded);
+                    selected.forEach((pair) => {
+                        pair.forEach((c) => cards.push({
+                            rank: c.rank,
+                            suit: c.suit.symbol,
+                            isRed: c.suit.color === 'red',
+                            matchKey: c.matchKey,
+                            matched: false
+                        }));
+                    });
+                }
+
+                return shuffleArray(cards, rng);
+            }
+
+            function buildScoreRail() {
+                concScoreRail.innerHTML = '';
+                scoreCardEls = players.map((player, idx) => {
+                    const card = document.createElement('aside');
+                    card.className = 'conc-player-card' + (!isGameOver && idx === currentTurn ? ' is-active-turn' : '');
+                    card.style.setProperty('--turn-accent', player.accent);
+                    card.setAttribute('aria-label', `${player.name}のスコア`);
+
+                    const meta = document.createElement('div');
+                    meta.className = 'conc-player-meta';
+
+                    const swatch = document.createElement('span');
+                    swatch.className = 'conc-player-swatch';
+                    swatch.setAttribute('aria-hidden', 'true');
+
+                    const nameEl = document.createElement('span');
+                    nameEl.className = 'conc-player-name';
+                    nameEl.textContent = player.name;
+
+                    meta.append(swatch, nameEl);
+
+                    const scoreBox = document.createElement('div');
+                    scoreBox.className = 'conc-player-score';
+                    const scoreNumEl = document.createElement('span');
+                    scoreNumEl.className = 'conc-score-num';
+                    scoreNumEl.textContent = String(player.score);
+                    const scoreUnitEl = document.createElement('span');
+                    scoreUnitEl.className = 'conc-score-unit';
+                    scoreUnitEl.textContent = '組';
+                    scoreBox.append(scoreNumEl, scoreUnitEl);
+
+                    card.append(meta, scoreBox);
+                    concScoreRail.appendChild(card);
+                    return { card, scoreNumEl };
+                });
+            }
+
+            function patchScoreRail() {
+                if (scoreCardEls.length !== players.length) {
+                    buildScoreRail();
+                    return;
+                }
+                players.forEach((player, idx) => {
+                    const entry = scoreCardEls[idx];
+                    entry.card.classList.toggle('is-active-turn', !isGameOver && idx === currentTurn);
+                    const scoreStr = String(player.score);
+                    if (entry.scoreNumEl.textContent !== scoreStr) {
+                        entry.scoreNumEl.textContent = scoreStr;
+                    }
+                });
+            }
+
+            function updateHud() {
+                patchScoreRail();
+                const remainingPairs = Math.floor(deck.filter((c) => !c.matched).length / 2);
+                concRemainMeta.textContent = `残り ${remainingPairs}組`;
+                const active = players[currentTurn];
+                Portal.Multi.renderTurnPill(concTurnPill, {
+                    activeSeat: active?.seatIndex,
+                    activeName: active?.name,
+                    isCpu: Boolean(active?.isCpu),
+                    gameOver: isGameOver
+                });
+            }
+
+            function computeBestGridDimensions(totalCards, availW, availH) {
+                const candidateCols = [];
+                for (let cols = 2; cols <= totalCards; cols++) {
+                    if (totalCards % cols === 0 || cols === Math.ceil(Math.sqrt(totalCards))) {
+                        candidateCols.push(cols);
+                    }
+                }
+                if (totalCards === 52) {
+                    candidateCols.push(13, 8, 7, 6);
+                }
+                const uniqueCols = Array.from(new Set(candidateCols));
+
+                let best = { cols: 4, rows: Math.ceil(totalCards / 4), cardW: 60, cardH: 84, gap: 8 };
+                let bestArea = 0;
+
+                uniqueCols.forEach((cols) => {
+                    const rows = Math.ceil(totalCards / cols);
+                    const gap = totalCards >= 36 ? 6 : 9;
+                    const maxW = (availW - gap * (cols - 1)) / cols;
+                    const maxH = (availH - gap * (rows - 1)) / rows;
+                    let cardW = Math.min(maxW, maxH * (5 / 7), 116);
+                    let cardH = cardW * 1.4;
+                    if (cardH > maxH) {
+                        cardH = maxH;
+                        cardW = cardH * (5 / 7);
+                    }
+                    if (cardW < 28 || cardH < 40) return;
+                    const area = cardW * cardH;
+                    if (area > bestArea) {
+                        bestArea = area;
+                        best = {
+                            cols,
+                            rows,
+                            cardW: Math.floor(cardW),
+                            cardH: Math.floor(cardH),
+                            gap
+                        };
+                    }
+                });
+
+                return best;
+            }
+
+            function layoutCardGrid() {
+                if (!deck.length) return;
+                const rect = concBoardStage.getBoundingClientRect();
+                const availW = Math.max(240, rect.width - 8);
+                const availH = Math.max(200, rect.height - 8);
+                const fit = computeBestGridDimensions(deck.length, availW, availH);
+
+                concCardGrid.style.gridTemplateColumns = `repeat(${fit.cols}, ${fit.cardW}px)`;
+                concCardGrid.style.gap = `${fit.gap}px`;
+
+                const radius = Math.max(5, Math.min(11, Math.round(fit.cardW * 0.12)));
+                const pad = Math.max(3, Math.round(fit.cardW * 0.08));
+                const rankSize = Math.max(10, Math.min(20, Math.round(fit.cardW * 0.24)));
+                const miniSuitSize = Math.max(8, Math.min(15, Math.round(fit.cardW * 0.18)));
+                const centerSuitSize = Math.max(16, Math.min(40, Math.round(fit.cardW * 0.44)));
+                const emblemSize = Math.max(10, Math.min(20, Math.round(fit.cardW * 0.22)));
+
+                concCardGrid.style.setProperty('--card-radius', `${radius}px`);
+                concCardGrid.style.setProperty('--card-pad', `${pad}px`);
+                concCardGrid.style.setProperty('--card-rank-size', `${rankSize}px`);
+                concCardGrid.style.setProperty('--card-mini-suit-size', `${miniSuitSize}px`);
+                concCardGrid.style.setProperty('--card-center-suit-size', `${centerSuitSize}px`);
+                concCardGrid.style.setProperty('--card-back-emblem-size', `${emblemSize}px`);
+
+                cardEls.forEach((btn) => {
+                    btn.style.width = `${fit.cardW}px`;
+                    btn.style.height = `${fit.cardH}px`;
+                });
+            }
+
+            function renderDeckElements() {
+                concCardGrid.innerHTML = '';
+                const frag = document.createDocumentFragment();
+                cardEls = deck.map((card, idx) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'conc-card-btn';
+                    btn.setAttribute('aria-label', `カード ${idx + 1}`);
+                    btn.innerHTML = `
+                        <div class="conc-card-inner">
+                            <div class="conc-card-face conc-card-back">
+                                <div class="conc-card-back-pattern">
+                                    <div class="conc-card-back-emblem">♠</div>
+                                </div>
+                            </div>
+                            <div class="conc-card-face conc-card-front${card.isRed ? ' is-red' : ''}">
+                                <div class="conc-corner">
+                                    <span class="conc-corner-rank">${card.rank}</span>
+                                    <span class="conc-corner-suit">${card.suit}</span>
+                                </div>
+                                <div class="conc-center-suit" aria-hidden="true">${card.suit}</div>
+                                <div class="conc-corner conc-corner--bottom" aria-hidden="true">
+                                    <span class="conc-corner-rank">${card.rank}</span>
+                                    <span class="conc-corner-suit">${card.suit}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    btn.addEventListener('click', () => handleHumanCardClick(idx));
+                    frag.appendChild(btn);
+                    return btn;
+                });
+                concCardGrid.appendChild(frag);
+                layoutCardGrid();
+            }
+
+            function recordCardObservation(cardIndex) {
+                const card = deck[cardIndex];
+                if (!card) return;
+                players.forEach((player, pIdx) => {
+                    if (!player.isCpu) return;
+                    const cfg = CPU_MEMORY_CFG[player.cpuLevel] || CPU_MEMORY_CFG[3];
+                    if (Math.random() > cfg.recall) return;
+                    const mem = cpuMemories[pIdx];
+                    const filtered = mem.filter((entry) => entry.index !== cardIndex);
+                    filtered.push({ index: cardIndex, matchKey: card.matchKey });
+                    while (filtered.length > cfg.capacity) {
+                        filtered.shift();
+                    }
+                    cpuMemories[pIdx] = filtered;
+                });
+            }
+
+            function purgeMatchedFromMemory(idxA, idxB) {
+                cpuMemories = cpuMemories.map((mem) =>
+                    mem.filter((entry) => entry.index !== idxA && entry.index !== idxB)
+                );
+            }
+
+            function chooseCpuSecondPick(playerIdx, firstIdx) {
+                const firstCard = deck[firstIdx];
+                const mem = cpuMemories[playerIdx] || [];
+                const knownMatch = mem.find(
+                    (entry) => entry.index !== firstIdx && !deck[entry.index]?.matched && entry.matchKey === firstCard.matchKey
+                );
+                if (knownMatch) return knownMatch.index;
+
+                const unknownPool = [];
+                const fallbackPool = [];
+                const memSet = new Set(mem.map((e) => e.index));
+                for (let i = 0; i < deck.length; i++) {
+                    if (i === firstIdx || deck[i].matched) continue;
+                    fallbackPool.push(i);
+                    if (!memSet.has(i)) unknownPool.push(i);
+                }
+                const pool = unknownPool.length ? unknownPool : fallbackPool;
+                return pool[Math.floor(Math.random() * pool.length)];
+            }
+
+            function chooseCpuFirstPick(playerIdx) {
+                const mem = (cpuMemories[playerIdx] || []).filter((entry) => !deck[entry.index]?.matched);
+                const byKey = new Map();
+                for (const entry of mem) {
+                    if (byKey.has(entry.matchKey)) {
+                        return { first: byKey.get(entry.matchKey), second: entry.index };
+                    }
+                    byKey.set(entry.matchKey, entry.index);
+                }
+
+                const unknownPool = [];
+                const fallbackPool = [];
+                const memSet = new Set(mem.map((e) => e.index));
+                for (let i = 0; i < deck.length; i++) {
+                    if (deck[i].matched) continue;
+                    fallbackPool.push(i);
+                    if (!memSet.has(i)) unknownPool.push(i);
+                }
+                const pool = unknownPool.length ? unknownPool : fallbackPool;
+                const first = pool[Math.floor(Math.random() * pool.length)];
+                return { first, second: null };
+            }
+
+            function scheduleCpuTurn() {
+                if (isGameOver || isResolving || !players[currentTurn]?.isCpu) return;
+                if (!shell.shouldRunCpu(players[currentTurn].seatIndex)) return;
+                const pIdx = currentTurn;
+                const plan = chooseCpuFirstPick(pIdx);
+                if (plan.first === undefined) return;
+
+                scheduleTimer(() => {
+                    if (isGameOver || currentTurn !== pIdx) return;
+                    if (!shell.shouldRunCpu(players[currentTurn]?.seatIndex)) return;
+                    revealCard(plan.first, { isCpuMove: true });
+
+                    scheduleTimer(() => {
+                        if (isGameOver || currentTurn !== pIdx) return;
+                        if (!shell.shouldRunCpu(players[currentTurn]?.seatIndex)) return;
+                        const secondIdx = plan.second !== null && !deck[plan.second]?.matched
+                            ? plan.second
+                            : chooseCpuSecondPick(pIdx, plan.first);
+                        if (secondIdx !== undefined) {
+                            revealCard(secondIdx, { isCpuMove: true });
+                        }
+                    }, 560);
+                }, 520);
+            }
+
+            function handleHumanCardClick(idx) {
+                if (!canLocalHumanActConc()) return;
+                revealCard(idx);
+            }
+
+            function buildConcSnapshotData() {
+                return {
+                    deck: deck.map((c) => ({ ...c })),
+                    players: players.map((p) => ({ ...p })),
+                    currentTurn,
+                    flippedIndices: flippedIndices.slice(),
+                    cpuMemories: cpuMemories.map((mem) => mem.map((m) => ({ ...m }))),
+                    isGameOver
+                };
+            }
+
+            function restoreConcSnapshot(snap, cfg) {
+                clearAllGameTimers();
+                concHandledOpIds.clear();
+                players = Array.isArray(snap.players)
+                    ? snap.players.map((p, idx) => ({
+                        id: p.id ?? idx,
+                        seatIndex: p.seatIndex ?? idx,
+                        name: p.name,
+                        isCpu: Boolean(p.isCpu),
+                        cpuLevel: Number(p.cpuLevel) || 0,
+                        accent: p.accent || PLAYER_ACCENTS[idx % PLAYER_ACCENTS.length],
+                        score: Number(p.score) || 0
+                    }))
+                    : buildParticipantsForMatch(cfg || shell.getConfig());
+                deck = Array.isArray(snap.deck) ? snap.deck.map((c) => ({ ...c })) : [];
+                cpuMemories = Array.isArray(snap.cpuMemories)
+                    ? snap.cpuMemories.map((mem) => mem.map((m) => ({ ...m })))
+                    : players.map(() => []);
+                currentTurn = Number(snap.currentTurn) || 0;
+                flippedIndices = Array.isArray(snap.flippedIndices) ? snap.flippedIndices.slice() : [];
+                isResolving = false;
+                isGameOver = Boolean(snap.isGameOver);
+                scoreCardEls = [];
+
+                document.getElementById('concGameEndNoticeOverlay').classList.add('hidden');
+                document.getElementById('concWinnerOverlay').classList.add('hidden');
+                renderDeckElements();
+                deck.forEach((card, idx) => {
+                    const btn = cardEls[idx];
+                    if (!btn) return;
+                    if (card.matched) {
+                        btn.classList.add('is-flipped', 'is-locked', 'is-matched');
+                        btn.setAttribute('aria-label', `${card.suit}${card.rank}`);
+                    } else if (flippedIndices.includes(idx)) {
+                        btn.classList.add('is-flipped', 'is-locked');
+                        btn.setAttribute('aria-label', `${card.suit}${card.rank}`);
+                    }
+                });
+                buildScoreRail();
+                updateHud();
+                window.requestAnimationFrame(() => layoutCardGrid());
+            }
+
+            function applyConcFlipInstant(idx) {
+                const card = deck[idx];
+                const btn = cardEls[idx];
+                if (!card || !btn || card.matched || flippedIndices.includes(idx) || flippedIndices.length >= 2) return;
+                flippedIndices.push(idx);
+                btn.classList.add('is-flipped', 'is-locked');
+                btn.setAttribute('aria-label', `${card.suit}${card.rank}`);
+                recordCardObservation(idx);
+                if (flippedIndices.length === 2) {
+                    const [idxA, idxB] = flippedIndices;
+                    const cardA = deck[idxA];
+                    const cardB = deck[idxB];
+                    const btnA = cardEls[idxA];
+                    const btnB = cardEls[idxB];
+                    const isMatch = cardA && cardB && cardA.matchKey === cardB.matchKey;
+                    if (isMatch) {
+                        cardA.matched = true;
+                        cardB.matched = true;
+                        players[currentTurn].score += 1;
+                        purgeMatchedFromMemory(idxA, idxB);
+                        btnA?.classList.add('is-matched');
+                        btnB?.classList.add('is-matched');
+                        flippedIndices = [];
+                        if (deck.every((c) => c.matched)) {
+                            isGameOver = true;
+                        } else if (shell.getConfig().streakTurn === 'pass') {
+                            currentTurn = (currentTurn + 1) % players.length;
+                        }
+                    } else {
+                        btnA?.classList.remove('is-flipped', 'is-locked', 'is-mismatch');
+                        btnB?.classList.remove('is-flipped', 'is-locked', 'is-mismatch');
+                        btnA?.setAttribute('aria-label', `カード ${idxA + 1}`);
+                        btnB?.setAttribute('aria-label', `カード ${idxB + 1}`);
+                        flippedIndices = [];
+                        currentTurn = (currentTurn + 1) % players.length;
+                    }
+                }
+                updateHud();
+            }
+
+            function computeConcNextTurnSeatAfterFlip(newFlipped) {
+                if (newFlipped.length < 2) {
+                    return players[currentTurn]?.seatIndex ?? 0;
+                }
+                const [idxA, idxB] = newFlipped;
+                const cardA = deck[idxA];
+                const cardB = deck[idxB];
+                const isMatch = cardA && cardB && cardA.matchKey === cardB.matchKey;
+                if (isMatch) {
+                    const allMatched = deck.every((c, i) => c.matched || i === idxA || i === idxB);
+                    if (allMatched || shell.getConfig().streakTurn !== 'pass') {
+                        return players[currentTurn]?.seatIndex ?? 0;
+                    }
+                    const nextIdx = (currentTurn + 1) % players.length;
+                    return players[nextIdx]?.seatIndex ?? 0;
+                }
+                const nextIdx = (currentTurn + 1) % players.length;
+                return players[nextIdx]?.seatIndex ?? 0;
+            }
+
+            function revealCard(idx, opts = {}) {
+                const card = deck[idx];
+                const btn = cardEls[idx];
+                if (!card || !btn || card.matched) return;
+                if (flippedIndices.includes(idx)) return;
+                if (flippedIndices.length >= 2) return;
+
+                flippedIndices.push(idx);
+                if (shell.isMulti() && !opts.fromRemote) {
+                    const opId = makeConcOpId();
+                    concHandledOpIds.add(opId);
+                    shell.sendAction('flip', { idx, _opId: opId }, {
+                        isCpuAction: Boolean(opts.isCpuMove),
+                        nextActiveTurnSeat: computeConcNextTurnSeatAfterFlip(flippedIndices)
+                    });
+                }
+
+                btn.classList.add('is-flipped', 'is-locked');
+                btn.setAttribute('aria-label', `${card.suit}${card.rank}`);
+                playCardSound('flip');
+                recordCardObservation(idx);
+
+                if (flippedIndices.length === 2) {
+                    isResolving = true;
+                    resolvePairCheck();
+                }
+            }
+
+            function resolvePairCheck() {
+                const [idxA, idxB] = flippedIndices;
+                const cardA = deck[idxA];
+                const cardB = deck[idxB];
+                const btnA = cardEls[idxA];
+                const btnB = cardEls[idxB];
+                const isMatch = cardA && cardB && cardA.matchKey === cardB.matchKey;
+
+                if (isMatch) {
+                    scheduleTimer(() => {
+                        if (isGameOver) return;
+                        cardA.matched = true;
+                        cardB.matched = true;
+                        players[currentTurn].score += 1;
+                        purgeMatchedFromMemory(idxA, idxB);
+
+                        btnA.classList.add('is-matched', 'is-matched-pop');
+                        btnB.classList.add('is-matched', 'is-matched-pop');
+                        playCardSound('match');
+                        updateHud();
+
+                        const allMatched = deck.every((c) => c.matched);
+                        if (allMatched) {
+                            isGameOver = true;
+                            flippedIndices = [];
+                            isResolving = false;
+                            if (shell.isMulti() && shell.isHost()) {
+                                shell.syncSnapshot(buildConcSnapshotData(), players[currentTurn]?.seatIndex ?? 0);
+                            }
+                            triggerFinishSequence();
+                            return;
+                        }
+
+                        scheduleTimer(() => {
+                            btnA.classList.remove('is-matched-pop');
+                            btnB.classList.remove('is-matched-pop');
+                            flippedIndices = [];
+                            isResolving = false;
+
+                            if (shell.getConfig().streakTurn === 'pass') {
+                                currentTurn = (currentTurn + 1) % players.length;
+                            }
+                            updateHud();
+                            if (shell.isMulti() && shell.isHost()) {
+                                shell.syncSnapshot(buildConcSnapshotData(), players[currentTurn]?.seatIndex ?? 0);
+                            }
+                            if (players[currentTurn]?.isCpu && shell.shouldRunCpu(players[currentTurn].seatIndex)) {
+                                scheduleCpuTurn();
+                            }
+                        }, 380);
+                    }, 340);
+                } else {
+                    scheduleTimer(() => {
+                        if (isGameOver) return;
+                        btnA.classList.add('is-mismatch');
+                        btnB.classList.add('is-mismatch');
+                        playCardSound('miss');
+
+                        scheduleTimer(() => {
+                            btnA.classList.remove('is-flipped', 'is-locked', 'is-mismatch');
+                            btnB.classList.remove('is-flipped', 'is-locked', 'is-mismatch');
+                            btnA.setAttribute('aria-label', `カード ${idxA + 1}`);
+                            btnB.setAttribute('aria-label', `カード ${idxB + 1}`);
+                            flippedIndices = [];
+                            isResolving = false;
+                            currentTurn = (currentTurn + 1) % players.length;
+                            updateHud();
+                            if (shell.isMulti() && shell.isHost()) {
+                                shell.syncSnapshot(buildConcSnapshotData(), players[currentTurn]?.seatIndex ?? 0);
+                            }
+                            if (players[currentTurn]?.isCpu && shell.shouldRunCpu(players[currentTurn].seatIndex)) {
+                                scheduleCpuTurn();
+                            }
+                        }, 760);
+                    }, 360);
+                }
+            }
+
+            function triggerFinishSequence() {
+                clearAllGameTimers();
+                const maxScore = Math.max(...players.map((p) => p.score));
+                const winners = players.filter((p) => p.score === maxScore);
+                const winnerMessage = winners.length > 1
+                    ? '引き分け!'
+                    : `${winners[0].name}の勝ち!`;
+
+                shell.showFinishSequence({
+                    delayMs: 900,
+                    endNoticeOverlayId: 'concGameEndNoticeOverlay',
+                    endNoticeBoxId: 'concGameEndNoticeBox',
+                    winnerOverlayId: 'concWinnerOverlay',
+                    winnerBoxId: 'concWinnerBox',
+                    winnerTextId: 'concWinnerText',
+                    winnerMessage,
+                    endNoticeDurationMs: 980,
+                    winnerDurationMs: 1670,
+                    onBeforeNotice: () => playCardSound('win'),
+                    scores: players.map((p) => ({
+                        name: p.name,
+                        points: p.score,
+                        unit: '組'
+                    }))
+                });
+            }
+
+            function startConcMatch(cfg, ctx) {
+                const activeCfg = cfg || shell.getConfig();
+                clearAllGameTimers();
+                concHandledOpIds.clear();
+                const rng = ctx?.match?.seed ? Portal.Multi.createSeededRng(ctx.match.seed) : Math.random;
+                players = buildParticipantsForMatch(activeCfg, rng);
+                scoreCardEls = [];
+                deck = buildCardDeck(activeCfg.cardCount, activeCfg.matchRule, rng);
+                cpuMemories = players.map(() => []);
+                currentTurn = 0;
+                flippedIndices = [];
+                isResolving = false;
+                isGameOver = false;
+
+                document.getElementById('concGameEndNoticeOverlay').classList.add('hidden');
+                document.getElementById('concWinnerOverlay').classList.add('hidden');
+                renderDeckElements();
+                buildScoreRail();
+                updateHud();
+
+                if (shell.isMulti() && shell.isHost()) {
+                    shell.syncSnapshot(buildConcSnapshotData(), players[currentTurn]?.seatIndex ?? 0);
+                }
+
+                window.requestAnimationFrame(() => {
+                    layoutCardGrid();
+                    if (players[currentTurn]?.isCpu && shell.shouldRunCpu(players[currentTurn].seatIndex)) {
+                        scheduleCpuTurn();
+                    }
+                });
+            }
+
+            window.addEventListener('resize', () => {
+                if (concGameplayShell.classList.contains('is-active')) {
+                    layoutCardGrid();
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

@@ -147,14 +147,15 @@
             singleDeviceBtn.addEventListener('click', () => {
                 Portal.navigatePortal('lobby.html', {
                     step: 'localSetup',
+                    transition: 'black',
                     state: { playMode: 'local' }
                 });
             });
 
             multiDeviceBtn.addEventListener('click', () => {
                 Portal.navigatePortal('lobby.html', {
-                    step: 'gameSelect',
-                    toast: '複数台モードでゲーム選択画面へ進みました。',
+                    step: 'multiChoice',
+                    transition: 'black',
                     state: { playMode: 'multi' }
                 });
             });

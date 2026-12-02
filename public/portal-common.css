@@ -544,7 +544,7 @@ body.is-embedded-frame {
 
 .genre-tablist {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 10px;
     padding: 8px;
     border-radius: var(--radius-xl);
@@ -568,10 +568,11 @@ body.is-embedded-frame {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 7px;
-    font-size: clamp(.78rem, 1.4vw, 1rem);
+    gap: 6px;
+    white-space: nowrap;
+    font-size: clamp(.76rem, 1.3vw, 0.98rem);
     font-weight: 700;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.04em;
     transition:
         background-color 0.22s ease,
         border-color 0.22s ease,
@@ -580,12 +581,12 @@ body.is-embedded-frame {
         transform 0.16s ease;
 }
 
-@media (max-width: 620px) {
+@media (max-width: 740px) {
     .genre-tablist {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .genre-tab {
-        font-size: clamp(.78rem, 3vw, 1rem);
+        font-size: clamp(.78rem, 3vw, 0.98rem);
         padding: 10px 6px;
         gap: 6px;
     }
@@ -1387,14 +1388,14 @@ canvas.board-canvas-el {
 }
 
 @keyframes pulsePass {
-    0% { transform: translate(-50%, -50%) scale(0.72); opacity: 0; }
-    25% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
-    75% { transform: translate(-50%, -50%) scale(1.0); opacity: 1; }
-    100% { transform: translate(-50%, -50%) scale(0.92); opacity: 0; }
+    0% { transform: translate(-50%, -50%) scale(0.75); opacity: 0; }
+    14% { transform: translate(-50%, -50%) scale(1.06); opacity: 1; }
+    76% { transform: translate(-50%, -50%) scale(1.0); opacity: 1; }
+    100% { transform: translate(-50%, -50%) scale(0.94); opacity: 0; }
 }
 
 .animate-pass {
-    animation: pulsePass 1.35s ease-in-out forwards;
+    animation: pulsePass 0.85s ease-out forwards;
 }
 
 @keyframes gameEndBannerPop {
@@ -1898,3 +1899,270 @@ canvas.board-canvas-el {
     .gameplay-shell .md\:text-4xl { font-size: 2.25rem; line-height: 2.5rem; }
     .gameplay-shell .md\:text-5xl { font-size: 3rem; line-height: 1; }
 }
+
+/* ======================================================================
+   複数台通信マルチプレイ UI スタイル
+   ====================================================================== */
+.multi-form-card {
+    width: min(460px, 92vw);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px 22px;
+    border-radius: var(--radius-lg);
+    background-color: rgba(19, 29, 56, 0.88);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    box-shadow: var(--shadow-soft);
+    backdrop-filter: blur(12px);
+}
+
+.multi-hint-text {
+    margin: 0;
+    font-size: 0.84rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+}
+
+.multi-inline-error {
+    display: none;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    background-color: rgba(127, 29, 29, 0.72);
+    border: 1px solid rgba(248, 113, 113, 0.55);
+    color: #fecaca;
+    font-size: 0.88rem;
+    font-weight: 700;
+    line-height: 1.45;
+    text-align: left;
+}
+
+.multi-inline-error.is-visible {
+    display: block;
+}
+
+.multi-room-summary {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: var(--radius-md);
+    background-color: rgba(11, 17, 36, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.multi-summary-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 0.94rem;
+}
+
+.multi-summary-label {
+    color: var(--text-muted);
+    font-weight: 700;
+    font-size: 0.84rem;
+}
+
+.multi-summary-value {
+    color: var(--text-light);
+    font-weight: 900;
+    word-break: break-all;
+    text-align: right;
+}
+
+.multi-passcode-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 8px;
+    background-color: rgba(250, 204, 21, 0.14);
+    border: 1px solid rgba(250, 204, 21, 0.45);
+    color: #fef08a;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+}
+
+.multi-member-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    max-height: min(260px, 34dvh);
+    overflow-y: auto;
+}
+
+.multi-member-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    background-color: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.multi-member-name {
+    font-weight: 700;
+    color: var(--text-light);
+    font-size: 0.95rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.multi-badges-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.multi-badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 800;
+    border: 1px solid transparent;
+    white-space: nowrap;
+}
+
+.multi-badge--host {
+    background-color: rgba(250, 204, 21, 0.16);
+    border-color: rgba(250, 204, 21, 0.45);
+    color: #fde047;
+}
+
+.multi-badge--you {
+    background-color: rgba(56, 189, 248, 0.16);
+    border-color: rgba(56, 189, 248, 0.45);
+    color: #7dd3fc;
+}
+
+.multi-badge--connected {
+    background-color: rgba(34, 197, 94, 0.16);
+    border-color: rgba(74, 222, 128, 0.4);
+    color: #86efac;
+}
+
+.multi-badge--offline {
+    background-color: rgba(244, 63, 94, 0.16);
+    border-color: rgba(251, 113, 133, 0.42);
+    color: #fda4af;
+}
+
+.multi-wait-banner {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: var(--radius-md);
+    background-color: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    color: #e2e8f0;
+    font-size: 0.92rem;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.5;
+}
+
+.multi-room-bar {
+    width: min(760px, 100%);
+    margin: 0 auto 14px;
+    padding: 10px 14px;
+    border-radius: var(--radius-md);
+    background-color: rgba(19, 29, 56, 0.84);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 14px;
+}
+
+.multi-room-bar-title {
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: #fef08a;
+}
+
+.multi-room-bar-meta {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+
+.multi-locked {
+    opacity: 0.58 !important;
+    pointer-events: none !important;
+    cursor: not-allowed !important;
+}
+
+.multi-hidden-guest {
+    display: none !important;
+}
+
+.multi-turn-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    white-space: nowrap;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background-color: rgba(15, 23, 42, 0.86);
+    color: #e2e8f0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.multi-turn-pill.is-my-turn {
+    background-color: rgba(16, 185, 129, 0.22);
+    border-color: rgba(52, 211, 153, 0.65);
+    color: #a7f3d0;
+}
+
+.multi-turn-pill.is-other-turn {
+    background-color: rgba(30, 41, 59, 0.88);
+    border-color: rgba(148, 163, 184, 0.35);
+    color: #cbd5e1;
+}
+
+.multi-turn-pill--light.is-my-turn {
+    background-color: #d1fae5;
+    border-color: #10b981;
+    color: #065f46;
+}
+
+.multi-turn-pill--light.is-other-turn {
+    background-color: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #475569;
+}
+
+.multi-reconnect-banner {
+    position: fixed;
+    top: 12px;
+    left: 50%;
+    transform: translate(-50%, -18px);
+    z-index: 95;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background-color: rgba(15, 23, 42, 0.94);
+    border: 1px solid rgba(250, 204, 21, 0.55);
+    color: #fef08a;
+    font-size: 0.84rem;
+    font-weight: 800;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    white-space: nowrap;
+}
+
+.multi-reconnect-banner.is-visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+

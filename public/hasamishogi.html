@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>みんなでテーブルゲーム - はさみ将棋</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="portal-common.css">
+    <style>
+        /* ======================================================================
+           はさみ将棋：木製将棋盤＆将棋駒（歩・と）デザイン
+           ====================================================================== */
+        #hasamiGameplayShell {
+            background:
+                radial-gradient(circle at 50% 42%, #b57e3f 0%, #8f5c28 54%, #633b16 100%);
+            color: #fef3c7;
+        }
+
+        #hasamiGameplayShell .player-side-card {
+            background-color: rgba(68, 39, 16, 0.82);
+            border-color: rgba(245, 208, 138, 0.36);
+        }
+
+        #hasamiGameplayShell .player-side-card.is-active-turn {
+            background-color: rgba(92, 54, 22, 0.94);
+            border-color: #fde047;
+        }
+
+        @media (min-width: 681px) {
+            .gameplay-stage-row > #hasamiP1Card {
+                left: 16px;
+            }
+            .gameplay-stage-row > #hasamiP2Card {
+                right: 16px;
+            }
+        }
+
+        .hasami-piece-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 26px;
+            clip-path: polygon(50% 0%, 92% 24%, 100% 100%, 0% 100%, 8% 24%);
+            background: linear-gradient(180deg, #fae4b8 0%, #e4bd77 100%);
+            color: #111827;
+            font-size: 0.78rem;
+            font-weight: 900;
+            line-height: 1;
+            flex-shrink: 0;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+        }
+
+        .hasami-piece-badge--gote {
+            clip-path: polygon(0% 0%, 100% 0%, 92% 76%, 50% 100%, 8% 76%);
+            color: #b91c1c;
+        }
+
+        .hasami-target-note {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #cbd5e1;
+            white-space: nowrap;
+        }
+
+        .hasami-flying-piece {
+            position: fixed;
+            left: 0;
+            top: 0;
+            pointer-events: none;
+            z-index: 40;
+            will-change: transform, opacity;
+            filter: drop-shadow(0 4px 8px rgba(28, 16, 6, 0.45));
+            transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.56s ease-out;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .hasami-flying-piece {
+                transition: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="blackFadeOverlay" class="black-fade-overlay" aria-hidden="true"></div>
+
+    <!-- はさみ将棋 対局中画面 -->
+    <div id="hasamiGameplayShell" class="gameplay-shell" aria-label="はさみ将棋対局画面">
+        <div class="w-full max-w-7xl flex items-center justify-between gap-2 px-1 py-0.5 z-10">
+            <div id="hasamiHeaderLeft" class="flex items-center gap-2 shrink-0">
+                <span class="whitespace-nowrap text-base sm:text-lg font-black tracking-wider text-amber-100 drop-shadow">
+                    はさみ将棋
+                </span>
+                <span id="hasamiTargetBadge" class="whitespace-nowrap text-xs sm:text-sm font-bold text-amber-100/95">
+                    目標: 5枚
+                </span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="btnHasamiHint" type="button" aria-pressed="true" class="whitespace-nowrap bg-[#4b2d14]/90 hover:bg-[#5e391b] text-amber-50 text-xs sm:text-sm font-bold px-3 py-1 rounded-lg border border-amber-300/35 transition shadow">
+                    ガイド
+                </button>
+                <button id="btnHasamiUndo" type="button" class="whitespace-nowrap bg-[#4b2d14]/90 hover:bg-[#5e391b] text-amber-50 text-xs sm:text-sm font-bold px-3 py-1 rounded-lg border border-amber-300/35 transition shadow">
+                    待った
+                </button>
+                <button id="btnHasamiHamburger" type="button" aria-expanded="false" aria-label="メニューを開く" class="whitespace-nowrap bg-[#3f2510]/90 hover:bg-[#543217] text-amber-50 text-xs sm:text-sm font-bold px-3 py-1 rounded-lg border border-amber-300/35 transition shadow">
+                    ☰
+                </button>
+            </div>
+        </div>
+
+        <div class="relative flex-1 w-full max-w-7xl flex items-center justify-between gap-2 sm:gap-4 min-h-0 my-1 gameplay-stage-row">
+            <div class="w-full sm:w-auto flex items-center justify-between sm:contents gap-2">
+                <aside id="hasamiP1Card" class="player-side-card is-active-turn" aria-label="先手プレイヤー情報">
+                    <span id="hasamiP1Badge" class="hasami-piece-badge" aria-hidden="true">歩</span>
+                    <span id="hasamiP1Label" class="text-xs sm:text-sm font-bold text-slate-100 truncate max-w-[84px] sm:max-w-[120px] text-center">プレイヤー1</span>
+                    <div class="flex items-baseline gap-0.5 shrink-0">
+                        <span id="hasamiP1Score" class="text-lg sm:text-2xl font-black text-amber-300">0</span>
+                        <span class="text-[11px] sm:text-xs font-bold text-slate-300">枚</span>
+                    </div>
+                </aside>
+
+                <aside id="hasamiP2Card" class="player-side-card sm:order-3" aria-label="後手プレイヤー情報">
+                    <span id="hasamiP2Badge" class="hasami-piece-badge hasami-piece-badge--gote" aria-hidden="true">と</span>
+                    <span id="hasamiP2Label" class="text-xs sm:text-sm font-bold text-slate-100 truncate max-w-[84px] sm:max-w-[120px] text-center">CPU(Lv.3)</span>
+                    <div class="flex items-baseline gap-0.5 shrink-0">
+                        <span id="hasamiP2Score" class="text-lg sm:text-2xl font-black text-amber-300">0</span>
+                        <span class="text-[11px] sm:text-xs font-bold text-slate-300">枚</span>
+                    </div>
+                </aside>
+            </div>
+
+            <main class="relative flex-1 w-full flex items-center justify-center min-w-0 min-h-0 sm:order-2">
+                <canvas id="hasamiBoardCanvas" class="board-canvas-el" aria-label="将棋盤"></canvas>
+
+                <div id="hasamiGameEndNoticeOverlay" class="hidden absolute top-1/2 left-1/2 pointer-events-none z-25">
+                    <div id="hasamiGameEndNoticeBox" class="bg-[#0b1021]/92 text-[#f8fafc] font-black text-3xl md:text-5xl px-9 py-5 rounded-2xl border-2 border-[#60a5fa] shadow-2xl backdrop-blur-md whitespace-nowrap">
+                        ゲーム終了
+                    </div>
+                </div>
+
+                <div id="hasamiWinnerOverlay" class="hidden absolute top-1/2 left-1/2 pointer-events-none z-30">
+                    <div id="hasamiWinnerBox" class="-translate-x-1/2 -translate-y-1/2 bg-gradient-to-br from-[#131d38]/95 via-[#1e2d56]/95 to-[#0b1021]/95 text-[#fef08a] font-black text-2xl sm:text-4xl md:text-5xl px-8 py-5 rounded-2xl border-2 border-amber-300 shadow-[0_0_38px_rgba(250,204,21,0.55)] backdrop-blur-md whitespace-nowrap text-center">
+                        <span id="hasamiWinnerText">プレイヤー1の勝ち!</span>
+                    </div>
+                </div>
+            </main>
+        </div>
+        <div id="hasamiCaptureFlyLayer" class="fixed inset-0 pointer-events-none z-40" aria-hidden="true"></div>
+    </div>
+
+    <script src="portal-common.js"></script>
+    <script src="portal-game-shell.js"></script>
+    <script>
+        (function () {
+            'use strict';
+
+            const Portal = window.PortalCommon;
+            Portal.ensureStandaloneBackdrop();
+
+            const GRID_SIZE = 9;
+            const EMPTY = 0;
+            const SENTE = 1; // 歩（下側スタート）
+            const GOTE = 2;  // と（上側スタート）
+            const ORTHO_DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+            const DIAG_DIRS = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+            const CORNERS = [
+                { r: 0, c: 0, adj: [{ r: 0, c: 1 }, { r: 1, c: 0 }] },
+                { r: 0, c: 8, adj: [{ r: 0, c: 7 }, { r: 1, c: 8 }] },
+                { r: 8, c: 0, adj: [{ r: 8, c: 1 }, { r: 7, c: 0 }] },
+                { r: 8, c: 8, adj: [{ r: 8, c: 7 }, { r: 7, c: 8 }] }
+            ];
+
+            const hasamiGameplayShell = document.getElementById('hasamiGameplayShell');
+            const hasamiTargetBadge = document.getElementById('hasamiTargetBadge');
+            const hasamiP1Card = document.getElementById('hasamiP1Card');
+            const hasamiP2Card = document.getElementById('hasamiP2Card');
+            const hasamiP1Badge = document.getElementById('hasamiP1Badge');
+            const hasamiP2Badge = document.getElementById('hasamiP2Badge');
+            const hasamiP1Label = document.getElementById('hasamiP1Label');
+            const hasamiP2Label = document.getElementById('hasamiP2Label');
+            const hasamiP1Score = document.getElementById('hasamiP1Score');
+            const hasamiP2Score = document.getElementById('hasamiP2Score');
+            const hasamiCanvas = document.getElementById('hasamiBoardCanvas');
+            const hasamiCtx = hasamiCanvas.getContext('2d');
+            const btnHasamiHint = document.getElementById('btnHasamiHint');
+            const btnHasamiUndo = document.getElementById('btnHasamiUndo');
+            const hasamiCaptureFlyLayer = document.getElementById('hasamiCaptureFlyLayer');
+
+            const initParams = Portal.parsePortalParams();
+            const initialHumans = initParams.playerNames.slice(0, Math.min(2, initParams.playerCount));
+            const resolvedHumans = initialHumans.length ? initialHumans : ['プレイヤー1'];
+
+            // 対局状態
+            let board = [];
+            let capturedCounts = { [SENTE]: 0, [GOTE]: 0 };
+            let currentTurn = SENTE;
+            let p1Side = SENTE;
+            let p1Name = 'プレイヤー1';
+            let p2Name = 'CPU(Lv.3)';
+            let isCpuMatch = true;
+            let cpuLevel = 3;
+            let selectedCell = null;
+            let selectedMoves = [];
+            let lastMove = null;
+            let movingPieceAnim = null;
+            let isMoveAnimating = false;
+            let showHints = true;
+            let historyStack = [];
+            let isGameOver = false;
+            let cpuTimer = null;
+            let moveLandingTimer = null;
+            let animRafId = null;
+            let audioCtx = null;
+
+            let layout = {
+                size: 400,
+                dpr: 1,
+                framePad: 14,
+                cellSize: 40
+            };
+
+            const hasamiHeaderLeft = document.getElementById('hasamiHeaderLeft');
+            const hasamiTurnPill = Portal.Multi.ensureTurnPill(hasamiHeaderLeft);
+            const hasamiHandledOpIds = new Set();
+            let hasamiLocalOpSeq = 0;
+
+            // オフスクリーンキャッシュ（将棋盤 & 将棋駒スプライト4種）
+            let hasamiBoardCacheCanvas = null;
+            let hasamiPieceSprites = {};
+            let hasamiPieceCssHalf = 0;
+
+            function makeHasamiOpId() {
+                const id = `${shell.getMySeat()}_${++hasamiLocalOpSeq}_${Math.random().toString(36).slice(2, 6)}`;
+                hasamiHandledOpIds.add(id);
+                return id;
+            }
+
+            function getHasamiSeatForSide(side) {
+                return side === p1Side ? 0 : 1;
+            }
+
+            function canLocalHumanActHasami() {
+                if (isGameOver || isMoveAnimating) return false;
+                if (isCurrentTurnCpu()) return false;
+                return shell.canActSeat(getHasamiSeatForSide(currentTurn));
+            }
+
+            function clearAllTimers() {
+                if (cpuTimer) {
+                    clearTimeout(cpuTimer);
+                    cpuTimer = null;
+                }
+                if (moveLandingTimer) {
+                    clearTimeout(moveLandingTimer);
+                    moveLandingTimer = null;
+                }
+                if (animRafId) {
+                    cancelAnimationFrame(animRafId);
+                    animRafId = null;
+                }
+                movingPieceAnim = null;
+                isMoveAnimating = false;
+                if (hasamiCaptureFlyLayer) {
+                    hasamiCaptureFlyLayer.innerHTML = '';
+                }
+                if (shell) shell.clearFinishTimers();
+            }
+
+            const shell = window.PortalGameShell.mount({
+                gameId: 'hasamishogi',
+                description: '9×9の木製将棋盤で駒を縦横に動かし、相手の駒を挟んで取り合う伝統ボードゲームです。設定した枚数以上を先にとったプレイヤーの勝利となります。',
+                howToPlayItems: [
+                    { heading: '1. 駒を縦横に動かす', body: '自分の駒（「歩」または「と」）を選ぶと、縦・横にまっすぐ進める空きマスがガイド表示されます。他の駒を飛び越えることはできません。' },
+                    { heading: '2. 相手の駒を挟んで取る', body: '移動した先で相手の駒を自分の駒2枚で挟むと、挟んだ相手の駒（複数枚まとめ取り可）を獲得できます。' },
+                    { heading: '3. 先に目標枚数を取って勝利', body: 'ルール設定で決めた枚数（3〜8枚）を先にとったプレイヤーの勝利となります。' }
+                ],
+                rulesItems: [
+                    { heading: '【基本の移動】', body: '9×9の将棋盤で互いに9枚の駒から開始し、将棋の飛車のように縦・横の空いているマスへ何マスでも進めます。' },
+                    { heading: '【挟み取り】', body: '縦・横に相手の駒（1枚または連続複数枚）を挟むと取れます。「ななめどり」あり時は斜め直線でも挟めます。「角どり」あり時は盤面の四隅の相手駒を隣接2マスで囲んで取れます。' },
+                    { heading: '【勝敗の決定】', body: 'とる枚数（設定：3〜8枚）に先に到達したプレイヤーが勝利します。なお、相手の駒がすべて動けなくなった場合も勝利となります。' }
+                ],
+                gameplayShellId: 'hasamiGameplayShell',
+                hamburgerButtonId: 'btnHasamiHamburger',
+                playerConfig: {
+                    capacityNote: '遊べる人数: 2人（1人時はCPU対戦）',
+                    capacityTag: '固定',
+                    maxPlayers: 2,
+                    enforceCpuWhenSingle: true,
+                    defaultCpuLevel: 3,
+                    cpuLabelFormatter: (lv) => `CPU(Lv.${lv})`,
+                    initialRegisteredPlayers: resolvedHumans,
+                    initialCpuLevels: resolvedHumans.length === 1 ? [3] : []
+                },
+                initialRules: {
+                    targetCaptures: 5,
+                    diagonalCapture: false,
+                    cornerCapture: false,
+                    firstOrder: 'p1'
+                },
+                ruleFields: [
+                    {
+                        id: 'targetCapturesSelect',
+                        key: 'targetCaptures',
+                        label: '勝敗に必要なとる枚数（3〜8枚）',
+                        valueType: 'number',
+                        options: [
+                            { value: '3', label: '3枚' },
+                            { value: '4', label: '4枚' },
+                            { value: '5', label: '5枚' },
+                            { value: '6', label: '6枚' },
+                            { value: '7', label: '7枚' },
+                            { value: '8', label: '8枚' }
+                        ]
+                    },
+                    {
+                        id: 'diagonalCaptureSelect',
+                        key: 'diagonalCapture',
+                        label: 'ななめどり',
+                        valueType: 'boolean',
+                        options: [
+                            { value: 'off', label: 'なし（縦・横のみ）' },
+                            { value: 'on', label: 'あり（斜め方向も挟める）' }
+                        ]
+                    },
+                    {
+                        id: 'cornerCaptureSelect',
+                        key: 'cornerCapture',
+                        label: '角どり',
+                        valueType: 'boolean',
+                        options: [
+                            { value: 'off', label: 'なし' },
+                            { value: 'on', label: 'あり（盤面の隅を2辺で挟む）' }
+                        ]
+                    },
+                    {
+                        id: 'firstOrderSelect',
+                        key: 'firstOrder',
+                        label: '先手',
+                        options: [
+                            { value: 'p1', label: 'プレイヤー1' },
+                            { value: 'p2', label: 'プレイヤー2 / CPU' },
+                            { value: 'rand', label: 'ランダム' }
+                        ]
+                    }
+                ],
+                confirmSettingsToast: (cfg) => `設定を保存しました（目標 ${cfg.targetCaptures}枚 / ななめどり:${cfg.diagonalCapture ? 'あり' : 'なし'} / 角どり:${cfg.cornerCapture ? 'あり' : 'なし'}）。`,
+                ruleSaveToast: (cfg) => `ルール設定を更新しました（${cfg.targetCaptures}枚先取）。`,
+                onStartGame: (_, meta) => startHasamiMatch({ multiSeed: meta?.isMulti ? meta.match?.seed : null }),
+                onPlayAgain: (_, meta) => startHasamiMatch({ multiSeed: meta?.isMulti ? meta.match?.seed : null }),
+                onQuitGame: clearAllTimers,
+                multiplayer: {
+                    finishOverlayIds: {
+                        endNoticeOverlayId: 'hasamiGameEndNoticeOverlay',
+                        endNoticeBoxId: 'hasamiGameEndNoticeBox',
+                        winnerOverlayId: 'hasamiWinnerOverlay',
+                        winnerBoxId: 'hasamiWinnerBox',
+                        winnerTextId: 'hasamiWinnerText'
+                    },
+                    onRoomState: () => {
+                        updateHud();
+                        renderBoard();
+                    },
+                    onAction: (act, ctx) => {
+                        if (!act) return;
+                        if (!ctx.isReplay && act.payload?._opId && hasamiHandledOpIds.has(act.payload._opId)) {
+                            return;
+                        }
+                        if (act.actionType === 'move') {
+                            const { fromR, fromC, toR, toC, recordHistory } = act.payload || {};
+                            if (typeof fromR === 'number' && typeof toR === 'number') {
+                                if (ctx.isReplay) applyHasamiMoveInstant({ fromR, fromC, toR, toC }, Boolean(recordHistory));
+                                else executeMove({ fromR, fromC, toR, toC }, { fromRemote: true, recordHistory: Boolean(recordHistory) });
+                            }
+                        } else if (act.actionType === 'undo') {
+                            performHasamiUndo({ fromRemote: true });
+                        }
+                    },
+                    applySnapshot: (match) => {
+                        if (match?.snapshot?.data) {
+                            restoreHasamiSnapshot(match.snapshot.data);
+                        } else {
+                            startHasamiMatch({ multiSeed: match?.seed, skipCpuSchedule: true });
+                        }
+                    }
+                },
+                quitToast: 'ゲームを終了し、試合データを破棄しました。',
+                returnToLobbyToast: 'ゲーム選択画面へ戻りました。'
+            });
+
+            const boardConfig = shell.getConfig();
+
+            function playShogiSound(kind) {
+                try {
+                    const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioContextCtor) return;
+                    if (!audioCtx) audioCtx = new AudioContextCtor();
+                    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+                    const now = audioCtx.currentTime;
+
+                    if (kind === 'select') {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(520, now);
+                        osc.frequency.exponentialRampToValueAtTime(340, now + 0.04);
+                        gain.gain.setValueAtTime(0.05, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.05);
+                    } else if (kind === 'koma') {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(240, now);
+                        osc.frequency.exponentialRampToValueAtTime(95, now + 0.065);
+                        gain.gain.setValueAtTime(0.18, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.08);
+                    } else if (kind === 'capture') {
+                        [440, 660].forEach((freq, idx) => {
+                            const osc = audioCtx.createOscillator();
+                            const gain = audioCtx.createGain();
+                            osc.type = 'sine';
+                            osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+                            gain.gain.setValueAtTime(0.11, now + idx * 0.06);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.17);
+                            osc.connect(gain);
+                            gain.connect(audioCtx.destination);
+                            osc.start(now + idx * 0.06);
+                            osc.stop(now + idx * 0.06 + 0.18);
+                        });
+                    } else if (kind === 'win') {
+                        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+                            const osc = audioCtx.createOscillator();
+                            const gain = audioCtx.createGain();
+                            osc.type = 'sine';
+                            osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+                            gain.gain.setValueAtTime(0.1, now + idx * 0.08);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.25);
+                            osc.connect(gain);
+                            gain.connect(audioCtx.destination);
+                            osc.start(now + idx * 0.08);
+                            osc.stop(now + idx * 0.08 + 0.26);
+                        });
+                    }
+                } catch (_) {}
+            }
+
+            function cloneBoard(b) {
+                return b.map((row) => row.slice());
+            }
+
+            function isInside(r, c) {
+                return r >= 0 && r < GRID_SIZE && c >= 0 && c < GRID_SIZE;
+            }
+
+            function isCurrentTurnCpu() {
+                if (!isCpuMatch) return false;
+                const cpuSide = p1Side === SENTE ? GOTE : SENTE;
+                return currentTurn === cpuSide;
+            }
+
+            function getCapturesForMove(bState, toR, toC, side) {
+                const opp = side === SENTE ? GOTE : SENTE;
+                const dirs = boardConfig.diagonalCapture ? ORTHO_DIRS.concat(DIAG_DIRS) : ORTHO_DIRS;
+                const capturedMap = new Map();
+
+                for (const [dr, dc] of dirs) {
+                    let cr = toR + dr;
+                    let cc = toC + dc;
+                    const line = [];
+                    while (isInside(cr, cc) && bState[cr][cc] === opp) {
+                        line.push({ r: cr, c: cc });
+                        cr += dr;
+                        cc += dc;
+                    }
+                    if (line.length > 0 && isInside(cr, cc) && bState[cr][cc] === side) {
+                        line.forEach((cell) => capturedMap.set(`${cell.r},${cell.c}`, cell));
+                    }
+                }
+
+                if (boardConfig.cornerCapture) {
+                    for (const corner of CORNERS) {
+                        if (bState[corner.r][corner.c] !== opp) continue;
+                        const movedToAdjacent = corner.adj.some((a) => a.r === toR && a.c === toC);
+                        if (!movedToAdjacent) continue;
+                        const bothSurrounded = corner.adj.every((a) => bState[a.r][a.c] === side);
+                        if (bothSurrounded) {
+                            capturedMap.set(`${corner.r},${corner.c}`, { r: corner.r, c: corner.c });
+                        }
+                    }
+                }
+
+                return Array.from(capturedMap.values());
+            }
+
+            function getLegalMovesForPiece(bState, fromR, fromC, side) {
+                if (!isInside(fromR, fromC) || bState[fromR][fromC] !== side) return [];
+                const moves = [];
+                for (const [dr, dc] of ORTHO_DIRS) {
+                    let nr = fromR + dr;
+                    let nc = fromC + dc;
+                    while (isInside(nr, nc) && bState[nr][nc] === EMPTY) {
+                        const simBoard = cloneBoard(bState);
+                        simBoard[fromR][fromC] = EMPTY;
+                        simBoard[nr][nc] = side;
+                        const captures = getCapturesForMove(simBoard, nr, nc, side);
+                        moves.push({ fromR, fromC, toR: nr, toC: nc, captures });
+                        nr += dr;
+                        nc += dc;
+                    }
+                }
+                return moves;
+            }
+
+            function getAllLegalMoves(bState, side) {
+                const all = [];
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        if (bState[r][c] === side) {
+                            all.push(...getLegalMovesForPiece(bState, r, c, side));
+                        }
+                    }
+                }
+                return all;
+            }
+
+            function updateHud() {
+                const p2Side = p1Side === SENTE ? GOTE : SENTE;
+                const p1Score = capturedCounts[p1Side] || 0;
+                const p2Score = capturedCounts[p2Side] || 0;
+
+                hasamiP1Label.textContent = p1Name;
+                hasamiP2Label.textContent = p2Name;
+                hasamiP1Score.textContent = String(p1Score);
+                hasamiP2Score.textContent = String(p2Score);
+
+                hasamiP1Badge.textContent = p1Side === SENTE ? '歩' : 'と';
+                hasamiP1Badge.className = `hasami-piece-badge${p1Side === GOTE ? ' hasami-piece-badge--gote' : ''}`;
+                hasamiP2Badge.textContent = p2Side === SENTE ? '歩' : 'と';
+                hasamiP2Badge.className = `hasami-piece-badge${p2Side === GOTE ? ' hasami-piece-badge--gote' : ''}`;
+
+                hasamiP1Card.classList.toggle('is-active-turn', !isGameOver && currentTurn === p1Side);
+                hasamiP2Card.classList.toggle('is-active-turn', !isGameOver && currentTurn === p2Side);
+
+                hasamiTargetBadge.textContent = `目標: ${boardConfig.targetCaptures}枚`;
+                const activeSeat = getHasamiSeatForSide(currentTurn);
+                const activeName = currentTurn === p1Side ? p1Name : p2Name;
+                Portal.Multi.renderTurnPill(hasamiTurnPill, {
+                    activeSeat,
+                    activeName,
+                    isCpu: isCurrentTurnCpu(),
+                    gameOver: isGameOver
+                });
+                btnHasamiUndo.disabled = isGameOver || isMoveAnimating || historyStack.length === 0 || !canLocalHumanActHasami();
+                btnHasamiHint.setAttribute('aria-pressed', String(showHints));
+                btnHasamiHint.textContent = showHints ? 'ガイド' : 'ガイド: OFF';
+                btnHasamiHint.className = 'whitespace-nowrap bg-[#4b2d14]/90 hover:bg-[#5e391b] text-amber-50 text-xs sm:text-sm font-bold px-3 py-1 rounded-lg border border-amber-300/35 transition shadow';
+            }
+
+            function spawnCapturedPieceFly(r, c, pieceSide, capturerSide, staggerIdx) {
+                if (!hasamiCaptureFlyLayer || !hasamiCanvas || layout.cellSize <= 0) return;
+                const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                if (reduceMotion) return;
+
+                const canvasRect = hasamiCanvas.getBoundingClientRect();
+                const targetCard = capturerSide === p1Side ? hasamiP1Card : hasamiP2Card;
+                if (!canvasRect.width || !targetCard) return;
+
+                const targetRect = targetCard.getBoundingClientRect();
+                const scaleX = canvasRect.width / layout.size;
+                const scaleY = canvasRect.height / layout.size;
+
+                const startX = canvasRect.left + (layout.framePad + (c + 0.5) * layout.cellSize) * scaleX;
+                const startY = canvasRect.top + (layout.framePad + (r + 0.5) * layout.cellSize) * scaleY;
+                const endX = targetRect.left + targetRect.width * 0.5;
+                const endY = targetRect.top + targetRect.height * 0.5;
+                const dx = endX - startX;
+                const dy = endY - startY;
+
+                const pieceW = Math.max(24, layout.cellSize * 0.78 * scaleX);
+                const pieceH = Math.max(26, layout.cellSize * 0.84 * scaleY);
+                const isGote = pieceSide === GOTE;
+                const gradId = `flyGrad_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+                const polyPoints = isGote
+                    ? '0,2 100,2 92,76 50,99 8,76'
+                    : '50,1 92,24 100,98 0,98 8,24';
+                const charText = isGote ? 'と' : '歩';
+                const charColor = isGote ? '#b91c1c' : '#111827';
+                const charY = isGote ? 44 : 58;
+
+                const el = document.createElement('div');
+                el.className = 'hasami-flying-piece';
+                el.style.left = `${startX}px`;
+                el.style.top = `${startY}px`;
+                el.style.width = `${pieceW}px`;
+                el.style.height = `${pieceH}px`;
+                el.style.opacity = '1';
+                el.style.transform = 'translate3d(-50%, -50%, 0) scale(1)';
+                if (staggerIdx > 0) {
+                    el.style.transitionDelay = `${staggerIdx * 45}ms`;
+                }
+
+                el.innerHTML = `
+                    <svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#fdf0cd" />
+                                <stop offset="75%" stop-color="#f2d08c" />
+                                <stop offset="100%" stop-color="#d7ab61" />
+                            </linearGradient>
+                        </defs>
+                        <polygon points="${polyPoints}" fill="url(#${gradId})" stroke="#7c4a1d" stroke-width="4" stroke-linejoin="round" />
+                        <text x="50" y="${charY}" text-anchor="middle" dominant-baseline="central" fill="${charColor}" font-size="48" font-weight="900" font-family='"Noto Sans JP", sans-serif'>${charText}</text>
+                    </svg>
+                `;
+
+                hasamiCaptureFlyLayer.appendChild(el);
+                void el.offsetWidth;
+
+                requestAnimationFrame(() => {
+                    el.style.transform = `translate3d(calc(-50% + ${dx}px), calc(-50% + ${dy}px), 0) scale(0.68)`;
+                    el.style.opacity = '0';
+                });
+
+                const cleanup = () => {
+                    if (el.parentNode) el.parentNode.removeChild(el);
+                };
+                el.addEventListener('transitionend', cleanup, { once: true });
+                setTimeout(cleanup, 700 + staggerIdx * 45);
+            }
+
+            function drawShogiPiece(ctx, cx, cy, cellSize, side, isSelected) {
+                const w = cellSize * 0.78;
+                const h = cellSize * 0.84;
+                const isGote = side === GOTE;
+
+                ctx.save();
+                ctx.translate(cx, cy);
+                if (isSelected) {
+                    ctx.translate(0, -cellSize * 0.06);
+                }
+
+                ctx.fillStyle = isSelected ? 'rgba(245, 158, 11, 0.42)' : 'rgba(28, 16, 6, 0.34)';
+                ctx.beginPath();
+                if (!isGote) {
+                    ctx.moveTo(0, -h * 0.50 + 3);
+                    ctx.lineTo(w * 0.42, -h * 0.24 + 3);
+                    ctx.lineTo(w * 0.50, h * 0.48 + 3);
+                    ctx.lineTo(-w * 0.50, h * 0.48 + 3);
+                    ctx.lineTo(-w * 0.42, -h * 0.24 + 3);
+                } else {
+                    ctx.moveTo(-w * 0.50, -h * 0.48 + 3);
+                    ctx.lineTo(w * 0.50, -h * 0.48 + 3);
+                    ctx.lineTo(w * 0.42, h * 0.24 + 3);
+                    ctx.lineTo(0, h * 0.50 + 3);
+                    ctx.lineTo(-w * 0.42, h * 0.24 + 3);
+                }
+                ctx.closePath();
+                ctx.fill();
+
+                const grad = ctx.createLinearGradient(0, -h * 0.5, 0, h * 0.5);
+                grad.addColorStop(0, '#fdf0cd');
+                grad.addColorStop(0.75, '#f2d08c');
+                grad.addColorStop(1, '#d7ab61');
+
+                ctx.fillStyle = grad;
+                ctx.strokeStyle = isSelected ? '#f59e0b' : '#7c4a1d';
+                ctx.lineWidth = isSelected ? 2.6 : 1.4;
+                ctx.beginPath();
+                if (!isGote) {
+                    ctx.moveTo(0, -h * 0.50);
+                    ctx.lineTo(w * 0.42, -h * 0.24);
+                    ctx.lineTo(w * 0.50, h * 0.48);
+                    ctx.lineTo(-w * 0.50, h * 0.48);
+                    ctx.lineTo(-w * 0.42, -h * 0.24);
+                } else {
+                    ctx.moveTo(-w * 0.50, -h * 0.48);
+                    ctx.lineTo(w * 0.50, -h * 0.48);
+                    ctx.lineTo(w * 0.42, h * 0.24);
+                    ctx.lineTo(0, h * 0.50);
+                    ctx.lineTo(-w * 0.42, h * 0.24);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = isGote ? '#b91c1c' : '#111827';
+                ctx.font = `900 ${Math.round(cellSize * 0.43)}px "Noto Sans JP", sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(isGote ? 'と' : '歩', 0, isGote ? -cellSize * 0.04 : cellSize * 0.05);
+                ctx.restore();
+            }
+
+            function rebuildHasamiCache() {
+                const { size, dpr, framePad, cellSize } = layout;
+                const pxW = hasamiCanvas.width;
+                const pxH = hasamiCanvas.height;
+                if (pxW <= 0 || pxH <= 0 || cellSize <= 0) return;
+
+                if (!hasamiBoardCacheCanvas) hasamiBoardCacheCanvas = document.createElement('canvas');
+                hasamiBoardCacheCanvas.width = pxW;
+                hasamiBoardCacheCanvas.height = pxH;
+                const bCtx = hasamiBoardCacheCanvas.getContext('2d');
+                const innerSize = cellSize * GRID_SIZE;
+
+                bCtx.save();
+                bCtx.scale(dpr, dpr);
+
+                bCtx.fillStyle = '#5c3a1e';
+                bCtx.fillRect(0, 0, size, size);
+
+                const woodGrad = bCtx.createLinearGradient(framePad, framePad, framePad + innerSize, framePad + innerSize);
+                woodGrad.addColorStop(0, '#eec57e');
+                woodGrad.addColorStop(0.5, '#e2b262');
+                woodGrad.addColorStop(1, '#d39b48');
+                bCtx.fillStyle = woodGrad;
+                bCtx.fillRect(framePad, framePad, innerSize, innerSize);
+
+                bCtx.save();
+                bCtx.strokeStyle = 'rgba(130, 82, 26, 0.08)';
+                bCtx.lineWidth = 1;
+                for (let x = framePad + 6; x < framePad + innerSize; x += 11) {
+                    bCtx.beginPath();
+                    bCtx.moveTo(x, framePad);
+                    bCtx.lineTo(x, framePad + innerSize);
+                    bCtx.stroke();
+                }
+                bCtx.restore();
+
+                bCtx.strokeStyle = '#2b1b0e';
+                bCtx.lineWidth = 1.3;
+                for (let i = 0; i <= GRID_SIZE; i++) {
+                    const pos = framePad + i * cellSize;
+                    bCtx.beginPath();
+                    bCtx.moveTo(framePad, pos);
+                    bCtx.lineTo(framePad + innerSize, pos);
+                    bCtx.stroke();
+
+                    bCtx.beginPath();
+                    bCtx.moveTo(pos, framePad);
+                    bCtx.lineTo(pos, framePad + innerSize);
+                    bCtx.stroke();
+                }
+
+                bCtx.lineWidth = 2.2;
+                bCtx.strokeRect(framePad, framePad, innerSize, innerSize);
+
+                bCtx.fillStyle = '#2b1b0e';
+                [[3, 3], [3, 6], [6, 3], [6, 6]].forEach(([sr, sc]) => {
+                    bCtx.beginPath();
+                    bCtx.arc(framePad + sc * cellSize, framePad + sr * cellSize, Math.max(2.5, cellSize * 0.06), 0, Math.PI * 2);
+                    bCtx.fill();
+                });
+                bCtx.restore();
+
+                const spriteCssSize = Math.ceil(cellSize * 1.18);
+                hasamiPieceCssHalf = spriteCssSize / 2;
+                hasamiPieceSprites = {};
+                [SENTE, GOTE].forEach((side) => {
+                    [false, true].forEach((isSel) => {
+                        const sc = document.createElement('canvas');
+                        sc.width = Math.round(spriteCssSize * dpr);
+                        sc.height = Math.round(spriteCssSize * dpr);
+                        const sCtx = sc.getContext('2d');
+                        sCtx.scale(dpr, dpr);
+                        drawShogiPiece(sCtx, hasamiPieceCssHalf, hasamiPieceCssHalf, cellSize, side, isSel);
+                        hasamiPieceSprites[`${side}_${isSel ? 1 : 0}`] = sc;
+                    });
+                });
+            }
+
+            function drawCachedShogiPiece(ctx, cx, cy, cellSize, side, isSelected) {
+                const sprite = hasamiPieceSprites[`${side}_${isSelected ? 1 : 0}`];
+                if (sprite) {
+                    const half = hasamiPieceCssHalf;
+                    ctx.drawImage(sprite, cx - half, cy - half, half * 2, half * 2);
+                } else {
+                    drawShogiPiece(ctx, cx, cy, cellSize, side, isSelected);
+                }
+            }
+
+            function resizeCanvas() {
+                const stage = hasamiCanvas.parentElement;
+                if (!stage) return;
+                const rect = stage.getBoundingClientRect();
+                const minSide = Math.max(240, Math.floor(Math.min(rect.width - 8, rect.height - 8, 660)));
+                const framePad = Math.max(12, Math.round(minSide * 0.038));
+                const cellSize = (minSide - framePad * 2) / GRID_SIZE;
+                const cssSize = Math.round(framePad * 2 + cellSize * GRID_SIZE);
+                const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+                hasamiCanvas.width = Math.round(cssSize * dpr);
+                hasamiCanvas.height = Math.round(cssSize * dpr);
+                hasamiCanvas.style.width = `${cssSize}px`;
+                hasamiCanvas.style.height = `${cssSize}px`;
+
+                layout = { size: cssSize, dpr, framePad, cellSize };
+                rebuildHasamiCache();
+                renderBoard();
+            }
+
+            function startAnimLoop() {
+                if (animRafId) return;
+                const step = () => {
+                    if (movingPieceAnim) {
+                        const elapsed = performance.now() - movingPieceAnim.start;
+                        if (elapsed >= movingPieceAnim.duration) {
+                            const doneCb = movingPieceAnim.onComplete;
+                            movingPieceAnim = null;
+                            animRafId = null;
+                            if (typeof doneCb === 'function') doneCb();
+                            return;
+                        }
+                    }
+                    renderBoard();
+                    if (movingPieceAnim) {
+                        animRafId = requestAnimationFrame(step);
+                    } else {
+                        animRafId = null;
+                    }
+                };
+                animRafId = requestAnimationFrame(step);
+            }
+
+            function renderBoard() {
+                if (!hasamiCtx) return;
+                const now = performance.now();
+
+                const { size, dpr, framePad, cellSize } = layout;
+                if (!hasamiBoardCacheCanvas || hasamiBoardCacheCanvas.width !== hasamiCanvas.width || hasamiBoardCacheCanvas.height !== hasamiCanvas.height) {
+                    rebuildHasamiCache();
+                }
+
+                hasamiCtx.clearRect(0, 0, hasamiCanvas.width, hasamiCanvas.height);
+                if (hasamiBoardCacheCanvas) {
+                    hasamiCtx.drawImage(hasamiBoardCacheCanvas, 0, 0);
+                }
+
+                hasamiCtx.save();
+                hasamiCtx.scale(dpr, dpr);
+
+                // 直前手のハイライト
+                if (lastMove) {
+                    hasamiCtx.save();
+                    hasamiCtx.fillStyle = 'rgba(59, 130, 246, 0.16)';
+                    hasamiCtx.fillRect(framePad + lastMove.fromC * cellSize + 1, framePad + lastMove.fromR * cellSize + 1, cellSize - 2, cellSize - 2);
+                    hasamiCtx.strokeStyle = 'rgba(37, 99, 235, 0.72)';
+                    hasamiCtx.lineWidth = 2.2;
+                    hasamiCtx.strokeRect(framePad + lastMove.toC * cellSize + 2, framePad + lastMove.toR * cellSize + 2, cellSize - 4, cellSize - 4);
+                    hasamiCtx.restore();
+                }
+
+                // 選択中マスのハイライト & ガイド
+                const canHumanAct = canLocalHumanActHasami();
+                if (selectedCell) {
+                    hasamiCtx.save();
+                    hasamiCtx.fillStyle = 'rgba(245, 158, 11, 0.28)';
+                    hasamiCtx.fillRect(framePad + selectedCell.c * cellSize + 1, framePad + selectedCell.r * cellSize + 1, cellSize - 2, cellSize - 2);
+                    hasamiCtx.restore();
+                }
+
+                if (canHumanAct && showHints && selectedCell) {
+                    hasamiCtx.fillStyle = 'rgba(21, 128, 61, 0.78)';
+                    selectedMoves.forEach((mv) => {
+                        const cx = framePad + (mv.toC + 0.5) * cellSize;
+                        const cy = framePad + (mv.toR + 0.5) * cellSize;
+                        hasamiCtx.beginPath();
+                        hasamiCtx.arc(cx, cy, Math.max(4.5, cellSize * 0.14), 0, Math.PI * 2);
+                        hasamiCtx.fill();
+                    });
+                }
+
+                // 盤上の駒描画
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        if (movingPieceAnim && movingPieceAnim.toR === r && movingPieceAnim.toC === c) continue;
+                        const cellVal = board[r][c];
+                        if (cellVal === EMPTY) continue;
+                        const cx = framePad + (c + 0.5) * cellSize;
+                        const cy = framePad + (r + 0.5) * cellSize;
+                        const isSel = selectedCell && selectedCell.r === r && selectedCell.c === c;
+                        drawCachedShogiPiece(hasamiCtx, cx, cy, cellSize, cellVal, isSel);
+                    }
+                }
+
+                // 移動中の駒モーション描画
+                if (movingPieceAnim) {
+                    const rawT = Math.min(1, Math.max(0, (now - movingPieceAnim.start) / movingPieceAnim.duration));
+                    const eased = 1 - Math.pow(1 - rawT, 3);
+                    const curC = movingPieceAnim.fromC + (movingPieceAnim.toC - movingPieceAnim.fromC) * eased;
+                    const curR = movingPieceAnim.fromR + (movingPieceAnim.toR - movingPieceAnim.fromR) * eased;
+                    const cx = framePad + (curC + 0.5) * cellSize;
+                    const liftY = Math.sin(rawT * Math.PI) * cellSize * 0.1;
+                    const cy = framePad + (curR + 0.5) * cellSize - liftY;
+                    drawCachedShogiPiece(hasamiCtx, cx, cy, cellSize, movingPieceAnim.side, true);
+                }
+
+                hasamiCtx.restore();
+            }
+
+            function buildHasamiSnapshotData() {
+                return {
+                    board: cloneBoard(board),
+                    capturedCounts: { ...capturedCounts },
+                    currentTurn,
+                    p1Side,
+                    p1Name,
+                    p2Name,
+                    isCpuMatch,
+                    cpuLevel,
+                    lastMove: lastMove ? { ...lastMove } : null,
+                    isGameOver,
+                    history: historyStack.map(h => ({
+                        board: cloneBoard(h.board),
+                        capturedCounts: { ...h.capturedCounts },
+                        currentTurn: h.currentTurn,
+                        lastMove: h.lastMove ? { ...h.lastMove } : null
+                    }))
+                };
+            }
+
+            function restoreHasamiSnapshot(snap) {
+                clearAllTimers();
+                hasamiHandledOpIds.clear();
+                isCpuMatch = typeof snap.isCpuMatch === 'boolean' ? snap.isCpuMatch : boardConfig.cpuLevels.length > 0;
+                cpuLevel = parseInt(snap.cpuLevel ?? boardConfig.cpuLevels[0] ?? 3, 10);
+                p1Name = snap.p1Name || boardConfig.registeredPlayers[0] || 'プレイヤー1';
+                p2Name = snap.p2Name || (isCpuMatch ? `CPU(Lv.${cpuLevel})` : (boardConfig.registeredPlayers[1] || 'プレイヤー2'));
+                p1Side = snap.p1Side || SENTE;
+                board = Array.isArray(snap.board) ? cloneBoard(snap.board) : [];
+                capturedCounts = snap.capturedCounts ? { ...snap.capturedCounts } : { [SENTE]: 0, [GOTE]: 0 };
+                currentTurn = snap.currentTurn || SENTE;
+                lastMove = snap.lastMove ? { ...snap.lastMove } : null;
+                selectedCell = null;
+                selectedMoves = [];
+                isGameOver = Boolean(snap.isGameOver);
+                historyStack = Array.isArray(snap.history)
+                    ? snap.history.map(h => ({
+                        board: cloneBoard(h.board),
+                        capturedCounts: { ...h.capturedCounts },
+                        currentTurn: h.currentTurn,
+                        lastMove: h.lastMove ? { ...h.lastMove } : null
+                    }))
+                    : [];
+                document.getElementById('hasamiGameEndNoticeOverlay').classList.add('hidden');
+                document.getElementById('hasamiWinnerOverlay').classList.add('hidden');
+                updateHud();
+                resizeCanvas();
+            }
+
+            function computeHasamiNextSeat(move) {
+                const side = currentTurn;
+                const opp = side === SENTE ? GOTE : SENTE;
+                const sim = cloneBoard(board);
+                sim[move.fromR][move.fromC] = EMPTY;
+                sim[move.toR][move.toC] = side;
+                const caps = getCapturesForMove(sim, move.toR, move.toC, side);
+                caps.forEach((cap) => { sim[cap.r][cap.c] = EMPTY; });
+                if ((capturedCounts[side] || 0) + caps.length >= boardConfig.targetCaptures) {
+                    return getHasamiSeatForSide(side);
+                }
+                const nextMoves = getAllLegalMoves(sim, opp);
+                if (nextMoves.length === 0) return getHasamiSeatForSide(side);
+                return getHasamiSeatForSide(opp);
+            }
+
+            function applyHasamiMoveInstant(move, recordHistory) {
+                const side = currentTurn;
+                const opp = side === SENTE ? GOTE : SENTE;
+                if (board[move.fromR]?.[move.fromC] !== side) return;
+                if (recordHistory) {
+                    historyStack.push({
+                        board: cloneBoard(board),
+                        capturedCounts: { ...capturedCounts },
+                        currentTurn,
+                        lastMove: lastMove ? { ...lastMove } : null
+                    });
+                }
+                board[move.fromR][move.fromC] = EMPTY;
+                board[move.toR][move.toC] = side;
+                lastMove = { fromR: move.fromR, fromC: move.fromC, toR: move.toR, toC: move.toC };
+                selectedCell = null;
+                selectedMoves = [];
+                const captures = getCapturesForMove(board, move.toR, move.toC, side);
+                captures.forEach((cap) => { board[cap.r][cap.c] = EMPTY; });
+                capturedCounts[side] += captures.length;
+                if (capturedCounts[side] >= boardConfig.targetCaptures) {
+                    isGameOver = true;
+                } else {
+                    const nextMoves = getAllLegalMoves(board, opp);
+                    if (nextMoves.length === 0) isGameOver = true;
+                    else currentTurn = opp;
+                }
+                updateHud();
+                renderBoard();
+            }
+
+            function executeMove(move, opts = {}) {
+                if (isGameOver || isMoveAnimating) return;
+                const side = currentTurn;
+                const opp = side === SENTE ? GOTE : SENTE;
+                const wasCpuMove = Boolean(opts.isCpuMove);
+                const shouldRecordHistory = Boolean(opts.recordHistory);
+
+                if (shouldRecordHistory) {
+                    historyStack.push({
+                        board: cloneBoard(board),
+                        capturedCounts: { ...capturedCounts },
+                        currentTurn,
+                        lastMove: lastMove ? { ...lastMove } : null
+                    });
+                }
+
+                const nextSeatForMsg = (shell.isMulti() && !opts.fromRemote)
+                    ? computeHasamiNextSeat(move)
+                    : undefined;
+
+                board[move.fromR][move.fromC] = EMPTY;
+                board[move.toR][move.toC] = side;
+                lastMove = { fromR: move.fromR, fromC: move.fromC, toR: move.toR, toC: move.toC };
+                selectedCell = null;
+                selectedMoves = [];
+
+                if (shell.isMulti() && !opts.fromRemote) {
+                    shell.sendAction('move', {
+                        fromR: move.fromR,
+                        fromC: move.fromC,
+                        toR: move.toR,
+                        toC: move.toC,
+                        recordHistory: shouldRecordHistory,
+                        _opId: makeHasamiOpId()
+                    }, {
+                        isCpuAction: wasCpuMove,
+                        nextActiveTurnSeat: nextSeatForMsg
+                    });
+                }
+
+                let landed = false;
+                const finalizeMoveLanding = () => {
+                    if (landed) return;
+                    landed = true;
+                    if (moveLandingTimer) {
+                        clearTimeout(moveLandingTimer);
+                        moveLandingTimer = null;
+                    }
+                    movingPieceAnim = null;
+                    isMoveAnimating = false;
+
+                    const captures = getCapturesForMove(board, move.toR, move.toC, side);
+                    if (captures.length > 0) {
+                        captures.forEach((cap, idx) => {
+                            spawnCapturedPieceFly(cap.r, cap.c, opp, side, idx);
+                            board[cap.r][cap.c] = EMPTY;
+                        });
+                        capturedCounts[side] += captures.length;
+                        playShogiSound('capture');
+                    } else {
+                        playShogiSound('koma');
+                    }
+
+                    if (capturedCounts[side] >= boardConfig.targetCaptures) {
+                        isGameOver = true;
+                        updateHud();
+                        renderBoard();
+                        triggerFinishSequence(side);
+                        return;
+                    }
+
+                    currentTurn = opp;
+                    const nextMoves = getAllLegalMoves(board, currentTurn);
+                    if (nextMoves.length === 0) {
+                        isGameOver = true;
+                        updateHud();
+                        renderBoard();
+                        triggerFinishSequence(side);
+                        return;
+                    }
+
+                    updateHud();
+                    renderBoard();
+
+                    if (shell.isMulti() && shell.isHost()) {
+                        shell.syncSnapshot(buildHasamiSnapshotData(), getHasamiSeatForSide(currentTurn));
+                    }
+
+                    if (!isGameOver && isCurrentTurnCpu() && shell.shouldRunCpu(getHasamiSeatForSide(currentTurn))) {
+                        scheduleCpuMove();
+                    }
+                };
+
+                const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                if (reduceMotion) {
+                    finalizeMoveLanding();
+                    return;
+                }
+
+                const dist = Math.hypot(move.toR - move.fromR, move.toC - move.fromC);
+                const duration = Math.min(280, Math.max(170, 145 + dist * 16));
+                isMoveAnimating = true;
+                movingPieceAnim = {
+                    side,
+                    fromR: move.fromR,
+                    fromC: move.fromC,
+                    toR: move.toR,
+                    toC: move.toC,
+                    start: performance.now(),
+                    duration,
+                    onComplete: finalizeMoveLanding
+                };
+                updateHud();
+                startAnimLoop();
+                moveLandingTimer = setTimeout(finalizeMoveLanding, duration + 40);
+            }
+
+            function evaluateBoardForCpu(bState, cpuSide, capturesMade, oppMovesAfter) {
+                const humanSide = cpuSide === SENTE ? GOTE : SENTE;
+                let score = capturesMade * 180;
+                if (oppMovesAfter.length === 0) return 50000;
+
+                let maxOppThreat = 0;
+                oppMovesAfter.forEach((m) => {
+                    if (m.captures.length > maxOppThreat) maxOppThreat = m.captures.length;
+                });
+                score -= maxOppThreat * 145;
+
+                for (let r = 0; r < GRID_SIZE; r++) {
+                    for (let c = 0; c < GRID_SIZE; c++) {
+                        if (bState[r][c] === cpuSide) {
+                            const centerDist = Math.abs(r - 4) + Math.abs(c - 4);
+                            score += (8 - centerDist) * 2;
+                            let friendlyNeighbors = 0;
+                            ORTHO_DIRS.forEach(([dr, dc]) => {
+                                const nr = r + dr, nc = c + dc;
+                                if (isInside(nr, nc) && bState[nr][nc] === cpuSide) friendlyNeighbors++;
+                            });
+                            score += friendlyNeighbors * 9;
+                        } else if (bState[r][c] === humanSide) {
+                            const centerDist = Math.abs(r - 4) + Math.abs(c - 4);
+                            score -= (8 - centerDist) * 1.5;
+                        }
+                    }
+                }
+                return score;
+            }
+
+            function chooseCpuMove(level) {
+                const cpuSide = currentTurn;
+                const humanSide = cpuSide === SENTE ? GOTE : SENTE;
+                const legalMoves = getAllLegalMoves(board, cpuSide);
+                if (!legalMoves.length) return null;
+
+                if (level === 1) {
+                    const winMove = legalMoves.find((m) => capturedCounts[cpuSide] + m.captures.length >= boardConfig.targetCaptures);
+                    if (winMove && Math.random() < 0.7) return winMove;
+                    return legalMoves[Math.floor(Math.random() * legalMoves.length)];
+                }
+
+                const immediateWins = legalMoves.filter((m) => capturedCounts[cpuSide] + m.captures.length >= boardConfig.targetCaptures);
+                if (immediateWins.length > 0) {
+                    return immediateWins[0];
+                }
+
+                const scored = legalMoves.map((mv) => {
+                    const sim = cloneBoard(board);
+                    sim[mv.fromR][mv.fromC] = EMPTY;
+                    sim[mv.toR][mv.toC] = cpuSide;
+                    const caps = getCapturesForMove(sim, mv.toR, mv.toC, cpuSide);
+                    caps.forEach((cap) => { sim[cap.r][cap.c] = EMPTY; });
+
+                    let val = 0;
+                    if (level === 2) {
+                        val = caps.length * 100 + Math.random() * 25;
+                    } else {
+                        const oppMoves = getAllLegalMoves(sim, humanSide);
+                        const oppCanWin = oppMoves.some((om) => capturedCounts[humanSide] + om.captures.length >= boardConfig.targetCaptures);
+                        if (oppCanWin) {
+                            val = -20000 + caps.length * 100;
+                        } else {
+                            val = evaluateBoardForCpu(sim, cpuSide, caps.length, oppMoves);
+                            if (level === 3) val += Math.random() * 22;
+                            else if (level === 4) val += Math.random() * 6;
+                        }
+                    }
+                    return { mv, val };
+                });
+
+                scored.sort((a, b) => b.val - a.val);
+                return scored[0].mv;
+            }
+
+            function scheduleCpuMove() {
+                if (cpuTimer) clearTimeout(cpuTimer);
+                cpuTimer = setTimeout(() => {
+                    cpuTimer = null;
+                    if (isGameOver || !isCurrentTurnCpu() || !shell.shouldRunCpu(getHasamiSeatForSide(currentTurn))) return;
+                    const chosen = chooseCpuMove(cpuLevel);
+                    if (chosen) executeMove(chosen, { isCpuMove: true, recordHistory: false });
+                }, 520);
+            }
+
+            function triggerFinishSequence(winnerSide) {
+                if (cpuTimer) {
+                    clearTimeout(cpuTimer);
+                    cpuTimer = null;
+                }
+                const p2Side = p1Side === SENTE ? GOTE : SENTE;
+                const winnerName = winnerSide === p1Side ? p1Name : p2Name;
+                const p1Cap = capturedCounts[p1Side] || 0;
+                const p2Cap = capturedCounts[p2Side] || 0;
+
+                shell.showFinishSequence({
+                    delayMs: 900,
+                    endNoticeOverlayId: 'hasamiGameEndNoticeOverlay',
+                    endNoticeBoxId: 'hasamiGameEndNoticeBox',
+                    winnerOverlayId: 'hasamiWinnerOverlay',
+                    winnerBoxId: 'hasamiWinnerBox',
+                    winnerTextId: 'hasamiWinnerText',
+                    winnerMessage: `${winnerName}の勝ち!`,
+                    endNoticeDurationMs: 980,
+                    winnerDurationMs: 1670,
+                    onBeforeNotice: () => playShogiSound('win'),
+                    onBeforeFade: () => clearAllTimers(),
+                    scores: [
+                        { name: p1Name, points: p1Cap, unit: '枚' },
+                        { name: p2Name, points: p2Cap, unit: '枚' }
+                    ]
+                });
+            }
+
+            function startHasamiMatch(opts = {}) {
+                clearAllTimers();
+                hasamiHandledOpIds.clear();
+                const hasCpu = boardConfig.cpuLevels.length > 0;
+                isCpuMatch = hasCpu;
+                cpuLevel = hasCpu ? boardConfig.cpuLevels[0] : 3;
+                p1Name = boardConfig.registeredPlayers[0] || 'プレイヤー1';
+                p2Name = hasCpu ? `CPU(Lv.${cpuLevel})` : (boardConfig.registeredPlayers[1] || 'プレイヤー2');
+
+                if (shell.isMulti() && (opts.multiSeed || Portal.Multi.getMatch()?.seed)) {
+                    const seed = opts.multiSeed ?? Portal.Multi.getMatch()?.seed;
+                    p1Side = Portal.Multi.computeFirstIsP1(seed, boardConfig.firstOrder) ? SENTE : GOTE;
+                } else {
+                    if (boardConfig.firstOrder === 'p1') p1Side = SENTE;
+                    else if (boardConfig.firstOrder === 'p2') p1Side = GOTE;
+                    else p1Side = Math.random() < 0.5 ? SENTE : GOTE;
+                }
+
+                board = Array.from({ length: GRID_SIZE }, (_, r) =>
+                    Array.from({ length: GRID_SIZE }, () => {
+                        if (r === 0) return GOTE;
+                        if (r === GRID_SIZE - 1) return SENTE;
+                        return EMPTY;
+                    })
+                );
+                capturedCounts = { [SENTE]: 0, [GOTE]: 0 };
+                currentTurn = SENTE;
+                selectedCell = null;
+                selectedMoves = [];
+                lastMove = null;
+                movingPieceAnim = null;
+                isMoveAnimating = false;
+                historyStack = [];
+                isGameOver = false;
+
+                document.getElementById('hasamiGameEndNoticeOverlay').classList.add('hidden');
+                document.getElementById('hasamiWinnerOverlay').classList.add('hidden');
+                updateHud();
+                resizeCanvas();
+
+                if (shell.isMulti() && shell.isHost() && !opts.skipCpuSchedule) {
+                    shell.syncSnapshot(buildHasamiSnapshotData(), getHasamiSeatForSide(currentTurn));
+                }
+
+                window.requestAnimationFrame(() => {
+                    resizeCanvas();
+                    if (!opts.skipCpuSchedule && isCurrentTurnCpu() && shell.shouldRunCpu(getHasamiSeatForSide(currentTurn))) {
+                        scheduleCpuMove();
+                    }
+                });
+            }
+
+            hasamiCanvas.addEventListener('click', (e) => {
+                if (!canLocalHumanActHasami() || layout.cellSize <= 0) return;
+                const rect = hasamiCanvas.getBoundingClientRect();
+                const cssX = e.clientX - rect.left;
+                const cssY = e.clientY - rect.top;
+                const c = Math.floor((cssX - layout.framePad) / layout.cellSize);
+                const r = Math.floor((cssY - layout.framePad) / layout.cellSize);
+                if (!isInside(r, c)) return;
+
+                if (selectedCell) {
+                    const targetMove = selectedMoves.find((m) => m.toR === r && m.toC === c);
+                    if (targetMove) {
+                        executeMove(targetMove, { recordHistory: true });
+                        return;
+                    }
+                    if (selectedCell.r === r && selectedCell.c === c) {
+                        selectedCell = null;
+                        selectedMoves = [];
+                        renderBoard();
+                        return;
+                    }
+                }
+
+                if (board[r][c] === currentTurn) {
+                    selectedCell = { r, c };
+                    selectedMoves = getLegalMovesForPiece(board, r, c, currentTurn);
+                    playShogiSound('select');
+                    renderBoard();
+                } else if (selectedCell) {
+                    selectedCell = null;
+                    selectedMoves = [];
+                    renderBoard();
+                }
+            });
+
+            btnHasamiHint.addEventListener('click', () => {
+                showHints = !showHints;
+                updateHud();
+                renderBoard();
+            });
+
+            function performHasamiUndo(opts = {}) {
+                if (isGameOver || isMoveAnimating || historyStack.length === 0) return;
+                if (!opts.fromRemote && !canLocalHumanActHasami()) return;
+                clearAllTimers();
+                const snap = historyStack.pop();
+                if (!snap) return;
+                board = cloneBoard(snap.board);
+                capturedCounts = { ...snap.capturedCounts };
+                currentTurn = snap.currentTurn;
+                lastMove = snap.lastMove ? { ...snap.lastMove } : null;
+                selectedCell = null;
+                selectedMoves = [];
+                isGameOver = false;
+                updateHud();
+                renderBoard();
+
+                if (shell.isMulti()) {
+                    const activeSeat = getHasamiSeatForSide(currentTurn);
+                    if (!opts.fromRemote) {
+                        shell.sendAction('undo', { _opId: makeHasamiOpId() }, {
+                            nextActiveTurnSeat: activeSeat
+                        });
+                    }
+                    if (shell.isHost()) {
+                        shell.syncSnapshot(buildHasamiSnapshotData(), activeSeat);
+                    }
+                }
+                if (!opts.fromRemote) {
+                    Portal.showToast('1手前に戻しました。');
+                }
+            }
+
+            btnHasamiUndo.addEventListener('click', () => performHasamiUndo());
+
+            window.addEventListener('resize', () => {
+                if (hasamiGameplayShell.classList.contains('is-active')) {
+                    resizeCanvas();
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

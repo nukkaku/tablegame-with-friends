@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>みんなでテーブルゲーム - ぶたのしっぽ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="portal-common.css">
+    <style>
+        /* ======================================================================
+           ぶたのしっぽ：グリーンフェルト＆円環カードテーブルUI
+           ====================================================================== */
+        #pigsGameplayShell {
+            background: radial-gradient(circle at 50% 35%, #155e3b 0%, #0d3f27 60%, #072617 100%);
+            color: #f8fafc;
+            padding: 10px 14px 14px;
+            gap: 8px;
+        }
+
+        .pigs-topbar {
+            width: 100%;
+            max-width: 1180px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-shrink: 0;
+            z-index: 10;
+        }
+
+        .pigs-brand-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .pigs-title-text {
+            font-size: clamp(0.98rem, 2vw, 1.18rem);
+            font-weight: 900;
+            letter-spacing: 0.04em;
+            color: #f8fafc;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .pigs-meta-text {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #cbd5e1;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .pigs-action-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .pigs-tool-btn {
+            font-family: var(--font-kaku-gothic);
+            white-space: nowrap;
+            flex-shrink: 0;
+            min-height: 36px;
+            padding: 6px 13px;
+            border-radius: 10px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            background: rgba(15, 23, 42, 0.55);
+            color: #f8fafc;
+            transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .pigs-tool-btn:hover {
+            background: rgba(30, 41, 59, 0.82);
+            border-color: rgba(255, 255, 255, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .pigs-table-surface {
+            position: relative;
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            max-width: 1180px;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 10px;
+            border-radius: 16px;
+            border: 2px solid rgba(212, 175, 55, 0.28);
+            background:
+                radial-gradient(circle at 50% 48%, rgba(22, 101, 52, 0.48) 0%, rgba(7, 38, 23, 0.74) 100%);
+            box-shadow:
+                inset 0 0 42px rgba(0, 0, 0, 0.42),
+                0 16px 38px rgba(0, 0, 0, 0.35);
+            padding: 12px 14px 14px;
+            overflow: hidden;
+        }
+
+        .pigs-score-rail {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 8px;
+            width: 100%;
+            flex-shrink: 0;
+            z-index: 5;
+        }
+
+        .pigs-player-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 10px;
+            background: rgba(15, 23, 42, 0.52);
+            border: 1.5px solid rgba(255, 255, 255, 0.14);
+            transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+            min-width: 0;
+        }
+
+        .pigs-player-card.is-active-turn {
+            background: rgba(15, 23, 42, 0.88);
+            border-color: var(--turn-accent, #facc15);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35), inset 0 -3px 0 var(--turn-accent, #facc15);
+            transform: translateY(-2px);
+        }
+
+        .pigs-player-meta {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .pigs-player-swatch {
+            width: 11px;
+            height: 11px;
+            border-radius: 999px;
+            background-color: var(--turn-accent, #facc15);
+            flex-shrink: 0;
+        }
+
+        .pigs-player-name {
+            font-size: 0.86rem;
+            font-weight: 800;
+            color: #f8fafc;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .pigs-player-score {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 2px;
+            flex-shrink: 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .pigs-score-num {
+            font-size: 1.25rem;
+            font-weight: 900;
+            color: #fde047;
+            line-height: 1;
+        }
+
+        .pigs-score-unit {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #cbd5e1;
+        }
+
+        .pigs-arena-stage {
+            position: relative;
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .pigs-ring-layer {
+            position: absolute;
+            inset: 0;
+        }
+
+        /* 円環上の裏向きカード */
+        .pigs-ring-card {
+            position: absolute;
+            padding: 3px;
+            border-radius: var(--ring-card-radius, 7px);
+            border: 1px solid rgba(15, 23, 42, 0.35);
+            background-color: #ffffff;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.36);
+            cursor: pointer;
+            transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, opacity 0.2s ease;
+            transform-origin: center center;
+            display: flex;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .pigs-ring-card:hover:not(:disabled) {
+            z-index: 40 !important;
+            box-shadow: 0 0 0 2.5px #fde047, 0 10px 22px rgba(0, 0, 0, 0.5);
+        }
+
+        .pigs-ring-card:focus-visible {
+            outline: none;
+            z-index: 40 !important;
+            box-shadow: 0 0 0 3px #facc15, 0 10px 22px rgba(0, 0, 0, 0.5);
+        }
+
+        .pigs-ring-card:disabled {
+            cursor: default;
+        }
+
+        .pigs-ring-card.is-picked {
+            opacity: 0;
+            pointer-events: none;
+            transition: none;
+        }
+
+        .pigs-ring-card-pattern {
+            flex: 1;
+            border-radius: calc(var(--ring-card-radius, 7px) - 2px);
+            background-color: #991b1b;
+            background-image:
+                repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.14) 0 2px, transparent 2px 7px),
+                repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.14) 0 2px, transparent 2px 7px);
+            border: 1px solid rgba(255, 255, 255, 0.68);
+        }
+
+        /* 中央の捨て札（場札） */
+        .pigs-center-zone {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            z-index: 30;
+            pointer-events: none;
+        }
+
+        .pigs-pile-stack {
+            position: relative;
+            width: var(--center-card-w, 84px);
+            height: var(--center-card-h, 118px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .pigs-pile-empty {
+            width: 100%;
+            height: 100%;
+            border-radius: 10px;
+            border: 2px dashed rgba(253, 224, 71, 0.45);
+            background: rgba(0, 0, 0, 0.18);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: rgba(248, 250, 252, 0.72);
+            padding: 6px;
+        }
+
+        .pigs-pile-underlay {
+            position: absolute;
+            inset: 0;
+            border-radius: 10px;
+            background: #e2e8f0;
+            border: 1px solid #94a3b8;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+        }
+
+        .pigs-face-card {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 10px;
+            background: #ffffff;
+            border: 1.5px solid #cbd5e1;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
+            padding: 6px 7px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            color: #0f172a;
+        }
+
+        .pigs-face-card.is-red {
+            color: #dc2626;
+        }
+
+        .pigs-face-card.is-penalty {
+            box-shadow: 0 0 0 3px #fb7185, 0 12px 26px rgba(244, 63, 94, 0.48);
+        }
+
+        .pigs-corner {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            line-height: 1;
+            width: fit-content;
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .pigs-corner--bottom {
+            align-self: flex-end;
+            transform: rotate(180deg);
+        }
+
+        .pigs-corner-rank {
+            font-size: var(--center-rank-size, 18px);
+            letter-spacing: -0.04em;
+        }
+
+        .pigs-corner-suit {
+            font-size: var(--center-mini-suit-size, 13px);
+            margin-top: 1px;
+        }
+
+        .pigs-center-suit {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: var(--center-big-suit-size, 36px);
+            line-height: 1;
+        }
+
+        .pigs-pile-caption {
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: #f8fafc;
+            background: rgba(15, 23, 42, 0.72);
+            padding: 3px 10px;
+            border-radius: 8px;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .pigs-feedback-toast {
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 35;
+            padding: 6px 14px;
+            border-radius: 10px;
+            font-size: 0.88rem;
+            font-weight: 900;
+            white-space: nowrap;
+            pointer-events: none;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1.5px solid rgba(250, 204, 21, 0.75);
+            color: #fef08a;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
+            opacity: 0;
+            transition: opacity 0.18s ease, transform 0.18s ease;
+        }
+
+        .pigs-feedback-toast.is-visible {
+            opacity: 1;
+        }
+
+        .pigs-feedback-toast.is-penalty {
+            border-color: #fb7185;
+            color: #fecdd3;
+        }
+
+        .pigs-flight-layer {
+            position: absolute;
+            inset: 0;
+            z-index: 32;
+            pointer-events: none;
+        }
+
+        .pigs-flying-card {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: var(--center-card-w, 84px);
+            height: var(--center-card-h, 118px);
+            perspective: 900px;
+            transform-origin: center center;
+            will-change: transform;
+            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .pigs-flying-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .pigs-flying-card.is-moving .pigs-flying-card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .pigs-flying-face {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+
+        .pigs-flying-back {
+            padding: 3px;
+            border-radius: 10px;
+            border: 1px solid rgba(15, 23, 42, 0.35);
+            background-color: #ffffff;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
+            display: flex;
+        }
+
+        .pigs-flying-back .pigs-ring-card-pattern {
+            border-radius: 7px;
+        }
+
+        .pigs-flying-front {
+            transform: rotateY(180deg);
+        }
+
+        @media (max-width: 600px) {
+            #pigsGameplayShell {
+                padding: 8px 8px 10px;
+            }
+            .pigs-meta-text {
+                display: none;
+            }
+            .pigs-score-rail {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 6px;
+            }
+            .pigs-player-card {
+                padding: 6px 8px;
+            }
+            .pigs-score-num {
+                font-size: 1.05rem;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .pigs-tool-btn,
+            .pigs-player-card,
+            .pigs-ring-card,
+            .pigs-feedback-toast,
+            .pigs-flying-card,
+            .pigs-flying-card-inner {
+                transition: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="blackFadeOverlay" class="black-fade-overlay" aria-hidden="true"></div>
+
+    <!-- ぶたのしっぽ 対局中画面 -->
+    <div id="pigsGameplayShell" class="gameplay-shell" aria-label="ぶたのしっぽ対局画面">
+        <header class="pigs-topbar">
+            <div class="pigs-brand-group">
+                <span class="pigs-title-text">ぶたのしっぽ</span>
+                <span id="pigsRemainMeta" class="pigs-meta-text">残り 52枚</span>
+            </div>
+            <div class="pigs-action-group">
+                <button id="btnPigsHamburger" type="button" aria-expanded="false" aria-label="メニューを開く" class="pigs-tool-btn">☰</button>
+            </div>
+        </header>
+
+        <div class="pigs-table-surface">
+            <div id="pigsScoreRail" class="pigs-score-rail" aria-label="参加プレイヤー状況"></div>
+
+            <main id="pigsArenaStage" class="pigs-arena-stage">
+                <div id="pigsFeedbackToast" class="pigs-feedback-toast" aria-live="polite"></div>
+
+                <div id="pigsRingLayer" class="pigs-ring-layer" aria-label="場のトランプの輪"></div>
+
+                <div class="pigs-center-zone" aria-label="中央の捨て札">
+                    <div id="pigsPileStack" class="pigs-pile-stack"></div>
+                    <div id="pigsPileCaption" class="pigs-pile-caption">場札: 0枚</div>
+                </div>
+
+                <div id="pigsFlightLayer" class="pigs-flight-layer" aria-hidden="true"></div>
+
+                <div id="pigsGameEndNoticeOverlay" class="hidden absolute top-1/2 left-1/2 pointer-events-none z-25">
+                    <div id="pigsGameEndNoticeBox" class="bg-[#0b1021]/92 text-[#f8fafc] font-black text-3xl md:text-5xl px-9 py-5 rounded-2xl border-2 border-[#60a5fa] shadow-2xl backdrop-blur-md whitespace-nowrap">
+                        ゲーム終了
+                    </div>
+                </div>
+
+                <div id="pigsWinnerOverlay" class="hidden absolute top-1/2 left-1/2 pointer-events-none z-30">
+                    <div id="pigsWinnerBox" class="-translate-x-1/2 -translate-y-1/2 bg-gradient-to-br from-[#131d38]/95 via-[#1e2d56]/95 to-[#0b1021]/95 text-[#fef08a] font-black text-2xl sm:text-4xl md:text-5xl px-8 py-5 rounded-2xl border-2 border-amber-300 shadow-[0_0_38px_rgba(250,204,21,0.55)] backdrop-blur-md whitespace-nowrap text-center">
+                        <span id="pigsWinnerText">プレイヤー1の勝ち!</span>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="portal-common.js"></script>
+    <script src="portal-game-shell.js"></script>
+    <script>
+        (function () {
+            'use strict';
+
+            const Portal = window.PortalCommon;
+            Portal.ensureStandaloneBackdrop();
+
+            const PLAYER_ACCENTS = ['#facc15', '#38bdf8', '#fb7185', '#4ade80'];
+            const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+            const SUITS = [
+                { key: 'spade', symbol: '♠', red: false },
+                { key: 'heart', symbol: '♥', red: true },
+                { key: 'diamond', symbol: '♦', red: true },
+                { key: 'club', symbol: '♣', red: false }
+            ];
+
+            const pigsGameplayShell = document.getElementById('pigsGameplayShell');
+            const pigsBrandGroup = document.querySelector('.pigs-brand-group');
+            const pigsTurnPill = Portal.Multi.ensureTurnPill(pigsBrandGroup);
+            const pigsRemainMeta = document.getElementById('pigsRemainMeta');
+            const pigsScoreRail = document.getElementById('pigsScoreRail');
+            const pigsArenaStage = document.getElementById('pigsArenaStage');
+            const pigsFeedbackToast = document.getElementById('pigsFeedbackToast');
+            const pigsRingLayer = document.getElementById('pigsRingLayer');
+            const pigsPileStack = document.getElementById('pigsPileStack');
+            const pigsPileCaption = document.getElementById('pigsPileCaption');
+            const pigsFlightLayer = document.getElementById('pigsFlightLayer');
+
+            const initParams = Portal.parsePortalParams();
+            const initialHumans = initParams.playerNames.slice(0, initParams.playerCount);
+            const resolvedHumans = initialHumans.length ? initialHumans.slice(0, 4) : ['プレイヤー1'];
+
+            // 対局状態
+            let ringCards = [];
+            let ringEls = [];
+            let centerPile = [];
+            let players = [];
+            let scoreCardEls = [];
+            let currentTurn = 0;
+            let isBusy = false;
+            let isGameOver = false;
+            let activeTimers = [];
+            let toastTimer = null;
+            let lastRenderedPileKey = '';
+            let audioCtx = null;
+            let pigsOpSeq = 0;
+            const pigsHandledOpIds = new Set();
+
+            function clearAllGameTimers() {
+                activeTimers.forEach((id) => window.clearTimeout(id));
+                activeTimers = [];
+                if (pigsFlightLayer) {
+                    pigsFlightLayer.innerHTML = '';
+                }
+                if (toastTimer) {
+                    window.clearTimeout(toastTimer);
+                    toastTimer = null;
+                }
+                if (shell) shell.clearFinishTimers();
+            }
+
+            const shell = window.PortalGameShell.mount({
+                gameId: 'pigstail',
+                description: '輪のように並べたトランプを1枚ずつめくって中央に出し、直前のカードと同じマーク・数字を出さないよう回避するトランプゲームです。引き取った枚数が最も少ないプレイヤーが勝ち！',
+                howToPlayItems: [
+                    { heading: '1. 輪から1枚めくる', body: '自分の番に、輪のように並んだ裏向きのトランプから好きなカードを1枚選んで中央に出します。' },
+                    { heading: '2. マーク・数字が一致すると引き取り', body: '直前に中央に出されたカードと同じマーク（または同じ数字）が出ると、中央に溜まったカードをすべて引き取ります。' },
+                    { heading: '3. 少ない枚数が勝ち', body: 'すべてのカードがめくられた時点で終了し、引き取った枚数が最も少ないプレイヤーが勝利します。' }
+                ],
+                rulesItems: [
+                    { heading: '【セーフ判定】', body: '直前の中央カードとマークも数字も異なればセーフとなり、次のプレイヤーへ手番が移ります。' },
+                    { heading: '【引き取り判定】', body: '同じマークまたは同じ数字が出るとアウトになり、中央の束をすべて自分の手札として引き取ります。' },
+                    { heading: '【勝敗の決定】', body: '場のカードが0枚になった時点で終了し、引き取った枚数が最も少ないプレイヤーが1位になります。' }
+                ],
+                gameplayShellId: 'pigsGameplayShell',
+                hamburgerButtonId: 'btnPigsHamburger',
+                lowestScoreWins: true,
+                playerConfig: {
+                    capacityNote: '遊べる人数: 2〜4人（1人時はCPU対戦）',
+                    capacityTag: '固定',
+                    maxPlayers: 4,
+                    enforceCpuWhenSingle: true,
+                    defaultCpuLevel: 3,
+                    initialRegisteredPlayers: resolvedHumans,
+                    initialCpuLevels: resolvedHumans.length === 1 ? [3] : []
+                },
+                initialRules: {
+                    deckSize: 52,
+                    penaltyRule: 'suitOrRank',
+                    turnOrder: 'seq'
+                },
+                ruleFields: [
+                    {
+                        id: 'deckSizeSelect',
+                        key: 'deckSize',
+                        label: '使用カード枚数',
+                        valueType: 'number',
+                        options: [
+                            { value: '28', label: '28枚（ショートゲーム）' },
+                            { value: '36', label: '36枚（ミドルゲーム）' },
+                            { value: '52', label: '52枚（フルデッキ）' }
+                        ]
+                    },
+                    {
+                        id: 'penaltyRuleSelect',
+                        key: 'penaltyRule',
+                        label: '引き取り条件',
+                        options: [
+                            { value: 'suitOrRank', label: '同じマーク または 同じ数字（標準）' },
+                            { value: 'suitOnly', label: '同じマークのみ' }
+                        ]
+                    },
+                    {
+                        id: 'turnOrderSelect',
+                        key: 'turnOrder',
+                        label: '手番順',
+                        options: [
+                            { value: 'seq', label: '登録順（1Pから）' },
+                            { value: 'rand', label: 'ランダム' }
+                        ]
+                    }
+                ],
+                confirmSettingsToast: (cfg) => `設定を保存しました（${cfg.deckSize}枚 / ${cfg.registeredPlayers.length + cfg.cpuLevels.length}人）。`,
+                ruleSaveToast: (cfg) => `ルール設定を更新しました（${cfg.deckSize}枚）。`,
+                onStartGame: (cfg, ctx) => startPigsMatch(cfg, ctx),
+                onPlayAgain: (cfg, ctx) => startPigsMatch(cfg, ctx),
+                onQuitGame: clearAllGameTimers,
+                quitToast: 'ゲームを終了し、試合データを破棄しました。',
+                returnToLobbyToast: 'ゲーム選択画面へ戻りました。',
+                multiplayer: {
+                    finishOverlayIds: {
+                        endNoticeOverlayId: 'pigsGameEndNoticeOverlay',
+                        endNoticeBoxId: 'pigsGameEndNoticeBox',
+                        winnerOverlayId: 'pigsWinnerOverlay',
+                        winnerBoxId: 'pigsWinnerBox',
+                        winnerTextId: 'pigsWinnerText',
+                        delayMs: 250,
+                        endNoticeDurationMs: 980,
+                        winnerDurationMs: 1670
+                    },
+                    applySnapshot: (match, cfg) => {
+                        if (match?.snapshot?.data) {
+                            restorePigsSnapshot(match.snapshot.data, cfg);
+                        }
+                    },
+                    onAction: (act, ctx) => {
+                        const p = act?.payload || {};
+                        if (p._opId && pigsHandledOpIds.has(p._opId)) {
+                            if (!ctx?.isReplay) return;
+                        }
+                        if (p._opId) pigsHandledOpIds.add(p._opId);
+                        if (act.actionType === 'pick') {
+                            const idx = Number(p.idx);
+                            if (ctx?.isReplay) applyPigsPickInstant(idx);
+                            else pickRingCard(idx, { fromRemote: true });
+                        }
+                    },
+                    onRoomState: () => {
+                        updateHud(false);
+                    }
+                }
+            });
+
+            function playPigsSound(kind) {
+                try {
+                    const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioContextCtor) return;
+                    if (!audioCtx) audioCtx = new AudioContextCtor();
+                    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+                    const now = audioCtx.currentTime;
+
+                    if (kind === 'safe') {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(420, now);
+                        osc.frequency.exponentialRampToValueAtTime(660, now + 0.07);
+                        gain.gain.setValueAtTime(0.08, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.085);
+                    } else if (kind === 'penalty') {
+                        [310, 210].forEach((freq, idx) => {
+                            const osc = audioCtx.createOscillator();
+                            const gain = audioCtx.createGain();
+                            osc.type = 'sawtooth';
+                            osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+                            gain.gain.setValueAtTime(0.06, now + idx * 0.09);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.16);
+                            osc.connect(gain);
+                            gain.connect(audioCtx.destination);
+                            osc.start(now + idx * 0.09);
+                            osc.stop(now + idx * 0.09 + 0.17);
+                        });
+                    } else if (kind === 'win') {
+                        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+                            const osc = audioCtx.createOscillator();
+                            const gain = audioCtx.createGain();
+                            osc.type = 'sine';
+                            osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+                            gain.gain.setValueAtTime(0.1, now + idx * 0.08);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.25);
+                            osc.connect(gain);
+                            gain.connect(audioCtx.destination);
+                            osc.start(now + idx * 0.08);
+                            osc.stop(now + idx * 0.08 + 0.26);
+                        });
+                    }
+                } catch (_) {}
+            }
+
+            function scheduleTimer(fn, delayMs) {
+                const id = window.setTimeout(() => {
+                    activeTimers = activeTimers.filter((t) => t !== id);
+                    fn();
+                }, delayMs);
+                activeTimers.push(id);
+                return id;
+            }
+
+            function makePigsOpId() {
+                pigsOpSeq += 1;
+                return `${shell.getMySeat()}-${Date.now()}-${pigsOpSeq}`;
+            }
+
+            function canLocalHumanActPigs() {
+                const active = players[currentTurn];
+                if (isGameOver || isBusy || !active || active.isCpu) return false;
+                return shell.canActSeat(active.seatIndex);
+            }
+
+            function shuffleArray(arr, rng = Math.random) {
+                const copy = arr.slice();
+                for (let i = copy.length - 1; i > 0; i--) {
+                    const j = Math.floor(rng() * (i + 1));
+                    const tmp = copy[i];
+                    copy[i] = copy[j];
+                    copy[j] = tmp;
+                }
+                return copy;
+            }
+
+            function showArenaFeedback(text, isPenalty) {
+                pigsFeedbackToast.textContent = text;
+                pigsFeedbackToast.classList.toggle('is-penalty', Boolean(isPenalty));
+                pigsFeedbackToast.classList.add('is-visible');
+                if (toastTimer) window.clearTimeout(toastTimer);
+                toastTimer = window.setTimeout(() => {
+                    pigsFeedbackToast.classList.remove('is-visible');
+                }, 1300);
+            }
+
+            function buildParticipantsForMatch(cfg, rng = Math.random) {
+                const list = cfg.registeredPlayers.map((name, idx) => ({
+                    name,
+                    isCpu: false,
+                    cpuLevel: 0,
+                    seatIndex: idx
+                }));
+                cfg.cpuLevels.forEach((lv, idx) => {
+                    list.push({
+                        name: `CPU${idx + 1}(Lv.${lv})`,
+                        isCpu: true,
+                        cpuLevel: lv,
+                        seatIndex: list.length
+                    });
+                });
+                if (list.length < 2) {
+                    list.push({
+                        name: 'CPU1(Lv.3)',
+                        isCpu: true,
+                        cpuLevel: 3,
+                        seatIndex: list.length
+                    });
+                }
+                const ordered = cfg.turnOrder === 'rand'
+                    ? shuffleArray(list.slice(0, 4), rng)
+                    : list.slice(0, 4);
+
+                return ordered.map((p, idx) => ({
+                    id: idx,
+                    seatIndex: p.seatIndex,
+                    name: p.name,
+                    isCpu: p.isCpu,
+                    cpuLevel: p.cpuLevel,
+                    accent: PLAYER_ACCENTS[idx % PLAYER_ACCENTS.length],
+                    score: 0
+                }));
+            }
+
+            function buildDeck(deckSize, rng = Math.random) {
+                const full = [];
+                SUITS.forEach((suit) => {
+                    RANKS.forEach((rank) => {
+                        full.push({
+                            rank,
+                            suitKey: suit.key,
+                            suit: suit.symbol,
+                            isRed: suit.red,
+                            picked: false
+                        });
+                    });
+                });
+                const shuffled = shuffleArray(full, rng);
+                return shuffled.slice(0, Math.min(52, Math.max(20, deckSize)));
+            }
+
+            function buildScoreRail() {
+                pigsScoreRail.innerHTML = '';
+                scoreCardEls = players.map((player, idx) => {
+                    const card = document.createElement('aside');
+                    card.className = 'pigs-player-card' + (!isGameOver && idx === currentTurn ? ' is-active-turn' : '');
+                    card.style.setProperty('--turn-accent', player.accent);
+                    card.setAttribute('aria-label', `${player.name}の引き取り枚数`);
+
+                    const meta = document.createElement('div');
+                    meta.className = 'pigs-player-meta';
+
+                    const swatch = document.createElement('span');
+                    swatch.className = 'pigs-player-swatch';
+                    swatch.setAttribute('aria-hidden', 'true');
+
+                    const nameEl = document.createElement('span');
+                    nameEl.className = 'pigs-player-name';
+                    nameEl.textContent = player.name;
+
+                    meta.append(swatch, nameEl);
+
+                    const scoreBox = document.createElement('div');
+                    scoreBox.className = 'pigs-player-score';
+                    const scoreNumEl = document.createElement('span');
+                    scoreNumEl.className = 'pigs-score-num';
+                    scoreNumEl.textContent = String(player.score);
+                    const scoreUnitEl = document.createElement('span');
+                    scoreUnitEl.className = 'pigs-score-unit';
+                    scoreUnitEl.textContent = '枚';
+                    scoreBox.append(scoreNumEl, scoreUnitEl);
+
+                    card.append(meta, scoreBox);
+                    pigsScoreRail.appendChild(card);
+                    return { card, scoreNumEl };
+                });
+            }
+
+            function patchScoreRail() {
+                if (scoreCardEls.length !== players.length) {
+                    buildScoreRail();
+                    return;
+                }
+                players.forEach((player, idx) => {
+                    const entry = scoreCardEls[idx];
+                    entry.card.classList.toggle('is-active-turn', !isGameOver && idx === currentTurn);
+                    const scoreStr = String(player.score);
+                    if (entry.scoreNumEl.textContent !== scoreStr) {
+                        entry.scoreNumEl.textContent = scoreStr;
+                    }
+                });
+            }
+
+            function createFaceCardElement(card, extraClass) {
+                const cardEl = document.createElement('div');
+                cardEl.className = `pigs-face-card${card.isRed ? ' is-red' : ''}${extraClass ? ` ${extraClass}` : ''}`;
+                cardEl.innerHTML = `
+                    <div class="pigs-corner">
+                        <span class="pigs-corner-rank">${card.rank}</span>
+                        <span class="pigs-corner-suit">${card.suit}</span>
+                    </div>
+                    <div class="pigs-center-suit" aria-hidden="true">${card.suit}</div>
+                    <div class="pigs-corner pigs-corner--bottom" aria-hidden="true">
+                        <span class="pigs-corner-rank">${card.rank}</span>
+                        <span class="pigs-corner-suit">${card.suit}</span>
+                    </div>
+                `;
+                return cardEl;
+            }
+
+            function renderCenterPile(isPenaltyFlash) {
+                pigsPileCaption.textContent = `場札: ${centerPile.length}枚`;
+                const topCard = centerPile.length > 0 ? centerPile[centerPile.length - 1] : null;
+                const pileKey = topCard
+                    ? `${centerPile.length}:${topCard.suitKey}:${topCard.rank}:${isPenaltyFlash ? 1 : 0}`
+                    : 'empty';
+                if (pileKey === lastRenderedPileKey) {
+                    return;
+                }
+                lastRenderedPileKey = pileKey;
+
+                pigsPileStack.innerHTML = '';
+
+                if (!topCard) {
+                    const empty = document.createElement('div');
+                    empty.className = 'pigs-pile-empty';
+                    empty.textContent = '場札なし';
+                    pigsPileStack.appendChild(empty);
+                    return;
+                }
+
+                const stackLayers = Math.min(3, centerPile.length - 1);
+                for (let i = stackLayers; i >= 1; i--) {
+                    const under = document.createElement('div');
+                    under.className = 'pigs-pile-underlay';
+                    under.style.transform = `translate(${-i * 3}px, ${i * 2.5}px) rotate(${(i % 2 === 0 ? 1 : -1) * i * 2}deg)`;
+                    pigsPileStack.appendChild(under);
+                }
+
+                const cardEl = createFaceCardElement(topCard, isPenaltyFlash ? 'is-penalty' : '');
+                pigsPileStack.appendChild(cardEl);
+            }
+
+            function updateRemainMeta() {
+                const remaining = ringCards.filter((c) => !c.picked).length;
+                pigsRemainMeta.textContent = `残り ${remaining}枚`;
+            }
+
+            function updateHud(isPenaltyFlash) {
+                patchScoreRail();
+                renderCenterPile(isPenaltyFlash);
+                updateRemainMeta();
+                const active = players[currentTurn];
+                Portal.Multi.renderTurnPill(pigsTurnPill, {
+                    activeSeat: active?.seatIndex,
+                    activeName: active?.name,
+                    isCpu: Boolean(active?.isCpu),
+                    gameOver: isGameOver
+                });
+            }
+
+            function layoutRingCards() {
+                if (!ringEls.length) return;
+                const rect = pigsArenaStage.getBoundingClientRect();
+                const W = Math.max(280, rect.width);
+                const H = Math.max(260, rect.height);
+                const total = ringCards.length;
+                const isNarrow = W < 680;
+
+                const cardW = isNarrow
+                    ? Math.max(28, Math.min(44, Math.round(W * 0.088)))
+                    : Math.max(38, Math.min(54, Math.round(Math.min(W, H) * 0.095)));
+                const cardH = Math.round(cardW * 1.4);
+
+                const centerCardW = isNarrow ? Math.max(66, Math.round(W * 0.18)) : Math.max(82, Math.round(Math.min(W, H) * 0.165));
+                const centerCardH = Math.round(centerCardW * 1.4);
+                pigsArenaStage.style.setProperty('--center-card-w', `${centerCardW}px`);
+                pigsArenaStage.style.setProperty('--center-card-h', `${centerCardH}px`);
+                pigsArenaStage.style.setProperty('--center-rank-size', `${Math.max(15, Math.round(centerCardW * 0.22))}px`);
+                pigsArenaStage.style.setProperty('--center-mini-suit-size', `${Math.max(11, Math.round(centerCardW * 0.16))}px`);
+                pigsArenaStage.style.setProperty('--center-big-suit-size', `${Math.max(26, Math.round(centerCardW * 0.44))}px`);
+                pigsRingLayer.style.setProperty('--ring-card-radius', `${Math.max(4, Math.round(cardW * 0.14))}px`);
+
+                const cx = W / 2;
+                const cy = H / 2;
+                const padX = cardW * 0.72 + 10;
+                const padY = cardH * 0.72 + 10;
+                const outerRx = Math.max(90, cx - padX);
+                const outerRy = Math.max(95, cy - padY);
+
+                const useDoubleRing = isNarrow && total > 30;
+                const outerCount = useDoubleRing ? Math.ceil(total * 0.6) : total;
+                const innerCount = total - outerCount;
+                const innerRx = Math.max(centerCardW * 0.88 + cardW * 0.55, outerRx * 0.66);
+                const innerRy = Math.max(centerCardH * 0.78 + cardH * 0.52, outerRy * 0.66);
+
+                ringEls.forEach((btn, idx) => {
+                    const isOuter = !useDoubleRing || idx < outerCount;
+                    const ringIndex = isOuter ? idx : idx - outerCount;
+                    const countInRing = isOuter ? outerCount : innerCount;
+                    const rx = isOuter ? outerRx : innerRx;
+                    const ry = isOuter ? outerRy : innerRy;
+                    const angle = (ringIndex / countInRing) * Math.PI * 2 - Math.PI / 2;
+                    const x = cx + rx * Math.cos(angle) - cardW / 2;
+                    const y = cy + ry * Math.sin(angle) - cardH / 2;
+                    const rotDeg = (angle * 180) / Math.PI + 90;
+
+                    btn.style.width = `${cardW}px`;
+                    btn.style.height = `${cardH}px`;
+                    btn.style.left = `${x.toFixed(1)}px`;
+                    btn.style.top = `${y.toFixed(1)}px`;
+                    btn.style.zIndex = String(10 + (idx % 20));
+                    btn.style.transform = `rotate(${rotDeg.toFixed(1)}deg)`;
+                    btn.dataset.rotDeg = rotDeg.toFixed(1);
+                });
+            }
+
+            function renderRingElements() {
+                pigsRingLayer.innerHTML = '';
+                const frag = document.createDocumentFragment();
+                ringEls = ringCards.map((_, idx) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'pigs-ring-card';
+                    btn.setAttribute('aria-label', `場のカード ${idx + 1}`);
+                    btn.innerHTML = '<div class="pigs-ring-card-pattern"></div>';
+                    btn.addEventListener('click', () => handleHumanPick(idx));
+                    frag.appendChild(btn);
+                    return btn;
+                });
+                pigsRingLayer.appendChild(frag);
+                layoutRingCards();
+            }
+
+            function isPenaltyMatch(prevCard, nextCard) {
+                if (!prevCard || !nextCard) return false;
+                if (shell.getConfig().penaltyRule === 'suitOnly') {
+                    return prevCard.suitKey === nextCard.suitKey;
+                }
+                return prevCard.suitKey === nextCard.suitKey || prevCard.rank === nextCard.rank;
+            }
+
+            function handleHumanPick(idx) {
+                if (!canLocalHumanActPigs()) return;
+                pickRingCard(idx);
+            }
+
+            function normalizeDeg(deg) {
+                let d = ((deg % 360) + 360) % 360;
+                if (d > 180) d -= 360;
+                return d;
+            }
+
+            function animateCardToCenter(btn, card, onArrive) {
+                const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                if (reduceMotion || !pigsFlightLayer) {
+                    onArrive();
+                    return;
+                }
+
+                const stageRect = pigsArenaStage.getBoundingClientRect();
+                const btnRect = btn.getBoundingClientRect();
+                const pileRect = pigsPileStack.getBoundingClientRect();
+                const baseW = pileRect.width || 84;
+                const baseH = pileRect.height || 118;
+                const startW = btn.offsetWidth || btnRect.width || 44;
+                const startScale = Math.max(0.25, startW / baseW);
+                const startCx = btnRect.left + btnRect.width / 2 - stageRect.left;
+                const startCy = btnRect.top + btnRect.height / 2 - stageRect.top;
+                const endCx = pileRect.left + pileRect.width / 2 - stageRect.left;
+                const endCy = pileRect.top + pileRect.height / 2 - stageRect.top;
+                const startRot = normalizeDeg(Number(btn.dataset.rotDeg) || 0);
+
+                const flyWrap = document.createElement('div');
+                flyWrap.className = 'pigs-flying-card';
+                flyWrap.style.width = `${baseW}px`;
+                flyWrap.style.height = `${baseH}px`;
+                flyWrap.style.transform = `translate3d(${(startCx - baseW / 2).toFixed(1)}px, ${(startCy - baseH / 2).toFixed(1)}px, 0) rotate(${startRot.toFixed(1)}deg) scale(${startScale.toFixed(4)})`;
+
+                const inner = document.createElement('div');
+                inner.className = 'pigs-flying-card-inner';
+
+                const backFace = document.createElement('div');
+                backFace.className = 'pigs-flying-face pigs-flying-back';
+                backFace.innerHTML = '<div class="pigs-ring-card-pattern"></div>';
+
+                const frontFace = createFaceCardElement(card, 'pigs-flying-face pigs-flying-front');
+
+                inner.append(backFace, frontFace);
+                flyWrap.appendChild(inner);
+                pigsFlightLayer.appendChild(flyWrap);
+
+                void flyWrap.offsetWidth;
+
+                let settled = false;
+                const finishFlight = () => {
+                    if (settled) return;
+                    settled = true;
+                    flyWrap.removeEventListener('transitionend', onTransitionEnd);
+                    onArrive();
+                    flyWrap.remove();
+                };
+                const onTransitionEnd = (e) => {
+                    if (e.target === flyWrap && e.propertyName === 'transform') {
+                        finishFlight();
+                    }
+                };
+                flyWrap.addEventListener('transitionend', onTransitionEnd);
+
+                window.requestAnimationFrame(() => {
+                    flyWrap.classList.add('is-moving');
+                    flyWrap.style.transform = `translate3d(${(endCx - baseW / 2).toFixed(1)}px, ${(endCy - baseH / 2).toFixed(1)}px, 0) rotate(0deg) scale(1)`;
+                });
+
+                scheduleTimer(finishFlight, 390);
+            }
+
+            function buildPigsSnapshotData() {
+                return {
+                    players: players.map((p) => ({ ...p })),
+                    ringCards: ringCards.map((c) => ({ ...c })),
+                    centerPile: centerPile.map((c) => ({ ...c })),
+                    currentTurn,
+                    isGameOver
+                };
+            }
+
+            function restorePigsSnapshot(snap, cfg) {
+                clearAllGameTimers();
+                pigsHandledOpIds.clear();
+                lastRenderedPileKey = '';
+                players = Array.isArray(snap.players)
+                    ? snap.players.map((p, idx) => ({
+                        id: p.id ?? idx,
+                        seatIndex: p.seatIndex ?? idx,
+                        name: p.name,
+                        isCpu: Boolean(p.isCpu),
+                        cpuLevel: Number(p.cpuLevel) || 0,
+                        accent: p.accent || PLAYER_ACCENTS[idx % PLAYER_ACCENTS.length],
+                        score: Number(p.score) || 0
+                    }))
+                    : buildParticipantsForMatch(cfg || shell.getConfig());
+                ringCards = Array.isArray(snap.ringCards) ? snap.ringCards.map((c) => ({ ...c })) : [];
+                centerPile = Array.isArray(snap.centerPile) ? snap.centerPile.map((c) => ({ ...c })) : [];
+                currentTurn = Number(snap.currentTurn) || 0;
+                isBusy = false;
+                isGameOver = Boolean(snap.isGameOver);
+                scoreCardEls = [];
+                pigsFeedbackToast.classList.remove('is-visible');
+                document.getElementById('pigsGameEndNoticeOverlay').classList.add('hidden');
+                document.getElementById('pigsWinnerOverlay').classList.add('hidden');
+                renderRingElements();
+                ringCards.forEach((card, idx) => {
+                    const btn = ringEls[idx];
+                    if (card.picked && btn) {
+                        btn.disabled = true;
+                        btn.classList.add('is-picked');
+                    }
+                });
+                buildScoreRail();
+                updateHud(false);
+                window.requestAnimationFrame(() => layoutRingCards());
+            }
+
+            function applyPigsPickInstant(idx) {
+                const card = ringCards[idx];
+                const btn = ringEls[idx];
+                if (!card || !btn || card.picked) return;
+                card.picked = true;
+                btn.disabled = true;
+                btn.classList.add('is-picked');
+                const prevTop = centerPile.length > 0 ? centerPile[centerPile.length - 1] : null;
+                const hitPenalty = isPenaltyMatch(prevTop, card);
+                centerPile.push(card);
+                if (hitPenalty) {
+                    players[currentTurn].score += centerPile.length;
+                    centerPile = [];
+                }
+                if (ringCards.every((c) => c.picked)) {
+                    isGameOver = true;
+                } else {
+                    currentTurn = (currentTurn + 1) % players.length;
+                }
+                updateHud(false);
+            }
+
+            function pickRingCard(idx, opts = {}) {
+                const card = ringCards[idx];
+                const btn = ringEls[idx];
+                if (!card || !btn || card.picked) return;
+
+                isBusy = true;
+                card.picked = true;
+                btn.disabled = true;
+                btn.classList.add('is-picked');
+                updateRemainMeta();
+
+                const willAllBePicked = ringCards.every((c) => c.picked);
+                const nextTurnIdx = willAllBePicked ? currentTurn : (currentTurn + 1) % players.length;
+                if (shell.isMulti() && !opts.fromRemote) {
+                    const opId = makePigsOpId();
+                    pigsHandledOpIds.add(opId);
+                    shell.sendAction('pick', { idx, _opId: opId }, {
+                        isCpuAction: Boolean(opts.isCpuMove),
+                        nextActiveTurnSeat: players[nextTurnIdx]?.seatIndex ?? 0
+                    });
+                }
+
+                animateCardToCenter(btn, card, () => {
+                    if (isGameOver) return;
+                    const prevTop = centerPile.length > 0 ? centerPile[centerPile.length - 1] : null;
+                    const hitPenalty = isPenaltyMatch(prevTop, card);
+                    centerPile.push(card);
+
+                    if (hitPenalty) {
+                        const takenCount = centerPile.length;
+                        const active = players[currentTurn];
+                        playPigsSound('penalty');
+                        updateHud(true);
+                        showArenaFeedback(`${active.name} が ${takenCount}枚引き取り！`, true);
+
+                        scheduleTimer(() => {
+                            if (isGameOver) return;
+                            active.score += takenCount;
+                            centerPile = [];
+                            const allPicked = ringCards.every((c) => c.picked);
+                            if (allPicked) {
+                                isGameOver = true;
+                                isBusy = false;
+                                updateHud(false);
+                                if (shell.isMulti() && shell.isHost()) {
+                                    shell.syncSnapshot(buildPigsSnapshotData(), players[currentTurn]?.seatIndex ?? 0);
+                                }
+                                triggerFinishSequence();
+                                return;
+                            }
+                            currentTurn = (currentTurn + 1) % players.length;
+                            isBusy = false;
+                            updateHud(false);
+                            if (shell.isMulti() && shell.isHost()) {
+                                shell.syncSnapshot(buildPigsSnapshotData(), players[currentTurn]?.seatIndex ?? 0);
+                            }
+                            if (players[currentTurn]?.isCpu && shell.shouldRunCpu(players[currentTurn].seatIndex)) {
+                                scheduleCpuTurn();
+                            }
+                        }, 860);
+                    } else {
+                        playPigsSound('safe');
+                        updateHud(false);
+
+                        const allPicked = ringCards.every((c) => c.picked);
+                        if (allPicked) {
+                            isGameOver = true;
+                            isBusy = false;
+                            if (shell.isMulti() && shell.isHost()) {
+                                shell.syncSnapshot(buildPigsSnapshotData(), players[currentTurn]?.seatIndex ?? 0);
+                            }
+                            triggerFinishSequence();
+                            return;
+                        }
+
+                        scheduleTimer(() => {
+                            if (isGameOver) return;
+                            currentTurn = (currentTurn + 1) % players.length;
+                            isBusy = false;
+                            updateHud(false);
+                            if (shell.isMulti() && shell.isHost()) {
+                                shell.syncSnapshot(buildPigsSnapshotData(), players[currentTurn]?.seatIndex ?? 0);
+                            }
+                            if (players[currentTurn]?.isCpu && shell.shouldRunCpu(players[currentTurn].seatIndex)) {
+                                scheduleCpuTurn();
+                            }
+                        }, 280);
+                    }
+                });
+            }
+
+            function scheduleCpuTurn() {
+                if (isGameOver || isBusy || !players[currentTurn]?.isCpu) return;
+                if (!shell.shouldRunCpu(players[currentTurn].seatIndex)) return;
+                const turnOwner = currentTurn;
+                scheduleTimer(() => {
+                    if (isGameOver || isBusy || currentTurn !== turnOwner) return;
+                    if (!shell.shouldRunCpu(players[currentTurn]?.seatIndex)) return;
+                    const available = [];
+                    ringCards.forEach((c, idx) => {
+                        if (!c.picked) available.push(idx);
+                    });
+                    if (!available.length) return;
+                    const chosenIdx = available[Math.floor(Math.random() * available.length)];
+                    pickRingCard(chosenIdx, { isCpuMove: true });
+                }, 560);
+            }
+
+            function triggerFinishSequence() {
+                clearAllGameTimers();
+                const minScore = Math.min(...players.map((p) => p.score));
+                const winners = players.filter((p) => p.score === minScore);
+                const winnerMessage = winners.length > 1
+                    ? '引き分け!'
+                    : `${winners[0].name}の勝ち!`;
+
+                shell.showFinishSequence({
+                    delayMs: 900,
+                    endNoticeOverlayId: 'pigsGameEndNoticeOverlay',
+                    endNoticeBoxId: 'pigsGameEndNoticeBox',
+                    winnerOverlayId: 'pigsWinnerOverlay',
+                    winnerBoxId: 'pigsWinnerBox',
+                    winnerTextId: 'pigsWinnerText',
+                    winnerMessage,
+                    endNoticeDurationMs: 980,
+                    winnerDurationMs: 1670,
+                    onBeforeNotice: () => playPigsSound('win'),
+                    scores: players.map((p) => ({
+                        name: p.name,
+                        points: p.score,
+                        unit: '枚'
+                    }))
+                });
+            }
+
+            function startPigsMatch(cfg, ctx) {
+                const activeCfg = cfg || shell.getConfig();
+                clearAllGameTimers();
+                pigsHandledOpIds.clear();
+                lastRenderedPileKey = '';
+                const rng = ctx?.match?.seed ? Portal.Multi.createSeededRng(ctx.match.seed) : Math.random;
+                players = buildParticipantsForMatch(activeCfg, rng);
+                scoreCardEls = [];
+                ringCards = buildDeck(activeCfg.deckSize, rng);
+                centerPile = [];
+                currentTurn = 0;
+                isBusy = false;
+                isGameOver = false;
+
+                pigsFeedbackToast.classList.remove('is-visible');
+                document.getElementById('pigsGameEndNoticeOverlay').classList.add('hidden');
+                document.getElementById('pigsWinnerOverlay').classList.add('hidden');
+                renderRingElements();
+                buildScoreRail();
+                updateHud(false);
+
+                if (shell.isMulti() && shell.isHost()) {
+                    shell.syncSnapshot(buildPigsSnapshotData(), players[currentTurn]?.seatIndex ?? 0);
+                }
+
+                window.requestAnimationFrame(() => {
+                    layoutRingCards();
+                    if (players[currentTurn]?.isCpu && shell.shouldRunCpu(players[currentTurn].seatIndex)) {
+                        scheduleCpuTurn();
+                    }
+                });
+            }
+
+            window.addEventListener('resize', () => {
+                if (pigsGameplayShell.classList.contains('is-active')) {
+                    layoutRingCards();
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

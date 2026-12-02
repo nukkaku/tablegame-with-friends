@@ -75,6 +75,8 @@ interface Particle {
   y: number;
   vx: number;
   vy: number;
+  perpNormX: number;
+  perpNormY: number;
   rotation: number;
   rotationVel: number;
   wavePhase: number;
@@ -106,10 +108,11 @@ export function BackgroundIconsLayer({ variant = 'start' }: BackgroundIconsLayer
     const particles: Particle[] = [];
     let lastFrameTime: number | null = null;
     let rafId = 0;
+    let vw = window.innerWidth;
+    let vh = window.innerHeight;
+    let isDocHidden = Boolean(document.hidden);
 
     const resetParticle = (item: Particle, scatterInsideViewport: boolean) => {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
       const vec = STREAM_VECTORS[Math.floor(Math.random() * STREAM_VECTORS.length)];
       const size = Math.round(randBetween(minSize, maxSize));
       const speed = randBetween(26, 62);
@@ -121,8 +124,10 @@ export function BackgroundIconsLayer({ variant = 'start' }: BackgroundIconsLayer
       const waveAmp = randBetween(8, 18);
 
       const norm = Math.hypot(vec.dx, vec.dy) || 1;
-      const vx = (vec.dx / norm) * speed;
-      const vy = (vec.dy / norm) * speed;
+      const dirX = vec.dx / norm;
+      const dirY = vec.dy / norm;
+      const vx = dirX * speed;
+      const vy = dirY * speed;
 
       const pad = size + 52;
       let x = randBetween(-pad, vw + pad);
@@ -144,6 +149,8 @@ export function BackgroundIconsLayer({ variant = 'start' }: BackgroundIconsLayer
       item.y = y;
       item.vx = vx;
       item.vy = vy;
+      item.perpNormX = -dirY;
+      item.perpNormY = dirX;
       item.rotation = rotation;
       item.rotationVel = rotationVel;
       item.wavePhase = wavePhase;
@@ -157,26 +164,20 @@ export function BackgroundIconsLayer({ variant = 'start' }: BackgroundIconsLayer
     };
 
     const renderParticle = (item: Particle) => {
-      const perpX = -item.vy;
-      const perpY = item.vx;
-      const perpLen = Math.hypot(perpX, perpY) || 1;
       const offset = Math.sin(item.age * item.waveFreq + item.wavePhase) * item.waveAmp;
-
-      const drawX = item.x + (perpX / perpLen) * offset;
-      const drawY = item.y + (perpY / perpLen) * offset;
+      const drawX = item.x + item.perpNormX * offset;
+      const drawY = item.y + item.perpNormY * offset;
 
       item.el.style.transform = `translate3d(${drawX.toFixed(1)}px, ${drawY.toFixed(1)}px, 0) rotate(${item.rotation.toFixed(1)}deg)`;
     };
 
     const isOutside = (item: Particle) => {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
       const bound = item.size + 120;
       return item.x < -bound || item.x > vw + bound || item.y < -bound || item.y > vh + bound;
     };
 
     layer.innerHTML = '';
-    const total = window.innerWidth < 640 ? 14 : 22;
+    const total = vw < 640 ? 14 : 22;
     for (let i = 0; i < total; i++) {
       const el = document.createElement('div');
       el.className = 'stream-icon';
@@ -190,6 +191,8 @@ export function BackgroundIconsLayer({ variant = 'start' }: BackgroundIconsLayer
         y: 0,
         vx: 0,
         vy: 0,
+        perpNormX: 0,
+        perpNormY: 1,
         rotation: 0,
         rotationVel: 0,
         wavePhase: 0,
@@ -203,6 +206,10 @@ export function BackgroundIconsLayer({ variant = 'start' }: BackgroundIconsLayer
     }
 
     const tick = (now: number) => {
+      if (isDocHidden) {
+        rafId = 0;
+        return;
+      }
       if (lastFrameTime === null) lastFrameTime = now;
       const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
       lastFrameTime = now;
@@ -223,17 +230,37 @@ export function BackgroundIconsLayer({ variant = 'start' }: BackgroundIconsLayer
     };
 
     const handleResize = () => {
+      vw = window.innerWidth;
+      vh = window.innerHeight;
       for (let i = 0; i < particles.length; i++) {
         renderParticle(particles[i]);
       }
     };
 
+    const handleVisibilityChange = () => {
+      isDocHidden = Boolean(document.hidden);
+      if (isDocHidden) {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        lastFrameTime = null;
+      } else if (!rafId) {
+        lastFrameTime = null;
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
     window.addEventListener('resize', handleResize);
-    rafId = window.requestAnimationFrame(tick);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    if (!isDocHidden) {
+      rafId = window.requestAnimationFrame(tick);
+    }
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', handleResize);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [variant]);
 

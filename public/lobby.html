@@ -49,10 +49,115 @@
                     </div>
                 </section>
 
+                <!-- 1b. 複数台プレイ選択（ルーム作成 / 参加） -->
+                <section id="multiChoiceStep" class="step-view" aria-label="複数台で遊ぶメニュー">
+                    <div class="screen-header">
+                        <h1 class="sub-screen-title">複数台で遊ぶ</h1>
+                    </div>
+                    <div class="mode-choice-list">
+                        <button type="button" id="openCreateRoomBtn" class="mode-choice-btn mode-choice-btn--single">
+                            ルームを作成
+                        </button>
+                        <button type="button" id="openJoinRoomBtn" class="mode-choice-btn mode-choice-btn--multi">
+                            ルームに参加
+                        </button>
+                    </div>
+                </section>
+
+                <!-- 1c. ルーム作成画面（ホスト） -->
+                <section id="multiCreateStep" class="step-view" aria-label="ルーム作成画面">
+                    <div class="screen-header">
+                        <h1 class="sub-screen-title">ルームを作成</h1>
+                    </div>
+                    <form id="multiCreateForm" class="multi-form-card" novalidate>
+                        <div class="setup-field">
+                            <label for="createRoomNameInput" class="setup-label">ルーム名</label>
+                            <input type="text" id="createRoomNameInput" class="setup-input" maxlength="24" placeholder="例：みんなで部屋 / room01" autocomplete="off">
+                        </div>
+                        <div class="setup-field">
+                            <label for="createPasscodeInput" class="setup-label">あいことば</label>
+                            <input type="text" id="createPasscodeInput" class="setup-input" maxlength="24" placeholder="例：さくら123 / abc123" autocomplete="off">
+                        </div>
+                        <div class="setup-field">
+                            <label for="createPlayerNameInput" class="setup-label">プレイヤー名</label>
+                            <input type="text" id="createPlayerNameInput" class="setup-input" maxlength="16" value="プレイヤー1" placeholder="あなたの名前" autocomplete="off">
+                        </div>
+                        <p class="multi-hint-text">ルーム名・あいことばは半角文字・全角文字のどちらも利用できます（1〜24文字）。</p>
+                        <div id="multiCreateError" class="multi-inline-error" role="alert"></div>
+                        <button type="submit" id="submitCreateRoomBtn" class="setup-submit-btn">ルームを作成する</button>
+                    </form>
+                </section>
+
+                <!-- 1d. ルーム参加画面（ゲスト） -->
+                <section id="multiJoinStep" class="step-view" aria-label="ルーム参加画面">
+                    <div class="screen-header">
+                        <h1 class="sub-screen-title">ルームに参加</h1>
+                    </div>
+                    <form id="multiJoinForm" class="multi-form-card" novalidate>
+                        <div class="setup-field">
+                            <label for="joinRoomNameInput" class="setup-label">ルーム名</label>
+                            <input type="text" id="joinRoomNameInput" class="setup-input" maxlength="24" placeholder="ホストから聞いたルーム名" autocomplete="off">
+                        </div>
+                        <div class="setup-field">
+                            <label for="joinPasscodeInput" class="setup-label">あいことば</label>
+                            <input type="text" id="joinPasscodeInput" class="setup-input" maxlength="24" placeholder="ホストから聞いたあいことば" autocomplete="off">
+                        </div>
+                        <div class="setup-field">
+                            <label for="joinPlayerNameInput" class="setup-label">プレイヤー名</label>
+                            <input type="text" id="joinPlayerNameInput" class="setup-input" maxlength="16" placeholder="例：プレイヤー2" autocomplete="off">
+                        </div>
+                        <div id="multiJoinError" class="multi-inline-error" role="alert"></div>
+                        <button type="submit" id="submitJoinRoomBtn" class="setup-submit-btn">ルームに参加する</button>
+                    </form>
+                </section>
+
+                <!-- 1e. メンバー募集・待機ロビー -->
+                <section id="multiWaitingStep" class="step-view" aria-label="メンバー募集ロビー">
+                    <div class="screen-header">
+                        <h1 class="sub-screen-title">メンバー募集中</h1>
+                    </div>
+                    <div class="multi-form-card">
+                        <div class="multi-room-summary">
+                            <div class="multi-summary-row">
+                                <span class="multi-summary-label">ルーム名</span>
+                                <span id="waitingRoomName" class="multi-summary-value">-</span>
+                            </div>
+                            <div id="waitingPasscodeRow" class="multi-summary-row" hidden>
+                                <span class="multi-summary-label">あいことば</span>
+                                <span id="waitingPasscodeValue" class="multi-passcode-chip">-</span>
+                            </div>
+                            <div class="multi-summary-row">
+                                <span class="multi-summary-label">参加人数</span>
+                                <span id="waitingMemberCount" class="multi-summary-value">1 / 6人</span>
+                            </div>
+                        </div>
+
+                        <div id="waitingMemberList" class="multi-member-list"></div>
+
+                        <div id="waitingHostControls" style="display:flex;flex-direction:column;gap:10px;" hidden>
+                            <button type="button" id="closeRecruitmentBtn" class="setup-submit-btn">募集を締め切る</button>
+                            <button type="button" id="disbandRoomBtn" class="ui-btn ui-btn--secondary" style="width:100%;min-height:48px;">ルームを解散する</button>
+                        </div>
+
+                        <div id="waitingGuestControls" style="display:flex;flex-direction:column;gap:10px;" hidden>
+                            <div class="multi-wait-banner">ホストが募集を締め切るまでお待ちください…</div>
+                            <button type="button" id="leaveRoomBtn" class="ui-btn ui-btn--secondary" style="width:100%;min-height:48px;">ルームから抜ける</button>
+                        </div>
+                    </div>
+                </section>
+
                 <!-- 2. ゲーム選択画面 -->
                 <section id="gameSelectStep" class="step-view" aria-label="ゲーム選択画面">
                     <div class="screen-header">
                         <h1 class="sub-screen-title">ゲーム選択</h1>
+                    </div>
+
+                    <div id="multiGameSelectBar" class="multi-room-bar" hidden>
+                        <span id="multiRoomBarTitle" class="multi-room-bar-title"></span>
+                        <span id="multiRoomBarMeta" class="multi-room-bar-meta"></span>
+                    </div>
+                    <div id="multiGameSelectWaitBanner" class="multi-wait-banner" style="width:min(760px,100%);margin:0 auto 14px;" hidden>
+                        ホストがゲームを選択するまでお待ちください…
                     </div>
 
                     <nav class="genre-bar-wrapper" aria-label="ゲームジャンル選択">
@@ -98,6 +203,20 @@
                                 <span>ダイスゲーム</span>
                                 <span id="diceCountBadge" class="genre-count-pill">2</span>
                             </button>
+
+                            <button
+                                type="button"
+                                id="tab-paper"
+                                class="genre-tab"
+                                role="tab"
+                                aria-selected="false"
+                                aria-controls="gamesPanel"
+                                data-genre="paper"
+                            >
+                                <span class="genre-tab-icon" aria-hidden="true">✎</span>
+                                <span>ペーパーゲーム</span>
+                                <span id="paperCountBadge" class="genre-count-pill">1</span>
+                            </button>
                         </div>
                     </nav>
 
@@ -123,11 +242,15 @@
             const GENRE_DATA = Object.fromEntries(
                 Object.entries(Portal.GENRE_LABELS).map(([id, label]) => [
                     id,
-                    { id, label, games: Portal.GAME_CATALOG.filter((game) => game.genre === id) }
+                    { id, label, games: Portal.getGamesByGenre(id) }
                 ])
             );
 
             const localSetupStep = document.getElementById('localSetupStep');
+            const multiChoiceStep = document.getElementById('multiChoiceStep');
+            const multiCreateStep = document.getElementById('multiCreateStep');
+            const multiJoinStep = document.getElementById('multiJoinStep');
+            const multiWaitingStep = document.getElementById('multiWaitingStep');
             const gameSelectStep = document.getElementById('gameSelectStep');
             const menuBackButton = document.getElementById('menuBackButton');
             const playerCountSelect = document.getElementById('playerCountSelect');
@@ -138,16 +261,59 @@
             const currentGenreHeading = document.getElementById('currentGenreHeading');
             const gamesGrid = document.getElementById('gamesGrid');
 
+            const openCreateRoomBtn = document.getElementById('openCreateRoomBtn');
+            const openJoinRoomBtn = document.getElementById('openJoinRoomBtn');
+            const multiCreateForm = document.getElementById('multiCreateForm');
+            const createRoomNameInput = document.getElementById('createRoomNameInput');
+            const createPasscodeInput = document.getElementById('createPasscodeInput');
+            const createPlayerNameInput = document.getElementById('createPlayerNameInput');
+            const multiCreateError = document.getElementById('multiCreateError');
+
+            const multiJoinForm = document.getElementById('multiJoinForm');
+            const joinRoomNameInput = document.getElementById('joinRoomNameInput');
+            const joinPasscodeInput = document.getElementById('joinPasscodeInput');
+            const joinPlayerNameInput = document.getElementById('joinPlayerNameInput');
+            const multiJoinError = document.getElementById('multiJoinError');
+
+            const waitingRoomName = document.getElementById('waitingRoomName');
+            const waitingPasscodeRow = document.getElementById('waitingPasscodeRow');
+            const waitingPasscodeValue = document.getElementById('waitingPasscodeValue');
+            const waitingMemberCount = document.getElementById('waitingMemberCount');
+            const waitingMemberList = document.getElementById('waitingMemberList');
+            const waitingHostControls = document.getElementById('waitingHostControls');
+            const waitingGuestControls = document.getElementById('waitingGuestControls');
+            const closeRecruitmentBtn = document.getElementById('closeRecruitmentBtn');
+            const disbandRoomBtn = document.getElementById('disbandRoomBtn');
+            const leaveRoomBtn = document.getElementById('leaveRoomBtn');
+
+            const multiGameSelectBar = document.getElementById('multiGameSelectBar');
+            const multiRoomBarTitle = document.getElementById('multiRoomBarTitle');
+            const multiRoomBarMeta = document.getElementById('multiRoomBarMeta');
+            const multiGameSelectWaitBanner = document.getElementById('multiGameSelectWaitBanner');
+
             document.getElementById('trumpCountBadge').textContent = String(GENRE_DATA.trump.games.length);
             document.getElementById('boardCountBadge').textContent = String(GENRE_DATA.board.games.length);
             document.getElementById('diceCountBadge').textContent = String(GENRE_DATA.dice.games.length);
+            document.getElementById('paperCountBadge').textContent = String(GENRE_DATA.paper.games.length);
 
+            const VALID_STEPS = new Set(['localSetup', 'multiChoice', 'multiCreate', 'multiJoin', 'multiWaiting', 'gameSelect']);
             const initState = Portal.parsePortalParams();
-            let menuStep = initState.step === 'gameSelect' ? 'gameSelect' : 'localSetup';
+            let menuStep = VALID_STEPS.has(initState.step) ? initState.step : 'localSetup';
             let menuPlayMode = initState.playMode;
             let menuPlayerCount = initState.playerCount;
             let menuPlayerNames = initState.playerNames.slice();
             let activeGenre = initState.activeGenre;
+
+            function setInlineError(el, message) {
+                if (!el) return;
+                if (!message) {
+                    el.textContent = '';
+                    el.classList.remove('is-visible');
+                } else {
+                    el.textContent = message;
+                    el.classList.add('is-visible');
+                }
+            }
 
             function syncParentState() {
                 const payload = {
@@ -184,14 +350,85 @@
                 }
             }
 
+            function renderWaitingLobby(room) {
+                if (!room) return;
+                waitingRoomName.textContent = room.roomName || '-';
+                const isHost = Boolean(room.me?.isHost);
+                if (isHost && room.passcode) {
+                    waitingPasscodeRow.hidden = false;
+                    waitingPasscodeValue.textContent = room.passcode;
+                } else {
+                    waitingPasscodeRow.hidden = true;
+                }
+                const members = Array.isArray(room.members) ? room.members : [];
+                waitingMemberCount.textContent = `${members.length} / 6人`;
+
+                waitingMemberList.innerHTML = '';
+                members.forEach((m) => {
+                    const row = document.createElement('div');
+                    row.className = 'multi-member-row';
+
+                    const nameEl = document.createElement('span');
+                    nameEl.className = 'multi-member-name';
+                    nameEl.textContent = m.name;
+
+                    const badges = document.createElement('div');
+                    badges.className = 'multi-badges-row';
+
+                    if (m.isHost) {
+                        const b = document.createElement('span');
+                        b.className = 'multi-badge multi-badge--host';
+                        b.textContent = 'ホスト';
+                        badges.appendChild(b);
+                    }
+                    if (room.me && m.seatIndex === room.me.seatIndex) {
+                        const b = document.createElement('span');
+                        b.className = 'multi-badge multi-badge--you';
+                        b.textContent = 'あなた';
+                        badges.appendChild(b);
+                    }
+                    const statusBadge = document.createElement('span');
+                    statusBadge.className = `multi-badge ${m.connected ? 'multi-badge--connected' : 'multi-badge--offline'}`;
+                    statusBadge.textContent = m.connected ? '接続中' : '切断';
+                    badges.appendChild(statusBadge);
+
+                    row.appendChild(nameEl);
+                    row.appendChild(badges);
+                    waitingMemberList.appendChild(row);
+                });
+
+                waitingHostControls.hidden = !isHost;
+                waitingGuestControls.hidden = isHost;
+            }
+
+            function syncBackButtonVisibility() {
+                if (menuStep === 'gameSelect' && Portal.Multi.isActive() && !Portal.Multi.isHost()) {
+                    menuBackButton.style.display = 'none';
+                } else {
+                    menuBackButton.style.display = 'inline-flex';
+                }
+            }
+
             function goToLobbyStep(nextStep) {
                 menuStep = nextStep;
                 localSetupStep.classList.toggle('is-active', nextStep === 'localSetup');
+                multiChoiceStep.classList.toggle('is-active', nextStep === 'multiChoice');
+                multiCreateStep.classList.toggle('is-active', nextStep === 'multiCreate');
+                multiJoinStep.classList.toggle('is-active', nextStep === 'multiJoin');
+                multiWaitingStep.classList.toggle('is-active', nextStep === 'multiWaiting');
                 gameSelectStep.classList.toggle('is-active', nextStep === 'gameSelect');
-                menuBackButton.style.display = 'inline-flex';
+
+                setInlineError(multiCreateError, '');
+                setInlineError(multiJoinError, '');
+                syncBackButtonVisibility();
+
                 if (nextStep === 'localSetup') {
                     playerCountSelect.value = String(menuPlayerCount);
                     renderMenuNameFields(menuPlayerCount, menuPlayerNames);
+                }
+                if (nextStep === 'multiWaiting') {
+                    const room = Portal.Multi.getRoom();
+                    if (room) renderWaitingLobby(room);
                 }
                 if (nextStep === 'gameSelect') {
                     renderGamesForGenre(activeGenre);
@@ -199,6 +436,11 @@
             }
 
             function handleMenuGameSelect(game) {
+                if (Portal.Multi.isActive()) {
+                    if (!Portal.Multi.isHost()) return;
+                    Portal.Multi.send('select_game', { gameId: game.id, genre: activeGenre });
+                    return;
+                }
                 syncParentState();
                 Portal.navigatePortal(game.file, {
                     transition: 'black',
@@ -215,10 +457,29 @@
             function renderGamesForGenre(genreKey) {
                 const genreObj = GENRE_DATA[genreKey] || GENRE_DATA.board;
                 activeGenre = genreObj.id;
-                syncParentState();
+                const isMulti = Portal.Multi.isActive();
+                const isHost = !isMulti || Portal.Multi.isHost();
+
+                if (isMulti) {
+                    const room = Portal.Multi.getRoom();
+                    const members = Array.isArray(room?.members) ? room.members : [];
+                    multiGameSelectBar.hidden = false;
+                    multiRoomBarTitle.textContent = `ルーム: ${room.roomName}`;
+                    multiRoomBarMeta.textContent = `${members.length}人参加中（${members.map((m) => m.name).join('・')}）`;
+                    multiGameSelectWaitBanner.hidden = isHost;
+                } else {
+                    multiGameSelectBar.hidden = true;
+                    multiGameSelectWaitBanner.hidden = true;
+                    syncParentState();
+                }
+
+                syncBackButtonVisibility();
 
                 genreTabs.forEach((tab) => {
                     tab.setAttribute('aria-selected', tab.dataset.genre === activeGenre ? 'true' : 'false');
+                    tab.classList.toggle('multi-locked', isMulti && !isHost);
+                    if (isMulti && !isHost) tab.setAttribute('aria-disabled', 'true');
+                    else tab.removeAttribute('aria-disabled');
                 });
                 gamesPanel.setAttribute('aria-labelledby', `tab-${activeGenre}`);
                 currentGenreHeading.textContent = genreObj.label;
@@ -228,10 +489,14 @@
                     const card = document.createElement('button');
                     card.type = 'button';
                     card.className = 'game-card';
+                    if (isMulti && !isHost) {
+                        card.classList.add('multi-locked');
+                        card.setAttribute('aria-disabled', 'true');
+                    }
                     card.innerHTML = `
                         <div class="game-title-wrap">
-                            <span class="game-symbol-badge" aria-hidden="true">${game.symbol}</span>
-                            <h3 class="game-name">${game.name}</h3>
+                            <span class="game-symbol-badge" aria-hidden="true">${Portal.escapeHtml(game.symbol)}</span>
+                            <h3 class="game-name">${Portal.escapeHtml(game.name)}</h3>
                         </div>
                     `;
                     card.addEventListener('click', () => handleMenuGameSelect(game));
@@ -261,36 +526,155 @@
                 Portal.showToast(`${menuPlayerCount}人（${menuPlayerNames.slice(0, menuPlayerCount).join(' / ')}）で確定しました。`);
             });
 
+            openCreateRoomBtn.addEventListener('click', () => {
+                goToLobbyStep('multiCreate');
+                createRoomNameInput.focus();
+            });
+
+            openJoinRoomBtn.addEventListener('click', () => {
+                goToLobbyStep('multiJoin');
+                joinRoomNameInput.focus();
+            });
+
+            multiCreateForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const roomName = createRoomNameInput.value.trim();
+                const passcode = createPasscodeInput.value.trim();
+                const playerName = createPlayerNameInput.value.trim() || 'プレイヤー1';
+
+                if (!roomName || roomName.length > 24) {
+                    setInlineError(multiCreateError, 'ルーム名を入力してください（1〜24文字、半角・全角どちらも可）。');
+                    return;
+                }
+                if (!passcode || passcode.length > 24) {
+                    setInlineError(multiCreateError, 'あいことばを入力してください（1〜24文字、半角・全角どちらも可）。');
+                    return;
+                }
+                setInlineError(multiCreateError, '');
+                Portal.Multi.send('create_room', { roomName, passcode, playerName });
+            });
+
+            multiJoinForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const roomName = joinRoomNameInput.value.trim();
+                const passcode = joinPasscodeInput.value.trim();
+                const playerName = joinPlayerNameInput.value.trim() || 'プレイヤー';
+
+                if (!roomName) {
+                    setInlineError(multiJoinError, 'ルーム名を入力してください。');
+                    return;
+                }
+                if (!passcode) {
+                    setInlineError(multiJoinError, 'あいことばを入力してください。');
+                    return;
+                }
+                setInlineError(multiJoinError, '');
+                Portal.Multi.send('join_room', { roomName, passcode, playerName });
+            });
+
+            closeRecruitmentBtn.addEventListener('click', () => {
+                if (!Portal.Multi.isHost()) return;
+                Portal.Multi.send('close_recruitment');
+            });
+
+            disbandRoomBtn.addEventListener('click', () => {
+                if (!Portal.Multi.isHost()) return;
+                Portal.Multi.send('disband_room');
+            });
+
+            leaveRoomBtn.addEventListener('click', () => {
+                Portal.Multi.send('leave_room');
+            });
+
             genreTabs.forEach((tab, idx) => {
-                tab.addEventListener('click', () => renderGamesForGenre(tab.dataset.genre));
+                tab.addEventListener('click', () => {
+                    if (Portal.Multi.isActive()) {
+                        if (!Portal.Multi.isHost()) return;
+                        Portal.Multi.send('select_genre', { genre: tab.dataset.genre });
+                    }
+                    renderGamesForGenre(tab.dataset.genre);
+                });
                 tab.addEventListener('keydown', (e) => {
+                    if (Portal.Multi.isActive() && !Portal.Multi.isHost()) return;
                     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
                         e.preventDefault();
                         const delta = e.key === 'ArrowRight' ? 1 : -1;
                         const nextTab = genreTabs[(idx + delta + genreTabs.length) % genreTabs.length];
                         nextTab.focus();
+                        if (Portal.Multi.isActive()) {
+                            Portal.Multi.send('select_genre', { genre: nextTab.dataset.genre });
+                        }
                         renderGamesForGenre(nextTab.dataset.genre);
                     }
                 });
             });
 
             menuBackButton.addEventListener('click', () => {
+                if (menuStep === 'multiCreate' || menuStep === 'multiJoin') {
+                    goToLobbyStep('multiChoice');
+                    return;
+                }
+                if (menuStep === 'multiWaiting') {
+                    if (Portal.Multi.isHost()) {
+                        Portal.Multi.send('disband_room');
+                    } else {
+                        Portal.Multi.send('leave_room');
+                    }
+                    return;
+                }
+                if (menuStep === 'gameSelect' && Portal.Multi.isActive()) {
+                    if (Portal.Multi.isHost()) {
+                        Portal.Multi.send('disband_room');
+                    }
+                    return;
+                }
                 if (menuStep === 'gameSelect' && menuPlayMode === 'local') {
                     goToLobbyStep('localSetup');
-                } else {
-                    Portal.navigatePortal('title-mode.html', {
-                        step: 'playMode',
-                        state: {
-                            playMode: menuPlayMode,
-                            playerCount: menuPlayerCount,
-                            playerNames: menuPlayerNames.slice(),
-                            activeGenre
-                        }
-                    });
+                    return;
+                }
+                Portal.navigatePortal('title-mode.html', {
+                    step: 'playMode',
+                    transition: 'black',
+                    state: {
+                        playMode: 'local',
+                        playerCount: menuPlayerCount,
+                        playerNames: menuPlayerNames.slice(),
+                        activeGenre
+                    }
+                });
+            });
+
+            Portal.Multi.on('state', ({ room }) => {
+                if (!room) return;
+                menuPlayMode = 'multi';
+                if (room.selectedGenre && Portal.GENRE_LABELS[room.selectedGenre]) {
+                    activeGenre = room.selectedGenre;
+                }
+                if (room.status === 'recruiting') {
+                    if (menuStep !== 'multiWaiting') {
+                        goToLobbyStep('multiWaiting');
+                    } else {
+                        renderWaitingLobby(room);
+                    }
+                } else if (room.status === 'gameSelect') {
+                    if (menuStep !== 'gameSelect') {
+                        goToLobbyStep('gameSelect');
+                    } else {
+                        renderGamesForGenre(activeGenre);
+                    }
+                }
+            });
+
+            Portal.Multi.on('error', ({ message }) => {
+                if (menuStep === 'multiCreate') {
+                    setInlineError(multiCreateError, message || 'ルームを作成できませんでした。');
+                } else if (menuStep === 'multiJoin') {
+                    setInlineError(multiJoinError, message || 'ルームに参加できませんでした。');
                 }
             });
 
             goToLobbyStep(menuStep);
+            Portal.Multi.requestState();
         })();
     </script>
 </body>

@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>みんなでテーブルゲーム - ドットアンドボックス</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="portal-common.css">
+    <style>
+        /* ======================================================================
+           ドットアンドボックス：方眼ノート用紙＆色ペン風UI（対局画面）
+           ====================================================================== */
+        #dotsGameplayShell {
+            background:
+                radial-gradient(circle at 50% 25%, #e7dec8 0%, #d4c8ae 68%, #bfb093 100%);
+            color: #1e293b;
+            padding: 10px 14px 14px;
+            gap: 8px;
+        }
+
+        .paper-topbar {
+            width: 100%;
+            max-width: 1120px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-shrink: 0;
+            z-index: 10;
+        }
+
+        .paper-brand-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .paper-brand-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+            flex-shrink: 0;
+            font-size: clamp(0.95rem, 2vw, 1.15rem);
+            font-weight: 900;
+            letter-spacing: 0.04em;
+            color: #1e293b;
+            padding: 2px 0;
+        }
+
+        .paper-grid-meta {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #334155;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .paper-action-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .paper-tool-btn {
+            font-family: var(--font-kaku-gothic);
+            white-space: nowrap;
+            flex-shrink: 0;
+            min-height: 36px;
+            padding: 6px 13px;
+            border-radius: 10px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: 1.5px solid #cbd5e1;
+            background: #fdfbf4;
+            color: #1e293b;
+            box-shadow: 0 2px 5px rgba(15, 23, 42, 0.12);
+            transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+        }
+
+        .paper-tool-btn:hover:not(:disabled) {
+            background: #ffffff;
+            border-color: #64748b;
+            transform: translateY(-1px);
+        }
+
+        .paper-tool-btn:disabled {
+            opacity: 0.42;
+            cursor: not-allowed;
+        }
+
+        .paper-tool-btn--guide.is-on {
+            background: #1d4ed8;
+            border-color: #1e40af;
+            color: #ffffff;
+        }
+
+        .paper-tool-btn--guide.is-on:hover:not(:disabled) {
+            background: #1e40af;
+            border-color: #1e3a8a;
+        }
+
+        .paper-notebook-sheet {
+            position: relative;
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            max-width: 1120px;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            justify-content: space-between;
+            gap: 10px;
+            border-radius: 14px;
+            border: 1px solid rgba(100, 116, 139, 0.35);
+            background-color: #fdfbf4;
+            background-image:
+                linear-gradient(to right, rgba(59, 130, 246, 0.11) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(59, 130, 246, 0.11) 1px, transparent 1px);
+            background-size: 24px 24px;
+            box-shadow:
+                0 16px 38px rgba(30, 24, 14, 0.28),
+                inset 0 0 0 1px rgba(255, 255, 255, 0.75);
+            padding: 12px 14px 12px 26px;
+            overflow: hidden;
+        }
+
+        .paper-notebook-sheet::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 16px;
+            width: 2px;
+            background: rgba(239, 68, 68, 0.32);
+            pointer-events: none;
+        }
+
+        @media (min-width: 768px) {
+            .paper-notebook-sheet {
+                padding: 14px 24px 16px 46px;
+            }
+            .paper-notebook-sheet::before {
+                left: 30px;
+            }
+        }
+
+        .paper-score-rail {
+            position: relative;
+            z-index: 2;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 8px;
+            width: 100%;
+            flex-shrink: 0;
+        }
+
+        .paper-player-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 11px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.82);
+            border: 1.5px solid rgba(148, 163, 184, 0.45);
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+            transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+            min-width: 0;
+        }
+
+        .paper-player-card.is-active-turn {
+            background: #ffffff;
+            border-color: var(--pen-color, #1d4ed8);
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12), inset 0 -3px 0 var(--pen-color, #1d4ed8);
+            transform: translateY(-2px);
+        }
+
+        .paper-player-meta {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .paper-pen-mark {
+            width: 12px;
+            height: 12px;
+            border-radius: 999px;
+            background-color: var(--pen-color, #1d4ed8);
+            flex-shrink: 0;
+        }
+
+        .paper-player-text {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .paper-player-name {
+            font-size: 0.84rem;
+            font-weight: 800;
+            color: #0f172a;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .paper-player-score {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 2px;
+            flex-shrink: 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .paper-score-num {
+            font-size: 1.25rem;
+            font-weight: 900;
+            color: #0f172a;
+            line-height: 1;
+        }
+
+        .paper-score-unit {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #475569;
+        }
+
+        .paper-canvas-stage {
+            position: relative;
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #dotsBoardCanvas {
+            display: block;
+            touch-action: none;
+            cursor: pointer;
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        @media (max-width: 600px) {
+            #dotsGameplayShell {
+                padding: 8px 8px 10px;
+            }
+            .paper-grid-meta {
+                display: none;
+            }
+            .paper-score-rail {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 6px;
+            }
+            .paper-player-card {
+                padding: 6px 8px;
+            }
+            .paper-score-num {
+                font-size: 1.05rem;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .paper-tool-btn,
+            .paper-player-card {
+                transition: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="blackFadeOverlay" class="black-fade-overlay" aria-hidden="true"></div>
+
+    <!-- ドットアンドボックス 対局中画面（方眼ノート用紙＋色ペン風） -->
+    <div id="dotsGameplayShell" class="gameplay-shell" aria-label="ドットアンドボックス対局画面">
+        <header class="paper-topbar">
+            <div class="paper-brand-group">
+                <span class="paper-brand-badge">ドットアンドボックス</span>
+                <span id="dotsGridLabel" class="paper-grid-meta">4×4マス</span>
+            </div>
+            <div class="paper-action-group">
+                <button id="btnDotsHint" type="button" class="paper-tool-btn paper-tool-btn--guide is-on">ガイド</button>
+                <button id="btnDotsUndo" type="button" class="paper-tool-btn" disabled>待った</button>
+                <button id="btnDotsHamburger" type="button" aria-expanded="false" aria-label="メニューを開く" class="paper-tool-btn">☰</button>
+            </div>
+        </header>
+
+        <div class="paper-notebook-sheet">
+            <div id="dotsScoreRail" class="paper-score-rail" aria-label="参加プレイヤー状況"></div>
+
+            <main class="paper-canvas-stage">
+                <canvas id="dotsBoardCanvas" aria-label="方眼紙盤面"></canvas>
+
+                <div id="dotsGameEndNoticeOverlay" class="hidden absolute top-1/2 left-1/2 pointer-events-none z-25">
+                    <div id="dotsGameEndNoticeBox" class="bg-[#0b1021]/92 text-[#f8fafc] font-black text-3xl md:text-5xl px-9 py-5 rounded-2xl border-2 border-[#60a5fa] shadow-2xl backdrop-blur-md whitespace-nowrap">
+                        ゲーム終了
+                    </div>
+                </div>
+
+                <div id="dotsWinnerOverlay" class="hidden absolute top-1/2 left-1/2 pointer-events-none z-30">
+                    <div id="dotsWinnerBox" class="-translate-x-1/2 -translate-y-1/2 bg-gradient-to-br from-[#131d38]/95 via-[#1e2d56]/95 to-[#0b1021]/95 text-[#fef08a] font-black text-2xl sm:text-4xl md:text-5xl px-8 py-5 rounded-2xl border-2 border-amber-300 shadow-[0_0_38px_rgba(250,204,21,0.55)] backdrop-blur-md whitespace-nowrap text-center">
+                        <span id="dotsWinnerText">プレイヤー1の勝ち!</span>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="portal-common.js"></script>
+    <script src="portal-game-shell.js"></script>
+    <script>
+        (function () {
+            'use strict';
+
+            const Portal = window.PortalCommon;
+            Portal.ensureStandaloneBackdrop();
+
+            const PEN_PALETTE = [
+                { stroke: '#1d4ed8', fill: 'rgba(59, 130, 246, 0.64)', glow: 'rgba(37, 99, 235, 0.28)' },
+                { stroke: '#dc2626', fill: 'rgba(239, 68, 68, 0.60)', glow: 'rgba(220, 38, 38, 0.28)' },
+                { stroke: '#15803d', fill: 'rgba(34, 197, 94, 0.60)', glow: 'rgba(22, 163, 74, 0.28)' },
+                { stroke: '#7e22ce', fill: 'rgba(168, 85, 247, 0.60)', glow: 'rgba(147, 51, 234, 0.28)' }
+            ];
+
+            const dotsGameplayShell = document.getElementById('dotsGameplayShell');
+            const paperBrandGroup = document.querySelector('.paper-brand-group');
+            const dotsTurnPill = Portal.Multi.ensureTurnPill(paperBrandGroup);
+            const dotsGridLabel = document.getElementById('dotsGridLabel');
+            const dotsScoreRail = document.getElementById('dotsScoreRail');
+            const dotsCanvas = document.getElementById('dotsBoardCanvas');
+            const dotsCtx = dotsCanvas.getContext('2d');
+            const btnDotsHint = document.getElementById('btnDotsHint');
+            const btnDotsUndo = document.getElementById('btnDotsUndo');
+
+            const initParams = Portal.parsePortalParams();
+            const initialHumans = initParams.playerNames.slice(0, initParams.playerCount);
+            const resolvedHumans = initialHumans.length ? initialHumans.slice(0, 4) : ['プレイヤー1'];
+
+            // 対局状態
+            let gameCols = 4;
+            let gameRows = 4;
+            let hEdges = [];
+            let vEdges = [];
+            let boxes = [];
+            let players = [];
+            let scoreCardEls = [];
+            let currentTurn = 0;
+            let lastDrawnEdge = null;
+            let hoverEdge = null;
+            let showHints = true;
+            let historyStack = [];
+            let isGameOver = false;
+            let cpuTimer = null;
+            let animEdges = [];
+            let animBoxes = [];
+            let animRafId = null;
+            let dotsOpSeq = 0;
+            const dotsHandledOpIds = new Set();
+
+            let layout = {
+                width: 400,
+                height: 400,
+                dpr: 1,
+                originX: 40,
+                originY: 40,
+                cellSize: 60
+            };
+
+            // オフスクリーンキャッシュ（方眼補助線 & 交差点インク点）
+            let dotsGridCacheCanvas = null;
+            let dotsGridCacheKey = '';
+            let dotsInkDotSprite = null;
+            let dotsInkDotSpriteCss = 0;
+            let dotsInkDotSpriteDpr = 1;
+
+            function clearAllGameTimers() {
+                if (cpuTimer) {
+                    clearTimeout(cpuTimer);
+                    cpuTimer = null;
+                }
+                if (animRafId) {
+                    cancelAnimationFrame(animRafId);
+                    animRafId = null;
+                }
+                if (shell) shell.clearFinishTimers();
+            }
+
+            const LINE_COUNT_OPTIONS = [
+                { value: '3', label: '3（横3マス）' },
+                { value: '4', label: '4（横4マス）' },
+                { value: '5', label: '5（横5マス）' },
+                { value: '6', label: '6（横6マス）' },
+                { value: '7', label: '7（横7マス）' },
+                { value: '8', label: '8（横8マス）' }
+            ];
+
+            const ROW_COUNT_OPTIONS = [
+                { value: '3', label: '3（縦3マス）' },
+                { value: '4', label: '4（縦4マス）' },
+                { value: '5', label: '5（縦5マス）' },
+                { value: '6', label: '6（縦6マス）' },
+                { value: '7', label: '7（縦7マス）' },
+                { value: '8', label: '8（縦8マス）' }
+            ];
+
+            const shell = window.PortalGameShell.mount({
+                gameId: 'dotsandboxes',
+                description: '方眼紙のドットを色ペンで結び、4辺を囲んだボックスの数を競うペーパーゲームです。ボックスを完成させると続けてもう1本線を引けます。',
+                howToPlayItems: [
+                    { heading: '1. ドットとドットを結ぶ', body: '自分の番に、隣り合う2つのドットの間に1本だけ線を引きます。' },
+                    { heading: '2. ボックスを囲んで連続手番', body: '四角形（ボックス）の4本目の線を引いて完成させると、自分の色で塗りつぶされ1点獲得します。完成させた場合は、続けてもう1本線を引けます。' },
+                    { heading: '3. ガイドと待った', body: '「ガイド」をONにすると、すぐ完成する線（緑色）や安全な線（水色）がヒント表示されます。「待った」で自分の直前の手へ戻せます。' }
+                ],
+                rulesItems: [
+                    { heading: '【盤面サイズ】', body: '横ライン数（3〜8）×縦ライン数（3〜8）の方眼マスで対戦します。' },
+                    { heading: '【ボックス獲得】', body: '4辺がすべて埋まったボックスは最後に線を引いたプレイヤーのものになり、1本で2マス同時に完成させた場合は2点とも獲得できます。' },
+                    { heading: '【勝敗の決定】', body: 'すべてのラインが引かれた時点で終了となり、獲得したボックス数が最も多いプレイヤーが勝利します。' }
+                ],
+                gameplayShellId: 'dotsGameplayShell',
+                hamburgerButtonId: 'btnDotsHamburger',
+                playerConfig: {
+                    capacityNote: '遊べる人数: 2〜4人（1人時はCPU対戦）',
+                    capacityTag: '固定',
+                    maxPlayers: 4,
+                    enforceCpuWhenSingle: true,
+                    defaultCpuLevel: 3,
+                    initialRegisteredPlayers: resolvedHumans,
+                    initialCpuLevels: resolvedHumans.length === 1 ? [3] : []
+                },
+                initialRules: {
+                    cols: 4,
+                    rows: 4,
+                    turnOrder: 'seq'
+                },
+                ruleFields: [
+                    { id: 'colsCountSelect', key: 'cols', label: '横ラインの数（3〜8）', valueType: 'number', options: LINE_COUNT_OPTIONS },
+                    { id: 'rowsCountSelect', key: 'rows', label: '縦ラインの数（3〜8）', valueType: 'number', options: ROW_COUNT_OPTIONS },
+                    {
+                        id: 'turnOrderSelect',
+                        key: 'turnOrder',
+                        label: '手番順',
+                        options: [
+                            { value: 'seq', label: '登録順（1Pから）' },
+                            { value: 'rand', label: 'ランダム' }
+                        ]
+                    }
+                ],
+                confirmSettingsToast: (cfg) => `設定を保存しました（${cfg.cols}×${cfg.rows}マス / ${cfg.registeredPlayers.length + cfg.cpuLevels.length}人）。`,
+                ruleSaveToast: (cfg) => `ルール設定を更新しました（横${cfg.cols}×縦${cfg.rows}）。`,
+                onStartGame: (cfg, ctx) => startDotsMatch(cfg, ctx),
+                onPlayAgain: (cfg, ctx) => startDotsMatch(cfg, ctx),
+                onQuitGame: clearAllGameTimers,
+                quitToast: 'ゲームを終了し、試合データを破棄しました。',
+                returnToLobbyToast: 'ゲーム選択画面へ戻りました。',
+                multiplayer: {
+                    finishOverlayIds: {
+                        endNoticeOverlayId: 'dotsGameEndNoticeOverlay',
+                        endNoticeBoxId: 'dotsGameEndNoticeBox',
+                        winnerOverlayId: 'dotsWinnerOverlay',
+                        winnerBoxId: 'dotsWinnerBox',
+                        winnerTextId: 'dotsWinnerText',
+                        delayMs: 250,
+                        endNoticeDurationMs: 980,
+                        winnerDurationMs: 670
+                    },
+                    applySnapshot: (match, cfg) => {
+                        if (match?.snapshot?.data) {
+                            restoreDotsSnapshot(match.snapshot.data, cfg);
+                        }
+                    },
+                    onAction: (act, ctx) => {
+                        const p = act?.payload || {};
+                        if (p._opId && dotsHandledOpIds.has(p._opId)) {
+                            if (!ctx?.isReplay) return;
+                        }
+                        if (p._opId) dotsHandledOpIds.add(p._opId);
+                        if (act.actionType === 'edge') {
+                            const edge = { type: p.type, r: Number(p.r), c: Number(p.c) };
+                            if (ctx?.isReplay) applyDotsEdgeInstant(edge);
+                            else applyMove(edge, { fromRemote: true });
+                        } else if (act.actionType === 'undo') {
+                            applyDotsUndo({ fromRemote: true, isReplay: Boolean(ctx?.isReplay) });
+                        }
+                    },
+                    onRoomState: () => {
+                        updateHudAndStatus();
+                        renderBoard();
+                    }
+                }
+            });
+
+            // 効果音（Web Audio API）
+            let audioCtx = null;
+            function playPaperSound(kind) {
+                try {
+                    const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioContextCtor) return;
+                    if (!audioCtx) audioCtx = new AudioContextCtor();
+                    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+                    const now = audioCtx.currentTime;
+
+                    if (kind === 'stroke') {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(340, now);
+                        osc.frequency.exponentialRampToValueAtTime(520, now + 0.06);
+                        gain.gain.setValueAtTime(0.08, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.075);
+                    } else if (kind === 'box') {
+                        [523.25, 659.25].forEach((freq, idx) => {
+                            const osc = audioCtx.createOscillator();
+                            const gain = audioCtx.createGain();
+                            osc.type = 'sine';
+                            osc.frequency.setValueAtTime(freq, now + idx * 0.055);
+                            gain.gain.setValueAtTime(0.11, now + idx * 0.055);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.055 + 0.16);
+                            osc.connect(gain);
+                            gain.connect(audioCtx.destination);
+                            osc.start(now + idx * 0.055);
+                            osc.stop(now + idx * 0.055 + 0.17);
+                        });
+                    } else if (kind === 'win') {
+                        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+                            const osc = audioCtx.createOscillator();
+                            const gain = audioCtx.createGain();
+                            osc.type = 'sine';
+                            osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+                            gain.gain.setValueAtTime(0.1, now + idx * 0.08);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.25);
+                            osc.connect(gain);
+                            gain.connect(audioCtx.destination);
+                            osc.start(now + idx * 0.08);
+                            osc.stop(now + idx * 0.08 + 0.26);
+                        });
+                    }
+                } catch (_) {}
+            }
+
+            function countBoxSides(r, c, hArr = hEdges, vArr = vEdges) {
+                let count = 0;
+                if (hArr[r][c] !== null) count++;
+                if (hArr[r + 1][c] !== null) count++;
+                if (vArr[r][c] !== null) count++;
+                if (vArr[r][c + 1] !== null) count++;
+                return count;
+            }
+
+            function getAdjacentBoxes(edge) {
+                const adj = [];
+                if (edge.type === 'h') {
+                    if (edge.r > 0) adj.push({ r: edge.r - 1, c: edge.c });
+                    if (edge.r < gameRows) adj.push({ r: edge.r, c: edge.c });
+                } else {
+                    if (edge.c > 0) adj.push({ r: edge.r, c: edge.c - 1 });
+                    if (edge.c < gameCols) adj.push({ r: edge.r, c: edge.c });
+                }
+                return adj;
+            }
+
+            function getAvailableEdges(hArr = hEdges, vArr = vEdges) {
+                const list = [];
+                for (let r = 0; r <= gameRows; r++) {
+                    for (let c = 0; c < gameCols; c++) {
+                        if (hArr[r][c] === null) list.push({ type: 'h', r, c });
+                    }
+                }
+                for (let r = 0; r < gameRows; r++) {
+                    for (let c = 0; c <= gameCols; c++) {
+                        if (vArr[r][c] === null) list.push({ type: 'v', r, c });
+                    }
+                }
+                return list;
+            }
+
+            function edgeCompletesBoxCount(edge, hArr = hEdges, vArr = vEdges) {
+                return getAdjacentBoxes(edge).filter((b) => countBoxSides(b.r, b.c, hArr, vArr) === 3).length;
+            }
+
+            function edgeCreatesThirdSide(edge, hArr = hEdges, vArr = vEdges) {
+                return getAdjacentBoxes(edge).some((b) => countBoxSides(b.r, b.c, hArr, vArr) === 2);
+            }
+
+            function cloneBoardState() {
+                return {
+                    hEdges: hEdges.map((row) => row.slice()),
+                    vEdges: vEdges.map((row) => row.slice()),
+                    boxes: boxes.map((row) => row.slice()),
+                    scores: players.map((p) => p.score),
+                    currentTurn,
+                    lastDrawnEdge: lastDrawnEdge ? { ...lastDrawnEdge } : null
+                };
+            }
+
+            function restoreBoardState(snap) {
+                hEdges = snap.hEdges.map((row) => row.slice());
+                vEdges = snap.vEdges.map((row) => row.slice());
+                boxes = snap.boxes.map((row) => row.slice());
+                snap.scores.forEach((sc, idx) => {
+                    if (players[idx]) players[idx].score = sc;
+                });
+                currentTurn = snap.currentTurn;
+                lastDrawnEdge = snap.lastDrawnEdge ? { ...snap.lastDrawnEdge } : null;
+                animEdges = [];
+                animBoxes = [];
+                hoverEdge = null;
+                isGameOver = false;
+                updateHudAndStatus();
+                renderBoard();
+            }
+
+            function makeDotsOpId() {
+                dotsOpSeq += 1;
+                return `${shell.getMySeat()}-${Date.now()}-${dotsOpSeq}`;
+            }
+
+            function canLocalHumanActDots() {
+                const active = players[currentTurn];
+                if (isGameOver || !active || active.isCpu) return false;
+                return shell.canActSeat(active.seatIndex);
+            }
+
+            function buildParticipantsForMatch(cfg, matchSeed) {
+                const list = cfg.registeredPlayers.map((name, idx) => ({
+                    name,
+                    isCpu: false,
+                    cpuLevel: 0,
+                    seatIndex: idx
+                }));
+                cfg.cpuLevels.forEach((lv, idx) => {
+                    list.push({
+                        name: `CPU${idx + 1}(Lv.${lv})`,
+                        isCpu: true,
+                        cpuLevel: lv,
+                        seatIndex: list.length
+                    });
+                });
+                if (list.length < 2) {
+                    list.push({
+                        name: 'CPU1(Lv.3)',
+                        isCpu: true,
+                        cpuLevel: 3,
+                        seatIndex: list.length
+                    });
+                }
+                const ordered = list.slice(0, 4);
+                if (cfg.turnOrder === 'rand') {
+                    const rng = matchSeed ? Portal.Multi.createSeededRng(matchSeed) : Math.random;
+                    for (let i = ordered.length - 1; i > 0; i--) {
+                        const j = Math.floor(rng() * (i + 1));
+                        const tmp = ordered[i];
+                        ordered[i] = ordered[j];
+                        ordered[j] = tmp;
+                    }
+                }
+                return ordered.map((p, idx) => ({
+                    id: idx,
+                    seatIndex: p.seatIndex,
+                    name: p.name,
+                    isCpu: p.isCpu,
+                    cpuLevel: p.cpuLevel,
+                    color: PEN_PALETTE[idx % PEN_PALETTE.length],
+                    score: 0
+                }));
+            }
+
+            function buildScoreRail() {
+                dotsScoreRail.innerHTML = '';
+                scoreCardEls = players.map((player, idx) => {
+                    const card = document.createElement('aside');
+                    card.className = 'paper-player-card' + (!isGameOver && idx === currentTurn ? ' is-active-turn' : '');
+                    card.style.setProperty('--pen-color', player.color.stroke);
+                    card.setAttribute('aria-label', `${player.name}のスコア`);
+
+                    const meta = document.createElement('div');
+                    meta.className = 'paper-player-meta';
+
+                    const dot = document.createElement('span');
+                    dot.className = 'paper-pen-mark';
+                    dot.setAttribute('aria-hidden', 'true');
+
+                    const textWrap = document.createElement('div');
+                    textWrap.className = 'paper-player-text';
+
+                    const nameEl = document.createElement('span');
+                    nameEl.className = 'paper-player-name';
+                    nameEl.textContent = player.name;
+
+                    textWrap.appendChild(nameEl);
+                    meta.appendChild(dot);
+                    meta.appendChild(textWrap);
+
+                    const scoreBox = document.createElement('div');
+                    scoreBox.className = 'paper-player-score';
+                    const scoreNumEl = document.createElement('span');
+                    scoreNumEl.className = 'paper-score-num';
+                    scoreNumEl.textContent = String(player.score);
+                    const scoreUnitEl = document.createElement('span');
+                    scoreUnitEl.className = 'paper-score-unit';
+                    scoreUnitEl.textContent = '点';
+                    scoreBox.append(scoreNumEl, scoreUnitEl);
+
+                    card.append(meta, scoreBox);
+                    dotsScoreRail.appendChild(card);
+                    return { card, scoreNumEl };
+                });
+            }
+
+            function patchScoreRail() {
+                if (scoreCardEls.length !== players.length) {
+                    buildScoreRail();
+                    return;
+                }
+                players.forEach((player, idx) => {
+                    const entry = scoreCardEls[idx];
+                    entry.card.classList.toggle('is-active-turn', !isGameOver && idx === currentTurn);
+                    const scoreStr = String(player.score);
+                    if (entry.scoreNumEl.textContent !== scoreStr) {
+                        entry.scoreNumEl.textContent = scoreStr;
+                    }
+                });
+            }
+
+            function updateHudAndStatus() {
+                patchScoreRail();
+                const undoBlockedByMulti = shell.isMulti() && !canLocalHumanActDots();
+                btnDotsUndo.disabled = isGameOver || historyStack.length === 0 || undoBlockedByMulti;
+                btnDotsHint.classList.toggle('is-on', showHints);
+                dotsGridLabel.textContent = `${gameCols}×${gameRows}マス`;
+                dotsCanvas.style.cursor = canLocalHumanActDots() ? 'pointer' : 'default';
+                const active = players[currentTurn];
+                Portal.Multi.renderTurnPill(dotsTurnPill, {
+                    activeSeat: active?.seatIndex,
+                    activeName: active?.name,
+                    isCpu: Boolean(active?.isCpu),
+                    gameOver: isGameOver,
+                    lightTheme: true
+                });
+            }
+
+            function rebuildDotsStaticCaches() {
+                const { width, height, dpr, originX, originY, cellSize } = layout;
+                const cacheKey = `${width}x${height}@${dpr}:${gameCols}x${gameRows}:${cellSize.toFixed(2)}`;
+                if (dotsGridCacheKey === cacheKey && dotsGridCacheCanvas && dotsInkDotSprite) return;
+                dotsGridCacheKey = cacheKey;
+
+                if (!dotsGridCacheCanvas) dotsGridCacheCanvas = document.createElement('canvas');
+                dotsGridCacheCanvas.width = dotsCanvas.width;
+                dotsGridCacheCanvas.height = dotsCanvas.height;
+                const gCtx = dotsGridCacheCanvas.getContext('2d');
+                gCtx.save();
+                gCtx.scale(dpr, dpr);
+                gCtx.strokeStyle = 'rgba(59, 130, 246, 0.12)';
+                gCtx.lineWidth = 1;
+                for (let r = 0; r <= gameRows; r++) {
+                    const y = originY + r * cellSize;
+                    gCtx.beginPath();
+                    gCtx.moveTo(originX - 12, y);
+                    gCtx.lineTo(originX + gameCols * cellSize + 12, y);
+                    gCtx.stroke();
+                }
+                for (let c = 0; c <= gameCols; c++) {
+                    const x = originX + c * cellSize;
+                    gCtx.beginPath();
+                    gCtx.moveTo(x, originY - 12);
+                    gCtx.lineTo(x, originY + gameRows * cellSize + 12);
+                    gCtx.stroke();
+                }
+                gCtx.restore();
+
+                const dotRadius = Math.max(4, Math.min(8, cellSize * 0.11));
+                const spriteCssSize = Math.ceil((dotRadius + 3) * 2);
+                dotsInkDotSpriteCss = spriteCssSize;
+                dotsInkDotSpriteDpr = dpr;
+                if (!dotsInkDotSprite) dotsInkDotSprite = document.createElement('canvas');
+                dotsInkDotSprite.width = Math.round(spriteCssSize * dpr);
+                dotsInkDotSprite.height = Math.round(spriteCssSize * dpr);
+                const dCtx = dotsInkDotSprite.getContext('2d');
+                dCtx.save();
+                dCtx.scale(dpr, dpr);
+                const center = spriteCssSize / 2;
+                dCtx.fillStyle = '#0f172a';
+                dCtx.beginPath();
+                dCtx.arc(center, center, dotRadius, 0, Math.PI * 2);
+                dCtx.fill();
+                dCtx.strokeStyle = '#fdfbf4';
+                dCtx.lineWidth = 1.5;
+                dCtx.stroke();
+                dCtx.restore();
+            }
+
+            function resizeCanvas() {
+                const stage = dotsCanvas.parentElement;
+                if (!stage) return;
+                const rect = stage.getBoundingClientRect();
+                const availW = Math.max(240, rect.width - 8);
+                const availH = Math.max(220, rect.height - 8);
+
+                const pad = window.innerWidth < 640 ? 26 : 38;
+                const cellW = (availW - pad * 2) / gameCols;
+                const cellH = (availH - pad * 2) / gameRows;
+                const cellSize = Math.max(24, Math.min(cellW, cellH, 108));
+
+                const boardW = cellSize * gameCols;
+                const boardH = cellSize * gameRows;
+                const cssW = Math.round(boardW + pad * 2);
+                const cssH = Math.round(boardH + pad * 2);
+                const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+                dotsCanvas.width = Math.round(cssW * dpr);
+                dotsCanvas.height = Math.round(cssH * dpr);
+                dotsCanvas.style.width = `${cssW}px`;
+                dotsCanvas.style.height = `${cssH}px`;
+
+                layout = {
+                    width: cssW,
+                    height: cssH,
+                    dpr,
+                    originX: (cssW - boardW) / 2,
+                    originY: (cssH - boardH) / 2,
+                    cellSize
+                };
+                rebuildDotsStaticCaches();
+                renderBoard();
+            }
+
+            function getEdgeCoords(edge) {
+                const { originX, originY, cellSize } = layout;
+                if (edge.type === 'h') {
+                    const x1 = originX + edge.c * cellSize;
+                    const y1 = originY + edge.r * cellSize;
+                    return { x1, y1, x2: x1 + cellSize, y2: y1 };
+                }
+                const x1 = originX + edge.c * cellSize;
+                const y1 = originY + edge.r * cellSize;
+                return { x1, y1, x2: x1, y2: y1 + cellSize };
+            }
+
+            function startAnimLoop() {
+                if (animRafId) return;
+                const step = () => {
+                    renderBoard();
+                    if (animEdges.length > 0 || animBoxes.length > 0) {
+                        animRafId = requestAnimationFrame(step);
+                    } else {
+                        animRafId = null;
+                    }
+                };
+                animRafId = requestAnimationFrame(step);
+            }
+
+            function renderBoard() {
+                if (!dotsCtx) return;
+                const now = performance.now();
+                const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                const { width, height, dpr, originX, originY, cellSize } = layout;
+
+                rebuildDotsStaticCaches();
+
+                dotsCtx.save();
+                dotsCtx.clearRect(0, 0, dotsCanvas.width, dotsCanvas.height);
+
+                // 1. キャッシュ済み方眼補助線
+                if (dotsGridCacheCanvas) {
+                    dotsCtx.drawImage(dotsGridCacheCanvas, 0, 0);
+                }
+
+                dotsCtx.scale(dpr, dpr);
+
+                // アクティブなアニメ掃除
+                animEdges = animEdges.filter((item) => !reduceMotion && now - item.start < item.duration);
+                animBoxes = animBoxes.filter((item) => !reduceMotion && now - item.start < item.duration);
+
+                // 2. 獲得済みボックスのマーカー塗り
+                for (let r = 0; r < gameRows; r++) {
+                    for (let c = 0; c < gameCols; c++) {
+                        const owner = boxes[r][c];
+                        if (owner === null) continue;
+                        const player = players[owner];
+                        if (!player) continue;
+
+                        const bx = originX + c * cellSize;
+                        const by = originY + r * cellSize;
+                        const anim = animBoxes.find((a) => a.r === r && a.c === c);
+                        const progress = anim ? Math.min(1, (now - anim.start) / anim.duration) : 1;
+
+                        dotsCtx.save();
+                        dotsCtx.globalAlpha = 0.25 + 0.75 * progress;
+                        const pad = Math.max(2, cellSize * 0.04);
+                        dotsCtx.fillStyle = player.color.fill;
+                        const rx = bx + pad;
+                        const ry = by + pad;
+                        const rw = cellSize - pad * 2;
+                        const rh = cellSize - pad * 2;
+                        const rr = Math.max(3, cellSize * 0.06);
+                        dotsCtx.beginPath();
+                        if (typeof dotsCtx.roundRect === 'function') {
+                            dotsCtx.roundRect(rx, ry, rw, rh, rr);
+                        } else {
+                            dotsCtx.moveTo(rx + rr, ry);
+                            dotsCtx.arcTo(rx + rw, ry, rx + rw, ry + rh, rr);
+                            dotsCtx.arcTo(rx + rw, ry + rh, rx, ry + rh, rr);
+                            dotsCtx.arcTo(rx, ry + rh, rx, ry, rr);
+                            dotsCtx.arcTo(rx, ry, rx + rw, ry, rr);
+                            dotsCtx.closePath();
+                        }
+                        dotsCtx.fill();
+                        dotsCtx.restore();
+                    }
+                }
+
+                // 3. 未描画の辺（鉛筆の下書き線＆ガイドヒント）
+                const activePlayer = players[currentTurn];
+                const canHumanInteract = canLocalHumanActDots();
+                const avail = getAvailableEdges();
+
+                avail.forEach((edge) => {
+                    const { x1, y1, x2, y2 } = getEdgeCoords(edge);
+                    const isHovered = canHumanInteract && hoverEdge && hoverEdge.type === edge.type && hoverEdge.r === edge.r && hoverEdge.c === edge.c;
+                    const winBoxes = showHints ? edgeCompletesBoxCount(edge) : 0;
+                    const isSafe = showHints && winBoxes === 0 && !edgeCreatesThirdSide(edge);
+
+                    dotsCtx.save();
+                    dotsCtx.lineCap = 'round';
+                    if (isHovered && activePlayer) {
+                        dotsCtx.strokeStyle = activePlayer.color.stroke;
+                        dotsCtx.globalAlpha = 0.45;
+                        dotsCtx.lineWidth = Math.max(4, cellSize * 0.11);
+                        dotsCtx.beginPath();
+                        dotsCtx.moveTo(x1, y1);
+                        dotsCtx.lineTo(x2, y2);
+                        dotsCtx.stroke();
+                    } else if (winBoxes > 0 && canHumanInteract) {
+                        dotsCtx.strokeStyle = '#059669';
+                        dotsCtx.lineWidth = Math.max(2.5, cellSize * 0.065);
+                        dotsCtx.setLineDash([5, 5]);
+                        dotsCtx.beginPath();
+                        dotsCtx.moveTo(x1, y1);
+                        dotsCtx.lineTo(x2, y2);
+                        dotsCtx.stroke();
+
+                        const mx = (x1 + x2) / 2;
+                        const my = (y1 + y2) / 2;
+                        dotsCtx.setLineDash([]);
+                        dotsCtx.fillStyle = '#059669';
+                        dotsCtx.beginPath();
+                        dotsCtx.arc(mx, my, Math.max(7, cellSize * 0.13), 0, Math.PI * 2);
+                        dotsCtx.fill();
+                        dotsCtx.fillStyle = '#ffffff';
+                        dotsCtx.font = `900 ${Math.max(9, Math.round(cellSize * 0.15))}px "Noto Sans JP", sans-serif`;
+                        dotsCtx.textAlign = 'center';
+                        dotsCtx.textBaseline = 'middle';
+                        dotsCtx.fillText(`+${winBoxes}`, mx, my + 0.5);
+                    } else if (isSafe && canHumanInteract) {
+                        dotsCtx.strokeStyle = 'rgba(2, 132, 199, 0.36)';
+                        dotsCtx.lineWidth = Math.max(2, cellSize * 0.045);
+                        dotsCtx.setLineDash([4, 6]);
+                        dotsCtx.beginPath();
+                        dotsCtx.moveTo(x1, y1);
+                        dotsCtx.lineTo(x2, y2);
+                        dotsCtx.stroke();
+                    } else {
+                        dotsCtx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+                        dotsCtx.lineWidth = Math.max(1.5, cellSize * 0.03);
+                        dotsCtx.setLineDash([3, 6]);
+                        dotsCtx.beginPath();
+                        dotsCtx.moveTo(x1, y1);
+                        dotsCtx.lineTo(x2, y2);
+                        dotsCtx.stroke();
+                    }
+                    dotsCtx.restore();
+                });
+
+                // 4. 引かれたペン線
+                const drawEdgeStroke = (edge, owner) => {
+                    const player = players[owner];
+                    if (!player) return;
+                    const { x1, y1, x2, y2 } = getEdgeCoords(edge);
+                    const anim = animEdges.find((a) => a.type === edge.type && a.r === edge.r && a.c === edge.c);
+                    const progress = anim ? Math.min(1, (now - anim.start) / anim.duration) : 1;
+                    const curX = x1 + (x2 - x1) * progress;
+                    const curY = y1 + (y2 - y1) * progress;
+                    const isLast = lastDrawnEdge && lastDrawnEdge.type === edge.type && lastDrawnEdge.r === edge.r && lastDrawnEdge.c === edge.c;
+
+                    dotsCtx.save();
+                    dotsCtx.lineCap = 'round';
+                    if (isLast) {
+                        dotsCtx.strokeStyle = player.color.glow;
+                        dotsCtx.lineWidth = Math.max(8, cellSize * 0.2);
+                        dotsCtx.beginPath();
+                        dotsCtx.moveTo(x1, y1);
+                        dotsCtx.lineTo(curX, curY);
+                        dotsCtx.stroke();
+                    }
+                    dotsCtx.strokeStyle = player.color.stroke;
+                    dotsCtx.lineWidth = Math.max(4, cellSize * 0.11);
+                    dotsCtx.beginPath();
+                    dotsCtx.moveTo(x1, y1);
+                    dotsCtx.lineTo(curX, curY);
+                    dotsCtx.stroke();
+                    dotsCtx.restore();
+                };
+
+                for (let r = 0; r <= gameRows; r++) {
+                    for (let c = 0; c < gameCols; c++) {
+                        if (hEdges[r][c] !== null) drawEdgeStroke({ type: 'h', r, c }, hEdges[r][c]);
+                    }
+                }
+                for (let r = 0; r < gameRows; r++) {
+                    for (let c = 0; c <= gameCols; c++) {
+                        if (vEdges[r][c] !== null) drawEdgeStroke({ type: 'v', r, c }, vEdges[r][c]);
+                    }
+                }
+
+                // 5. ドット（キャッシュ済みインク点スプライト）
+                const halfSpriteCss = dotsInkDotSpriteCss / 2;
+                for (let r = 0; r <= gameRows; r++) {
+                    for (let c = 0; c <= gameCols; c++) {
+                        const dx = originX + c * cellSize;
+                        const dy = originY + r * cellSize;
+                        dotsCtx.drawImage(
+                            dotsInkDotSprite,
+                            dx - halfSpriteCss,
+                            dy - halfSpriteCss,
+                            dotsInkDotSpriteCss,
+                            dotsInkDotSpriteCss
+                        );
+                    }
+                }
+
+                dotsCtx.restore();
+            }
+
+            function findNearestAvailableEdge(cssX, cssY) {
+                const { originX, originY, cellSize } = layout;
+                const threshold = Math.max(16, cellSize * 0.36);
+                let bestEdge = null;
+                let bestDist = Infinity;
+
+                for (let r = 0; r <= gameRows; r++) {
+                    for (let c = 0; c < gameCols; c++) {
+                        if (hEdges[r][c] !== null) continue;
+                        const x1 = originX + c * cellSize;
+                        const x2 = x1 + cellSize;
+                        const y = originY + r * cellSize;
+                        const clampedX = Math.max(x1, Math.min(x2, cssX));
+                        const dist = Math.hypot(cssX - clampedX, cssY - y);
+                        if (dist < threshold && dist < bestDist) {
+                            bestDist = dist;
+                            bestEdge = { type: 'h', r, c };
+                        }
+                    }
+                }
+
+                for (let r = 0; r < gameRows; r++) {
+                    for (let c = 0; c <= gameCols; c++) {
+                        if (vEdges[r][c] !== null) continue;
+                        const x = originX + c * cellSize;
+                        const y1 = originY + r * cellSize;
+                        const y2 = y1 + cellSize;
+                        const clampedY = Math.max(y1, Math.min(y2, cssY));
+                        const dist = Math.hypot(cssX - x, cssY - clampedY);
+                        if (dist < threshold && dist < bestDist) {
+                            bestDist = dist;
+                            bestEdge = { type: 'v', r, c };
+                        }
+                    }
+                }
+
+                return bestEdge;
+            }
+
+            function buildDotsSnapshotData() {
+                return {
+                    gameCols,
+                    gameRows,
+                    hEdges: hEdges.map((row) => row.slice()),
+                    vEdges: vEdges.map((row) => row.slice()),
+                    boxes: boxes.map((row) => row.slice()),
+                    players: players.map((p) => ({
+                        id: p.id,
+                        seatIndex: p.seatIndex,
+                        name: p.name,
+                        isCpu: p.isCpu,
+                        cpuLevel: p.cpuLevel,
+                        color: p.color,
+                        score: p.score
+                    })),
+                    currentTurn,
+                    lastDrawnEdge: lastDrawnEdge ? { ...lastDrawnEdge } : null,
+                    historyStack: historyStack.map((h) => ({
+                        hEdges: h.hEdges.map((row) => row.slice()),
+                        vEdges: h.vEdges.map((row) => row.slice()),
+                        boxes: h.boxes.map((row) => row.slice()),
+                        scores: h.scores.slice(),
+                        currentTurn: h.currentTurn,
+                        lastDrawnEdge: h.lastDrawnEdge ? { ...h.lastDrawnEdge } : null
+                    })),
+                    isGameOver
+                };
+            }
+
+            function restoreDotsSnapshot(snap, cfg) {
+                clearAllGameTimers();
+                dotsHandledOpIds.clear();
+                gameCols = Math.min(8, Math.max(3, Number(snap.gameCols ?? cfg?.cols) || 4));
+                gameRows = Math.min(8, Math.max(3, Number(snap.gameRows ?? cfg?.rows) || 4));
+                players = Array.isArray(snap.players)
+                    ? snap.players.map((p, idx) => ({
+                        id: p.id ?? idx,
+                        seatIndex: p.seatIndex ?? idx,
+                        name: p.name,
+                        isCpu: Boolean(p.isCpu),
+                        cpuLevel: Number(p.cpuLevel) || 0,
+                        color: p.color || PEN_PALETTE[idx % PEN_PALETTE.length],
+                        score: Number(p.score) || 0
+                    }))
+                    : buildParticipantsForMatch(cfg || shell.getConfig());
+                hEdges = Array.isArray(snap.hEdges) ? snap.hEdges.map((row) => row.slice()) : Array.from({ length: gameRows + 1 }, () => Array(gameCols).fill(null));
+                vEdges = Array.isArray(snap.vEdges) ? snap.vEdges.map((row) => row.slice()) : Array.from({ length: gameRows }, () => Array(gameCols + 1).fill(null));
+                boxes = Array.isArray(snap.boxes) ? snap.boxes.map((row) => row.slice()) : Array.from({ length: gameRows }, () => Array(gameCols).fill(null));
+                currentTurn = Number(snap.currentTurn) || 0;
+                lastDrawnEdge = snap.lastDrawnEdge ? { ...snap.lastDrawnEdge } : null;
+                historyStack = Array.isArray(snap.historyStack)
+                    ? snap.historyStack.map((h) => ({
+                        hEdges: h.hEdges.map((row) => row.slice()),
+                        vEdges: h.vEdges.map((row) => row.slice()),
+                        boxes: h.boxes.map((row) => row.slice()),
+                        scores: h.scores.slice(),
+                        currentTurn: h.currentTurn,
+                        lastDrawnEdge: h.lastDrawnEdge ? { ...h.lastDrawnEdge } : null
+                    }))
+                    : [];
+                hoverEdge = null;
+                isGameOver = Boolean(snap.isGameOver);
+                animEdges = [];
+                animBoxes = [];
+                scoreCardEls = [];
+                document.getElementById('dotsGameEndNoticeOverlay').classList.add('hidden');
+                document.getElementById('dotsWinnerOverlay').classList.add('hidden');
+                buildScoreRail();
+                updateHudAndStatus();
+                resizeCanvas();
+            }
+
+            function applyDotsEdgeInstant(edge) {
+                if (isGameOver) return;
+                if (edge.type === 'h') {
+                    if (hEdges[edge.r]?.[edge.c] !== null) return;
+                    hEdges[edge.r][edge.c] = currentTurn;
+                } else {
+                    if (vEdges[edge.r]?.[edge.c] !== null) return;
+                    vEdges[edge.r][edge.c] = currentTurn;
+                }
+                historyStack.push(cloneBoardState());
+                lastDrawnEdge = { ...edge };
+                let completedCount = 0;
+                getAdjacentBoxes(edge).forEach((b) => {
+                    if (boxes[b.r][b.c] === null && countBoxSides(b.r, b.c) === 4) {
+                        boxes[b.r][b.c] = currentTurn;
+                        players[currentTurn].score += 1;
+                        completedCount += 1;
+                    }
+                });
+                const totalClaimed = players.reduce((sum, p) => sum + p.score, 0);
+                if (totalClaimed >= gameCols * gameRows) {
+                    isGameOver = true;
+                } else if (completedCount === 0) {
+                    currentTurn = (currentTurn + 1) % players.length;
+                }
+                updateHudAndStatus();
+                renderBoard();
+            }
+
+            function applyMove(edge, opts = {}) {
+                if (isGameOver) return;
+                if (edge.type === 'h') {
+                    if (hEdges[edge.r][edge.c] !== null) return;
+                    if (shell.isMulti() && !opts.skipHistory) historyStack.push(cloneBoardState());
+                    hEdges[edge.r][edge.c] = currentTurn;
+                } else {
+                    if (vEdges[edge.r][edge.c] !== null) return;
+                    if (shell.isMulti() && !opts.skipHistory) historyStack.push(cloneBoardState());
+                    vEdges[edge.r][edge.c] = currentTurn;
+                }
+
+                const prevTurn = currentTurn;
+                const now = performance.now();
+                lastDrawnEdge = { ...edge };
+                animEdges.push({ ...edge, start: now, duration: 170 });
+
+                let completedCount = 0;
+                getAdjacentBoxes(edge).forEach((b) => {
+                    if (boxes[b.r][b.c] === null && countBoxSides(b.r, b.c) === 4) {
+                        boxes[b.r][b.c] = currentTurn;
+                        players[currentTurn].score += 1;
+                        completedCount += 1;
+                        animBoxes.push({ r: b.r, c: b.c, start: now, duration: 220 });
+                    }
+                });
+
+                const totalClaimed = players.reduce((sum, p) => sum + p.score, 0);
+                const nextTurnAfter = (totalClaimed >= gameCols * gameRows || completedCount > 0)
+                    ? prevTurn
+                    : (prevTurn + 1) % players.length;
+
+                if (shell.isMulti() && !opts.fromRemote) {
+                    const opId = makeDotsOpId();
+                    dotsHandledOpIds.add(opId);
+                    shell.sendAction('edge', { type: edge.type, r: edge.r, c: edge.c, _opId: opId }, {
+                        isCpuAction: Boolean(opts.isCpuMove),
+                        nextActiveTurnSeat: players[nextTurnAfter]?.seatIndex ?? 0
+                    });
+                }
+
+                startAnimLoop();
+
+                if (totalClaimed >= gameCols * gameRows) {
+                    isGameOver = true;
+                    playPaperSound('box');
+                    updateHudAndStatus();
+                    renderBoard();
+                    if (shell.isMulti() && shell.isHost()) {
+                        shell.syncSnapshot(buildDotsSnapshotData(), players[currentTurn]?.seatIndex ?? 0);
+                    }
+                    triggerFinishSequence();
+                    return;
+                }
+
+                if (completedCount > 0) {
+                    playPaperSound('box');
+                    updateHudAndStatus();
+                } else {
+                    playPaperSound('stroke');
+                    currentTurn = (currentTurn + 1) % players.length;
+                    updateHudAndStatus();
+                }
+                renderBoard();
+
+                if (shell.isMulti() && shell.isHost()) {
+                    shell.syncSnapshot(buildDotsSnapshotData(), players[currentTurn]?.seatIndex ?? 0);
+                }
+
+                if (!isGameOver && players[currentTurn]?.isCpu && shell.shouldRunCpu(players[currentTurn].seatIndex)) {
+                    scheduleCpuMove();
+                }
+            }
+
+            function estimateChainLength(startEdge) {
+                const simH = hEdges.map((row) => row.slice());
+                const simV = vEdges.map((row) => row.slice());
+                if (startEdge.type === 'h') simH[startEdge.r][startEdge.c] = 0;
+                else simV[startEdge.r][startEdge.c] = 0;
+
+                let chain = 0;
+                let progressed = true;
+                while (progressed) {
+                    progressed = false;
+                    for (let r = 0; r < gameRows; r++) {
+                        for (let c = 0; c < gameCols; c++) {
+                            if (countBoxSides(r, c, simH, simV) === 3) {
+                                if (simH[r][c] === null) simH[r][c] = 1;
+                                else if (simH[r + 1][c] === null) simH[r + 1][c] = 1;
+                                else if (simV[r][c] === null) simV[r][c] = 1;
+                                else if (simV[r][c + 1] === null) simV[r][c + 1] = 1;
+                                chain += 1;
+                                progressed = true;
+                            }
+                        }
+                    }
+                }
+                return chain;
+            }
+
+            function chooseCpuEdge(level) {
+                const avail = getAvailableEdges();
+                if (!avail.length) return null;
+
+                const capturing = avail.filter((e) => edgeCompletesBoxCount(e) > 0);
+                if (capturing.length > 0) {
+                    if (level === 1 && Math.random() < 0.35 && avail.length > 1) {
+                        return avail[Math.floor(Math.random() * avail.length)];
+                    }
+                    capturing.sort((a, b) => edgeCompletesBoxCount(b) - edgeCompletesBoxCount(a));
+                    return capturing[0];
+                }
+
+                const safe = avail.filter((e) => !edgeCreatesThirdSide(e));
+                if (safe.length > 0) {
+                    if (level === 1 && Math.random() < 0.45) {
+                        return avail[Math.floor(Math.random() * avail.length)];
+                    }
+                    if (level === 2 && Math.random() < 0.25) {
+                        return avail[Math.floor(Math.random() * avail.length)];
+                    }
+                    return safe[Math.floor(Math.random() * safe.length)];
+                }
+
+                if (level >= 3) {
+                    let bestPool = [];
+                    let minChain = Infinity;
+                    avail.forEach((edge) => {
+                        const len = estimateChainLength(edge);
+                        if (len < minChain) {
+                            minChain = len;
+                            bestPool = [edge];
+                        } else if (len === minChain) {
+                            bestPool.push(edge);
+                        }
+                    });
+                    if (bestPool.length > 0) {
+                        return bestPool[Math.floor(Math.random() * bestPool.length)];
+                    }
+                }
+                return avail[Math.floor(Math.random() * avail.length)];
+            }
+
+            function scheduleCpuMove() {
+                if (cpuTimer) clearTimeout(cpuTimer);
+                cpuTimer = setTimeout(() => {
+                    cpuTimer = null;
+                    if (isGameOver || !players[currentTurn]?.isCpu) return;
+                    if (!shell.shouldRunCpu(players[currentTurn].seatIndex)) return;
+                    const chosen = chooseCpuEdge(players[currentTurn].cpuLevel || 3);
+                    if (chosen) applyMove(chosen, { isCpuMove: true });
+                }, 460);
+            }
+
+            function triggerFinishSequence() {
+                clearAllGameTimers();
+                const maxScore = Math.max(...players.map((p) => p.score));
+                const winners = players.filter((p) => p.score === maxScore);
+                const winnerMessage = winners.length > 1
+                    ? '引き分け!'
+                    : `${winners[0].name}の勝ち!`;
+
+                shell.showFinishSequence({
+                    delayMs: 1000,
+                    endNoticeOverlayId: 'dotsGameEndNoticeOverlay',
+                    endNoticeBoxId: 'dotsGameEndNoticeBox',
+                    winnerOverlayId: 'dotsWinnerOverlay',
+                    winnerBoxId: 'dotsWinnerBox',
+                    winnerTextId: 'dotsWinnerText',
+                    winnerMessage,
+                    endNoticeDurationMs: 980,
+                    winnerDurationMs: 670,
+                    onBeforeNotice: () => playPaperSound('win'),
+                    scores: players.map((p) => ({
+                        name: p.name,
+                        points: p.score,
+                        unit: '点'
+                    }))
+                });
+            }
+
+            function startDotsMatch(cfg, ctx) {
+                const activeCfg = cfg || shell.getConfig();
+                clearAllGameTimers();
+                dotsHandledOpIds.clear();
+                gameCols = Math.min(8, Math.max(3, Number(activeCfg.cols) || 4));
+                gameRows = Math.min(8, Math.max(3, Number(activeCfg.rows) || 4));
+
+                hEdges = Array.from({ length: gameRows + 1 }, () => Array(gameCols).fill(null));
+                vEdges = Array.from({ length: gameRows }, () => Array(gameCols + 1).fill(null));
+                boxes = Array.from({ length: gameRows }, () => Array(gameCols).fill(null));
+                players = buildParticipantsForMatch(activeCfg, ctx?.match?.seed);
+                scoreCardEls = [];
+                currentTurn = 0;
+                lastDrawnEdge = null;
+                hoverEdge = null;
+                historyStack = [];
+                isGameOver = false;
+                animEdges = [];
+                animBoxes = [];
+
+                document.getElementById('dotsGameEndNoticeOverlay').classList.add('hidden');
+                document.getElementById('dotsWinnerOverlay').classList.add('hidden');
+                buildScoreRail();
+                updateHudAndStatus();
+                resizeCanvas();
+
+                if (shell.isMulti() && shell.isHost()) {
+                    shell.syncSnapshot(buildDotsSnapshotData(), players[currentTurn]?.seatIndex ?? 0);
+                }
+
+                window.requestAnimationFrame(() => {
+                    resizeCanvas();
+                    if (players[currentTurn]?.isCpu && shell.shouldRunCpu(players[currentTurn].seatIndex)) {
+                        scheduleCpuMove();
+                    }
+                });
+            }
+
+            // ポインター操作（ホバー＆クリック／タップ）
+            dotsCanvas.addEventListener('pointermove', (e) => {
+                if (!canLocalHumanActDots()) {
+                    if (hoverEdge) {
+                        hoverEdge = null;
+                        renderBoard();
+                    }
+                    return;
+                }
+                const rect = dotsCanvas.getBoundingClientRect();
+                const cssX = e.clientX - rect.left;
+                const cssY = e.clientY - rect.top;
+                const nearest = findNearestAvailableEdge(cssX, cssY);
+                const changed =
+                    (nearest === null) !== (hoverEdge === null) ||
+                    (nearest && hoverEdge && (nearest.type !== hoverEdge.type || nearest.r !== hoverEdge.r || nearest.c !== hoverEdge.c));
+                if (changed) {
+                    hoverEdge = nearest;
+                    renderBoard();
+                }
+            });
+
+            dotsCanvas.addEventListener('pointerleave', () => {
+                if (hoverEdge) {
+                    hoverEdge = null;
+                    renderBoard();
+                }
+            });
+
+            dotsCanvas.addEventListener('click', (e) => {
+                if (!canLocalHumanActDots()) return;
+                const rect = dotsCanvas.getBoundingClientRect();
+                const cssX = e.clientX - rect.left;
+                const cssY = e.clientY - rect.top;
+                const target = findNearestAvailableEdge(cssX, cssY);
+                if (!target) return;
+                if (!shell.isMulti()) {
+                    historyStack.push(cloneBoardState());
+                }
+                applyMove(target);
+            });
+
+            btnDotsHint.addEventListener('click', () => {
+                showHints = !showHints;
+                btnDotsHint.classList.toggle('is-on', showHints);
+                renderBoard();
+            });
+
+            function applyDotsUndo(opts = {}) {
+                if (isGameOver || historyStack.length === 0) return;
+                if (cpuTimer) {
+                    clearTimeout(cpuTimer);
+                    cpuTimer = null;
+                }
+                const snap = historyStack.pop();
+                if (snap) {
+                    if (shell.isMulti() && !opts.fromRemote) {
+                        const opId = makeDotsOpId();
+                        dotsHandledOpIds.add(opId);
+                        shell.sendAction('undo', { _opId: opId }, {
+                            nextActiveTurnSeat: players[snap.currentTurn]?.seatIndex ?? 0
+                        });
+                    }
+                    restoreBoardState(snap);
+                    if (shell.isMulti() && shell.isHost() && !opts.isReplay) {
+                        shell.syncSnapshot(buildDotsSnapshotData(), players[currentTurn]?.seatIndex ?? 0);
+                    }
+                    if (!opts.isReplay) {
+                        Portal.showToast('1手前に戻しました。');
+                    }
+                }
+            }
+
+            btnDotsUndo.addEventListener('click', () => {
+                if (isGameOver || historyStack.length === 0) return;
+                if (shell.isMulti() && !canLocalHumanActDots()) return;
+                applyDotsUndo();
+            });
+
+            window.addEventListener('resize', () => {
+                if (dotsGameplayShell.classList.contains('is-active')) {
+                    resizeCanvas();
+                }
+            });
+        })();
+    </script>
+</body>
+</html>

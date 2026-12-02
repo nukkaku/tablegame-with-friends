@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>みんなでテーブルゲーム - ブラックジャック</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Noto+Sans+JP:wght@500;700;900&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="portal-common.css">
+</head>
+<body>
+    <div id="blackFadeOverlay" class="black-fade-overlay" aria-hidden="true"></div>
+
+    <!-- ブラックジャック 対局中画面（React / Vite） -->
+    <div id="blackjackGameplayShell" class="gameplay-shell" aria-label="ブラックジャック対局画面">
+        <div id="root" class="w-full h-full"></div>
+    </div>
+
+    <script src="portal-common.js"></script>
+    <script src="portal-game-shell.js"></script>
+    <script>
+        (function () {
+            'use strict';
+
+            const Portal = window.PortalCommon;
+            Portal.ensureStandaloneBackdrop();
+
+            const blackjackGameplayShell = document.getElementById('blackjackGameplayShell');
+            const initParams = Portal.parsePortalParams();
+            const initialHumans = initParams.playerNames.slice(0, initParams.playerCount);
+
+            const shell = window.PortalGameShell.mount({
+                gameId: 'blackjack',
+                description: 'ディーラーより21に近い手札を作り、所持チップ($)を競う本格カジノテーブルのブラックジャックです。最大6人（プレイヤー＋CPU）で対戦できます。',
+                howToPlayItems: [
+                    { heading: '1. ベットを決める', body: '各ラウンド開始時、テーブル中央の十字キー（▲▼ で±$10、◀▶ で±$1）やショートカットボタンで掛け金を設定して確定します。' },
+                    { heading: '2. 21に近づける', body: 'カードが配られたら「ヒット」で1枚追加、現在の合計で勝負するなら「スタンド」を選びます。21を超えるとバースト（負け）となります。' },
+                    { heading: '3. アクションと勝敗', body: '条件を満たすと「ダブルダウン」「スプリット」「インシュアランス」も選べます。設定ラウンド終了時に所持チップ($)が最も多いプレイヤーが優勝です。' }
+                ],
+                rulesItems: [
+                    { heading: '【カードの数え方】', body: '2〜10は数字通り、J・Q・Kは10、Aは手札に有利なように1または11として数えます。' },
+                    { heading: '【配当とブラックジャック】', body: '通常の勝利は2倍（+1倍分）、最初の2枚で21のブラックジャックは2.5倍（3:2配当）を獲得します。引き分けは掛け金返却です。' },
+                    { heading: '【ディーラーのルール】', body: 'ディーラーは手札の合計が17以上になるまで必ずカードを引き続けます。' }
+                ],
+                gameplayShellId: 'blackjackGameplayShell',
+                playerConfig: {
+                    capacityNote: '遊べる人数: 1〜6人',
+                    capacityTag: '固定',
+                    maxPlayers: 6,
+                    enforceCpuWhenSingle: false,
+                    defaultCpuLevel: 3,
+                    initialRegisteredPlayers: initialHumans.length ? initialHumans : ['プレイヤー1'],
+                    initialCpuLevels: initialHumans.length === 1 ? [1, 2, 3] : []
+                },
+                initialRules: {
+                    bjInitialChips: 100,
+                    bjMaxRounds: 5,
+                    bjDoubleDown: true,
+                    bjSplit: true,
+                    bjInsurance: true
+                },
+                ruleFields: [
+                    {
+                        id: 'bjInitialChipsSelect',
+                        key: 'bjInitialChips',
+                        label: '初期チップ',
+                        valueType: 'number',
+                        options: [
+                            { value: '50', label: '$50' },
+                            { value: '100', label: '$100' },
+                            { value: '200', label: '$200' },
+                            { value: '500', label: '$500' },
+                            { value: '1000', label: '$1000' }
+                        ]
+                    },
+                    {
+                        id: 'bjMaxRoundsSelect',
+                        key: 'bjMaxRounds',
+                        label: 'ラウンド数',
+                        valueType: 'number',
+                        options: [
+                            { value: '5', label: '5ラウンド' },
+                            { value: '10', label: '10ラウンド' },
+                            { value: '15', label: '15ラウンド' },
+                            { value: '20', label: '20ラウンド' },
+                            { value: '0', label: '無制限（決着まで）' }
+                        ]
+                    },
+                    {
+                        id: 'bjDoubleDownSelect',
+                        key: 'bjDoubleDown',
+                        label: 'ダブルダウン',
+                        valueType: 'boolean',
+                        options: [
+                            { value: 'on', label: 'ON（掛け金を倍にして1枚引く）' },
+                            { value: 'off', label: 'OFF' }
+                        ]
+                    },
+                    {
+                        id: 'bjSplitSelect',
+                        key: 'bjSplit',
+                        label: 'スプリット',
+                        valueType: 'boolean',
+                        options: [
+                            { value: 'on', label: 'ON（同数値ペアを2手へ分割）' },
+                            { value: 'off', label: 'OFF' }
+                        ]
+                    },
+                    {
+                        id: 'bjInsuranceSelect',
+                        key: 'bjInsurance',
+                        label: 'インシュアランス',
+                        valueType: 'boolean',
+                        options: [
+                            { value: 'on', label: 'ON（ディーラーのAに対する保険）' },
+                            { value: 'off', label: 'OFF' }
+                        ]
+                    }
+                ],
+                ruleSaveToast: () => 'ルール設定を更新しました。',
+                onStartGame: () => {
+                    window.launchBlackjackMatch(buildBlackjackSettings());
+                },
+                onPlayAgain: () => {
+                    window.restartBlackjackMatch();
+                },
+                onConfirmQuit: () => {
+                    if (!Portal.isEmbedded) {
+                        window.resetBlackjackMatch();
+                        blackjackGameplayShell.classList.remove('is-active');
+                    }
+                    Portal.returnToLobby({ toast: 'ゲームを終了し、試合データを破棄しました。' });
+                },
+                onQuitGame: () => {
+                    if (!Portal.isEmbedded) {
+                        window.resetBlackjackMatch();
+                    }
+                },
+                returnToLobbyToast: 'ゲーム選択画面へ戻りました。'
+            });
+
+            function buildBlackjackSettings() {
+                const cfg = shell.getConfig();
+                return {
+                    registeredPlayers: cfg.registeredPlayers.slice(0, 4),
+                    cpuLevels: cfg.cpuLevels.slice(0, 5),
+                    initialChips: Number(cfg.bjInitialChips) > 0 ? Number(cfg.bjInitialChips) : 100,
+                    maxRounds: Number.isFinite(Number(cfg.bjMaxRounds)) ? Number(cfg.bjMaxRounds) : 5,
+                    rules: {
+                        doubleDown: cfg.bjDoubleDown,
+                        split: cfg.bjSplit,
+                        insurance: cfg.bjInsurance
+                    }
+                };
+            }
+
+            window.launchBlackjackMatch = (payload) => {
+                const bjSettings = payload || buildBlackjackSettings();
+                if (window.__BLACKJACK_BRIDGE__ && typeof window.__BLACKJACK_BRIDGE__.launch === 'function') {
+                    window.__BLACKJACK_BRIDGE__.launch(bjSettings);
+                } else {
+                    window.__PENDING_BLACKJACK_SETTINGS__ = bjSettings;
+                }
+            };
+
+            window.restartBlackjackMatch = () => {
+                if (window.__BLACKJACK_BRIDGE__ && typeof window.__BLACKJACK_BRIDGE__.restart === 'function') {
+                    window.__BLACKJACK_BRIDGE__.restart();
+                } else {
+                    window.launchBlackjackMatch(buildBlackjackSettings());
+                }
+            };
+
+            window.resetBlackjackMatch = () => {
+                window.__PENDING_BLACKJACK_SETTINGS__ = null;
+                if (window.__BLACKJACK_BRIDGE__ && typeof window.__BLACKJACK_BRIDGE__.reset === 'function') {
+                    window.__BLACKJACK_BRIDGE__.reset();
+                }
+            };
+
+            window.openEndScreenWithScores = function (scores) {
+                shell.openEndScreen(Array.isArray(scores) ? scores : []);
+            };
+
+            window.openBoardGameInitialScreen = function () {
+                // App.tsx 側の runBlackFadeTransition 内で呼ばれるため、フェードは二重起動しない
+                Portal.notifyGameplayActive(false);
+                shell.closeHamburger();
+                const btn = document.getElementById('btnBlackjackHamburger');
+                if (btn) btn.setAttribute('aria-expanded', 'false');
+                blackjackGameplayShell.classList.remove('is-active');
+                document.getElementById('endScreenShell')?.classList.remove('is-open');
+                shell.syncTitleParticipantDisplay();
+                shell.switchBoardView('title');
+                document.getElementById('startScreenShell')?.classList.add('is-open');
+            };
+
+            function syncBlackjackHamburgerAria() {
+                const menu = document.getElementById('hamburgerMenu');
+                const btn = document.getElementById('btnBlackjackHamburger');
+                if (btn && menu) {
+                    btn.setAttribute('aria-expanded', String(menu.classList.contains('is-open')));
+                }
+            }
+
+            window.closePortalHamburger = function () {
+                shell.closeHamburger();
+                const btn = document.getElementById('btnBlackjackHamburger');
+                if (btn) btn.setAttribute('aria-expanded', 'false');
+            };
+
+            window.togglePortalHamburger = function (btnEl, e) {
+                if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
+                shell.toggleHamburger();
+                const menu = document.getElementById('hamburgerMenu');
+                const willOpen = Boolean(menu && menu.classList.contains('is-open'));
+                if (btnEl) btnEl.setAttribute('aria-expanded', String(willOpen));
+            };
+
+            const hamburgerMenu = document.getElementById('hamburgerMenu');
+            document.addEventListener('click', (e) => {
+                if (
+                    hamburgerMenu &&
+                    hamburgerMenu.classList.contains('is-open') &&
+                    !hamburgerMenu.contains(e.target) &&
+                    !e.target.closest('#btnBlackjackHamburger')
+                ) {
+                    window.closePortalHamburger();
+                }
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    syncBlackjackHamburgerAria();
+                }
+            });
+        })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

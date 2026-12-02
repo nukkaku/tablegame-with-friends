@@ -1,11 +1,28 @@
 import { Card, Rank, RankingEntry, RuleSettings, Seat, SubHand, Suit } from '../types/game';
 
-export function createShoe(numDecks = 6): Card[] {
+export function createSeededRng(seed: number): () => number {
+  let a = (Number(seed) >>> 0) || 1;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function mixSeed(seed: number, salt: number): number {
+  let h = ((Number(seed) >>> 0) ^ Math.imul((Number(salt) >>> 0) + 1, 0x9e3779b9)) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+  return (h ^ (h >>> 16)) >>> 0 || 1;
+}
+
+export function createShoe(numDecks = 6, rng: () => number = Math.random, batchTag?: string): Card[] {
   const suits: Suit[] = ['♠', '♥', '♦', '♣'];
   const ranks: Rank[] = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
   const deck: Card[] = [];
   let seq = 0;
-  const batchId = Math.random().toString(36).slice(2, 7);
+  const batchId = batchTag || rng().toString(36).slice(2, 7);
   for (let d = 0; d < numDecks; d++) {
     for (const suit of suits) {
       for (const rank of ranks) {
@@ -15,7 +32,7 @@ export function createShoe(numDecks = 6): Card[] {
     }
   }
   for (let i = deck.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rng() * (i + 1));
     [deck[i], deck[j]] = [deck[j], deck[i]];
   }
   return deck;
@@ -53,18 +70,18 @@ export function evaluateHand(cards: Card[]): {
   return { total, soft, isBlackjack, isBust };
 }
 
-export function computeCpuBet(chips: number, level: number): number {
+export function computeCpuBet(chips: number, level: number, rng: () => number = Math.random): number {
   if (chips <= 0) return 0;
   if (chips <= 5) return chips;
 
   let targetRatio = 0.15;
   if (level === 1) {
     // Lv.1: Unpredictable casual bet
-    targetRatio = 0.08 + Math.random() * 0.25;
+    targetRatio = 0.08 + rng() * 0.25;
   } else if (level === 2) {
-    targetRatio = 0.1 + Math.random() * 0.14;
+    targetRatio = 0.1 + rng() * 0.14;
   } else if (level === 3) {
-    targetRatio = 0.15 + Math.random() * 0.1;
+    targetRatio = 0.15 + rng() * 0.1;
   } else if (level === 4) {
     targetRatio = 0.18;
   } else {
@@ -78,13 +95,13 @@ export function computeCpuBet(chips: number, level: number): number {
   return bet;
 }
 
-export function decideCpuInsurance(level: number, chips: number, mainBet: number): boolean {
+export function decideCpuInsurance(level: number, chips: number, mainBet: number, rng: () => number = Math.random): boolean {
   const insCost = Math.floor(mainBet / 2);
   if (insCost <= 0 || chips < insCost) return false;
   // Basic strategy knows insurance is -EV, whereas lower levels occasionally take it
-  if (level === 1) return Math.random() < 0.45;
-  if (level === 2) return Math.random() < 0.25;
-  if (level === 3) return Math.random() < 0.1;
+  if (level === 1) return rng() < 0.45;
+  if (level === 2) return rng() < 0.25;
+  if (level === 3) return rng() < 0.1;
   return false;
 }
 
@@ -96,7 +113,8 @@ export function decideCpuAction(
   level: number,
   chips: number,
   rules: RuleSettings,
-  canSplitNow: boolean
+  canSplitNow: boolean,
+  rng: () => number = Math.random
 ): CpuDecision {
   const { total, soft } = evaluateHand(hand.cards);
   if (total >= 21) return 'STAND';

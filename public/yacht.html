@@ -4,34 +4,206 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ヨット ダイスゲーム (Yacht Dice Game)</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- FontAwesome Icons -->
-
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Serif+JP:wght@600;700;900&display=swap" rel="stylesheet">
-    <!-- Canvas Confetti -->
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        /* Preflight & Static Layout Utilities (replacing runtime Tailwind CDN) */
+        *, ::before, ::after { box-sizing: border-box; border-width: 0; border-style: solid; border-color: rgba(229, 231, 235, 0.25); }
+        html { line-height: 1.5; -webkit-text-size-adjust: 100%; }
+        h1, h2, h3, h4, p, ul, ol { margin: 0; padding: 0; }
+        button, input, select { font-family: inherit; font-size: 100%; font-weight: inherit; line-height: inherit; color: inherit; margin: 0; padding: 0; }
+        button { background-color: transparent; background-image: none; }
+        table { text-indent: 0; border-color: inherit; border-collapse: collapse; }
+        .border-collapse { border-collapse: collapse; }
 
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        felt: { DEFAULT: '#0f5132', dark: '#0a3622', light: '#146c43' },
-                        gold: { DEFAULT: '#d4af37', light: '#f3e5ab', dark: '#aa820a' }
-                    },
-                    fontFamily: {
-                        cinzel: ['Cinzel', 'serif'],
-                        sans: ['Noto Sans JP', 'sans-serif'],
-                        mincho: ['Noto Serif JP', 'Yu Mincho', 'Hiragino Mincho ProN', 'serif']
-                    }
-                }
-            }
+        .hidden { display: none !important; }
+        .block { display: block; }
+        .flex { display: flex; }
+        .grid { display: grid; }
+        .relative { position: relative; }
+        .z-10 { z-index: 10; }
+        .z-40 { z-index: 40; }
+        .order-1 { order: 1; }
+        .order-2 { order: 2; }
+        .min-h-screen { min-height: 100vh; }
+        .min-h-\[280px\] { min-height: 280px; }
+        .min-h-\[26px\] { min-height: 26px; }
+        .w-full { width: 100%; }
+        .w-20 { width: 5rem; }
+        .w-3 { width: 0.75rem; }
+        .w-2\.5 { width: 0.625rem; }
+        .h-3 { height: 0.75rem; }
+        .h-2\.5 { height: 0.625rem; }
+        .max-w-6xl { max-width: 72rem; }
+        .max-w-md { max-width: 28rem; }
+        .max-w-\[96px\] { max-width: 96px; }
+        .min-w-0 { min-width: 0; }
+        .flex-1 { flex: 1 1 0%; }
+        .shrink-0 { flex-shrink: 0; }
+        .flex-col { flex-direction: column; }
+        .flex-wrap { flex-wrap: wrap; }
+        .items-start { align-items: flex-start; }
+        .items-center { align-items: center; }
+        .items-stretch { align-items: stretch; }
+        .justify-center { justify-content: center; }
+        .justify-between { justify-content: space-between; }
+        .justify-end { justify-content: flex-end; }
+        .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+        .grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .gap-1 { gap: 0.25rem; }
+        .gap-1\.5 { gap: 0.375rem; }
+        .gap-2 { gap: 0.5rem; }
+        .gap-3 { gap: 0.75rem; }
+        .gap-3\.5 { gap: 0.875rem; }
+        .gap-4 { gap: 1rem; }
+        .space-x-2 > :not([hidden]) ~ :not([hidden]) { margin-left: 0.5rem; }
+        .space-x-3 > :not([hidden]) ~ :not([hidden]) { margin-left: 0.75rem; }
+        .space-y-2 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem; }
+        .space-y-2\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.625rem; }
+        .space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.75rem; }
+        .divide-y > :not([hidden]) ~ :not([hidden]) { border-top-width: 1px; border-bottom-width: 0px; }
+        .divide-white\/5 > :not([hidden]) ~ :not([hidden]) { border-color: rgba(255, 255, 255, 0.05); }
+        .mx-auto { margin-left: auto; margin-right: auto; }
+        .my-auto { margin-top: auto; margin-bottom: auto; }
+        .my-1 { margin-top: 0.25rem; margin-bottom: 0.25rem; }
+        .my-4 { margin-top: 1rem; margin-bottom: 1rem; }
+        .mt-0\.5 { margin-top: 0.125rem; }
+        .mt-1 { margin-top: 0.25rem; }
+        .mt-4 { margin-top: 1rem; }
+        .mb-1 { margin-bottom: 0.25rem; }
+        .mb-2 { margin-bottom: 0.5rem; }
+        .mb-5 { margin-bottom: 1.25rem; }
+        .mb-6 { margin-bottom: 1.5rem; }
+        .p-2 { padding: 0.5rem; }
+        .p-3 { padding: 0.75rem; }
+        .p-3\.5 { padding: 0.875rem; }
+        .p-4 { padding: 1rem; }
+        .p-6 { padding: 1.5rem; }
+        .px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
+        .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+        .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+        .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+        .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+        .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+        .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+        .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+        .py-3\.5 { padding-top: 0.875rem; padding-bottom: 0.875rem; }
+        .pl-3 { padding-left: 0.75rem; }
+        .overflow-hidden { overflow: hidden; }
+        .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .whitespace-nowrap { white-space: nowrap; }
+        .text-left { text-align: left; }
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .text-\[10px\] { font-size: 10px; line-height: 1.4; }
+        .text-\[11px\] { font-size: 11px; line-height: 1.45; }
+        .text-xs { font-size: 0.75rem; line-height: 1rem; }
+        .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+        .text-base { font-size: 1rem; line-height: 1.5rem; }
+        .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+        .text-2xl { font-size: 1.5rem; line-height: 2rem; }
+        .font-medium { font-weight: 500; }
+        .font-bold { font-weight: 700; }
+        .font-extrabold { font-weight: 800; }
+        .font-black { font-weight: 900; }
+        .uppercase { text-transform: uppercase; }
+        .tracking-wider { letter-spacing: 0.05em; }
+        .tracking-widest { letter-spacing: 0.1em; }
+        .text-white { color: #ffffff; }
+        .text-black { color: #000000; }
+        .text-gold { color: #d4af37; }
+        .text-gold-light { color: #f3e5ab; }
+        .text-cyan-300 { color: #67e8f9; }
+        .text-slate-100 { color: #f1f5f9; }
+        .text-red-200 { color: #fecaca; }
+        .text-gray-200 { color: #e5e7eb; }
+        .text-gray-300 { color: #d1d5db; }
+        .text-gray-400 { color: #9ca3af; }
+        .text-gray-500 { color: #6b7280; }
+        .bg-felt { background-color: #0f5132; }
+        .bg-gold { background-color: #d4af37; }
+        .bg-gold\/10 { background-color: rgba(212, 175, 55, 0.1); }
+        .bg-gold\/20 { background-color: rgba(212, 175, 55, 0.2); }
+        .bg-gold\/30 { background-color: rgba(212, 175, 55, 0.3); }
+        .bg-white { background-color: #ffffff; }
+        .bg-white\/5 { background-color: rgba(255, 255, 255, 0.05); }
+        .bg-white\/20 { background-color: rgba(255, 255, 255, 0.2); }
+        .bg-black\/40 { background-color: rgba(0, 0, 0, 0.4); }
+        .bg-black\/45 { background-color: rgba(0, 0, 0, 0.45); }
+        .bg-slate-800 { background-color: #1e293b; }
+        .hover\:bg-slate-700:hover { background-color: #334155; }
+        .bg-red-950\/90 { background-color: rgba(69, 10, 10, 0.9); }
+        .hover\:bg-red-900:hover { background-color: #7f1d1d; }
+        .bg-gradient-to-r { background-image: linear-gradient(to right, var(--tw-gradient-stops)); }
+        .from-gold-dark { --tw-gradient-from: #aa820a; --tw-gradient-to: rgba(170, 130, 10, 0); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+        .via-gold { --tw-gradient-to: rgba(212, 175, 55, 0); --tw-gradient-stops: var(--tw-gradient-from), #d4af37, var(--tw-gradient-to); }
+        .to-gold { --tw-gradient-to: #d4af37; }
+        .to-gold-light { --tw-gradient-to: #f3e5ab; }
+        .border { border-width: 1px; border-style: solid; }
+        .border-4 { border-width: 4px; border-style: solid; }
+        .border-t { border-top-width: 1px; border-top-style: solid; }
+        .border-b { border-bottom-width: 1px; border-bottom-style: solid; }
+        .border-b-2 { border-bottom-width: 2px; border-bottom-style: solid; }
+        .border-l { border-left-width: 1px; border-left-style: solid; }
+        .border-l-4 { border-left-width: 4px; border-left-style: solid; }
+        .border-gold { border-color: #d4af37; }
+        .border-gold\/20 { border-color: rgba(212, 175, 55, 0.2); }
+        .border-gold\/30 { border-color: rgba(212, 175, 55, 0.3); }
+        .border-gold\/40 { border-color: rgba(212, 175, 55, 0.4); }
+        .border-gold-dark\/40 { border-color: rgba(170, 130, 10, 0.4); }
+        .border-gold-light\/50 { border-color: rgba(243, 229, 171, 0.5); }
+        .border-l-gold { border-left-color: #d4af37; }
+        .border-white\/10 { border-color: rgba(255, 255, 255, 0.1); }
+        .border-white\/15 { border-color: rgba(255, 255, 255, 0.15); }
+        .border-slate-500 { border-color: #64748b; }
+        .border-red-400\/50 { border-color: rgba(248, 113, 113, 0.5); }
+        .focus\:outline-none:focus { outline: 2px solid transparent; outline-offset: 2px; }
+        .focus\:border-gold:focus { border-color: #d4af37; }
+        .rounded-lg { border-radius: 0.5rem; }
+        .rounded-xl { border-radius: 0.75rem; }
+        .rounded-2xl { border-radius: 1rem; }
+        .rounded-full { border-radius: 9999px; }
+        .shadow { box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1); }
+        .shadow-md { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1); }
+        .shadow-lg { box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1); }
+        .shadow-xl { box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1); }
+        .shadow-2xl { box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); }
+        .shadow-inner { box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.05); }
+        .opacity-40 { opacity: 0.4; }
+        .opacity-50 { opacity: 0.5; }
+        .cursor-pointer { cursor: pointer; }
+        .cursor-not-allowed { cursor: not-allowed; }
+        .transition { transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 150ms; }
+        .hover\:brightness-110:hover { filter: brightness(1.1); }
+        .active\:scale-95:active { transform: scale(0.95); }
+        @keyframes yachtPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        .animate-pulse { animation: yachtPulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+
+        @media (min-width: 640px) {
+            .sm\:p-4 { padding: 1rem; }
+            .sm\:p-5 { padding: 1.25rem; }
+            .sm\:p-6 { padding: 1.5rem; }
+            .sm\:p-8 { padding: 2rem; }
+            .sm\:gap-5 { gap: 1.25rem; }
+            .sm\:text-xs { font-size: 0.75rem; line-height: 1rem; }
+            .sm\:text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+            .sm\:text-base { font-size: 1rem; line-height: 1.5rem; }
+            .sm\:text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+            .sm\:text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+            .sm\:text-2xl { font-size: 1.5rem; line-height: 2rem; }
         }
-    </script>
+
+        @media (min-width: 1024px) {
+            .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+            .lg\:col-span-7 { grid-column: span 7 / span 7; }
+            .lg\:col-span-5 { grid-column: span 5 / span 5; }
+            .lg\:order-1 { order: 1; }
+            .lg\:order-2 { order: 2; }
+        }
+    </style>
     <style>
         body {
+            margin: 0;
             font-family: 'Noto Sans JP', sans-serif;
             background: radial-gradient(circle at center, #1a4731 0%, #0d261a 100%);
             user-select: none;
@@ -232,8 +404,10 @@
           .back-btn{font-family:var(--font-kaku-gothic);display:inline-flex;align-items:center;gap:8px;padding:10px 18px;font-size:clamp(.92rem,1.4vw,1rem);font-weight:700;color:#fff;background:linear-gradient(135deg,#7e22ce 0%,#6b21a8 100%);border:1px solid rgba(216,180,254,.45);border-radius:var(--radius-md);cursor:pointer;backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(126,34,206,.36);transition:background-color .2s ease,border-color .2s ease,transform .15s ease}.back-btn:hover{background:linear-gradient(135deg,#9333ea 0%,#7e22ce 100%);border-color:rgba(233,213,255,.72);transform:translateY(-1px)}.yacht-menu-back,#setup-screen > .setup-howto-button,#yachtRuleSettingsView .yacht-settings-buttons > .yacht-settings-rule[onclick="returnToYachtSettings()"]{position:fixed;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));z-index:80}
       .hamburger-menu-card{position:fixed;top:56px;right:16px;z-index:55;width:min(260px,calc(100vw - 32px));background-color:var(--surface-glass);border:1px solid var(--border-glass);border-radius:var(--radius-lg);padding:14px;box-shadow:0 18px 42px rgba(0,0,0,.65);backdrop-filter:blur(12px);display:none;flex-direction:column;gap:10px}.hamburger-menu-card.is-open{display:flex}.hamburger-menu-btn{font-family:var(--font-kaku-gothic);width:100%;padding:12px 16px;font-size:.96rem;font-weight:700;color:var(--text-light);background-color:var(--btn-secondary);border:1px solid var(--border-glass);border-radius:var(--radius-md);cursor:pointer;text-align:center;transition:background-color .2s ease,border-color .2s ease,transform .15s ease}.hamburger-menu-btn:hover{background-color:var(--btn-secondary-hover);border-color:var(--border-glass-hover);transform:translateY(-1px)}.hamburger-menu-btn--danger{background-color:var(--btn-purple);border-color:var(--border-purple)}.hamburger-menu-btn--danger:hover{background-color:var(--btn-purple-hover)}
       .howto-list{list-style:none;display:flex;flex-direction:column;gap:12px}.howto-item{padding:12px 14px;border-radius:10px;background-color:rgba(11,17,36,.88);border:1px solid rgba(148,163,184,.2);color:var(--text-sub);font-size:.93rem;line-height:1.55}.howto-item strong{display:block;color:var(--text-light);font-size:.96rem;margin-bottom:4px}.start-modal-overlay{position:fixed;inset:0;z-index:75;background-color:rgba(4,8,20,.76);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:16px}.start-modal-overlay.is-open{display:flex}.start-modal-dialog{width:100%;max-width:470px;max-height:90vh;overflow-y:auto;background-color:#131d38;border:1px solid rgba(148,163,184,.34);border-radius:var(--radius-lg);padding:24px;box-shadow:0 22px 54px rgba(0,0,0,.7);text-align:left;color:var(--text-light)}.start-modal-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:14px;margin-bottom:18px;border-bottom:1px solid rgba(148,163,184,.18)}.start-modal-heading{font-family:var(--font-kaku-gothic);font-size:1.22rem;font-weight:700;color:var(--text-light)}.start-modal-close-btn{font-family:var(--font-kaku-gothic);width:34px;height:34px;border-radius:8px;border:1px solid rgba(148,163,184,.24);background-color:rgba(30,41,68,.88);color:var(--text-sub);font-size:1.05rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}.start-form-field{margin-bottom:16px}.start-form-label-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:.94rem;font-weight:700;color:var(--text-sub)}.start-form-value-badge{color:#93c5fd;font-weight:700}.roster-list{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background-color:rgba(11,17,36,.88);border:1px solid rgba(148,163,184,.22)}.roster-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 12px;border-radius:9px;background-color:rgba(20,29,56,.88);border:1px solid rgba(148,163,184,.16)}.roster-name{font-size:.94rem;font-weight:700;color:var(--text-light)}.roster-center-note{font-size:.84rem;font-weight:700;color:#93c5fd;text-align:center;flex:1}.roster-role-tag{font-size:.78rem;font-weight:700;color:#93c5fd;background-color:rgba(37,99,235,.22);border:1px solid rgba(147,197,253,.34);padding:3px 9px;border-radius:999px}.roster-cpu-control{display:inline-flex;align-items:center;gap:8px}.cpu-action-row{display:flex;gap:10px;margin-top:18px}.cpu-adjust-btn{font-family:var(--font-kaku-gothic);flex:1;padding:11px 14px;border-radius:var(--radius-md);font-size:.92rem;font-weight:700;color:var(--text-light);background-color:var(--btn-secondary);border:1px solid var(--border-glass);cursor:pointer}.cpu-adjust-btn:hover:not(:disabled){background-color:var(--btn-secondary-hover);border-color:var(--border-glass-hover)}.cpu-adjust-btn:disabled{opacity:.42;cursor:not-allowed}.start-form-select{font-family:var(--font-kaku-gothic);padding:7px 10px;border-radius:8px;border:1px solid rgba(148,163,184,.28);background-color:#0b1124;color:var(--text-light);font-size:.9rem;font-weight:700}.start-modal-footer-actions{margin-top:14px;display:flex;gap:10px}.start-modal-btn{font-family:var(--font-kaku-gothic);flex:1;padding:12px 16px;border-radius:var(--radius-md);font-size:.96rem;font-weight:700;cursor:pointer}.start-modal-btn--cancel{background-color:rgba(30,41,68,.88);border:1px solid rgba(148,163,184,.25);color:var(--text-sub)}.start-modal-btn--save{background-color:#2563eb;border:1px solid rgba(147,197,253,.38);color:#fff}</style>
-    <link rel="manifest" href="../manifest.json">
     <style>
+      .confetti-layer{position:fixed;inset:0;z-index:72;overflow:hidden;pointer-events:none}
+      .confetti-piece{position:absolute;top:-18px;border-radius:3px;opacity:0;will-change:transform,opacity;animation:confettiFall var(--fall-duration,2.6s) cubic-bezier(.22,.78,.36,1) var(--fall-delay,0s) forwards}
+      @keyframes confettiFall{0%{opacity:0;transform:translate3d(0,0,0) rotate(0deg) rotateY(0deg)}12%{opacity:.96}82%{opacity:.92}100%{opacity:0;transform:translate3d(var(--drift-x,40px),calc(100vh + 40px),0) rotate(var(--spin-rot,540deg)) rotateY(360deg)}}
       .yacht-end-screen{position:fixed;inset:0;z-index:85;background:radial-gradient(circle at 50% 28%,rgba(56,84,156,.3) 0%,rgba(11,16,33,.93) 72%),linear-gradient(155deg,#0b1021 0%,#1a2342 56%,#090d1b 100%);color:var(--text-light);overflow-x:hidden;overflow-y:auto;display:none;flex-direction:column;font-family:var(--font-kaku-gothic)}
       .yacht-end-screen.is-open{display:flex}
       .yacht-result-bg-icons{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
@@ -322,6 +496,12 @@
       #setup-screen button[onclick="saveYachtSettingsToMenu()"]{display:block;width:100%;max-width:340px;margin:0 auto;padding:16px 24px;font-family:var(--font-kaku-gothic);color:#fff;background:#2563eb;border:1px solid rgba(147,197,253,.42);border-radius:16px;box-shadow:0 8px 24px rgba(37,99,235,.4)}
       #setup-screen > .setup-howto-button{font-family:var(--font-kaku-gothic);color:#f8fafc;background:rgba(23,33,62,.9);border-color:rgba(148,163,184,.3)}      @media(prefers-reduced-motion:reduce){.yacht-menu-start{animation:none}}
       @media(max-width:480px){.yacht-menu-stage{padding-top:48px}.yacht-menu-buttons{max-width:100%}}
+      .multi-wait-banner{width:100%;max-width:360px;margin:0 auto 14px;padding:12px 16px;border-radius:12px;background-color:rgba(15,23,42,.85);border:1px solid rgba(148,163,184,.35);color:#e2e8f0;font-size:.92rem;font-weight:700;text-align:center;line-height:1.5}
+      .multi-wait-banner.hidden{display:none!important}
+      .multi-turn-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:.78rem;font-weight:800;white-space:nowrap;border:1px solid rgba(148,163,184,.35);background-color:rgba(15,23,42,.86);color:#e2e8f0;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+      .multi-turn-pill.is-my-turn{background-color:rgba(16,185,129,.22);border-color:rgba(52,211,153,.65);color:#a7f3d0}
+      .multi-turn-pill.is-other-turn{background-color:rgba(30,41,59,.88);border-color:rgba(148,163,184,.35);color:#cbd5e1}
+      .multi-turn-pill.hidden{display:none!important}
     </style>
 </head>
 <body class="min-h-screen text-white flex flex-col justify-between p-2 sm:p-4">
@@ -335,6 +515,7 @@
           <h1>ヨット</h1>
           <p class="game-description">5つのサイコロを振って役を作り、スコアを積み重ねて合計点を競うゲームです。</p>
           <div id="yachtParticipantBadge" class="yacht-participant-badge">ヨット · 1人</div>
+          <div id="yachtTitleMultiWaitBanner" class="multi-wait-banner hidden">ホストの操作を待っています…</div>
           <div class="yacht-menu-buttons">
             <button type="button" id="yachtMenuStart" class="yacht-menu-start">ゲームスタート</button>
             <button type="button" id="yachtMenuHowTo" class="yacht-menu-secondary">遊び方</button>
@@ -343,6 +524,7 @@
         </section>
         <section id="yachtSettingsView" class="yacht-menu-view hidden" aria-label="ヨット設定変更画面">
           <h2 class="yacht-settings-heading">設定変更</h2>
+          <div id="yachtSettingsMultiWaitBanner" class="multi-wait-banner hidden">ホストが設定を確認しています…</div>
           <div class="yacht-settings-buttons">
             <button type="button" class="yacht-settings-rule" onclick="openYachtPlayerSettings()">プレイヤー設定</button>
             <button type="button" class="yacht-settings-rule" onclick="openYachtRuleSettings()">ルール設定</button>
@@ -357,8 +539,12 @@
               <input id="ruleThreeDice" type="checkbox">
             </label>
             <label class="yacht-rule-option" for="ruleExtraRolls">
-              <span>追加ロール回数<br><small>4回目を使えるターン数</small></span>
-              <input id="ruleExtraRolls" class="yacht-rule-count" type="number" min="0" max="10" step="1" value="0" inputmode="numeric">
+              <span>追加ロール回数<br><small>各プレイヤーが4回目を使える回数</small></span>
+              <select id="ruleExtraRolls" class="yacht-rule-count">
+                <option value="0">0回</option>
+                <option value="1">1回</option>
+                <option value="2">2回</option>
+              </select>
             </label>
           </div>
           <div class="yacht-settings-buttons">
@@ -382,6 +568,7 @@
         <div class="flex items-center space-x-3">
             
             <h1 class="text-lg sm:text-2xl font-black tracking-wider text-gold">ヨット</h1>
+            <span id="yachtTurnPill" class="multi-turn-pill hidden"></span>
         </div>
 
         <button id="yachtHamburgerButton" type="button" aria-expanded="false" aria-label="メニューを開く" class="whitespace-nowrap bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-bold px-3 py-1 rounded-lg border border-slate-500 transition shadow">☰</button>
@@ -445,19 +632,21 @@
             <div class="lg:col-span-5 order-1 lg:order-2 flex flex-col justify-between space-y-3">
 
                 <!-- Status Banner -->
-                <div class="glass-panel p-3.5 rounded-xl flex items-center justify-between shadow-md border-l-4 border-l-gold">
-                    <div>
+                <div class="glass-panel p-3.5 rounded-xl flex items-center justify-between gap-2 shadow-md border-l-4 border-l-gold">
+                    <div class="min-w-0">
                         <span class="text-[10px] text-gray-400 font-bold block uppercase tracking-wider">
                             ROUND <span id="current-round" class="score-num">1</span> / <span class="score-num">12</span>
                         </span>
                         <div class="flex items-center space-x-2 mt-0.5">
-                            <span class="w-2.5 h-2.5 rounded-full bg-gold"></span>
-                            <h2 id="current-player-name" class="text-lg sm:text-xl font-black text-white">プレイヤー1</h2>
+                            <span class="w-2.5 h-2.5 rounded-full bg-gold shrink-0"></span>
+                            <h2 id="current-player-name" class="text-lg sm:text-xl font-black text-white truncate">プレイヤー1</h2>
                         </div>
                     </div>
-                    <div class="text-right">
-                        <span class="text-[10px] text-gray-400 font-bold block uppercase tracking-wider">残りロール</span>
-                        <div id="rolls-left-dots" class="flex justify-end gap-1.5 mt-1"></div>
+                    <div id="roll-status-group" class="flex items-start justify-end gap-3 shrink-0">
+                        <div id="rolls-left-block" class="text-right">
+                            <span class="text-[10px] text-gray-400 font-bold block uppercase tracking-wider">残りロール</span>
+                            <div id="rolls-left-dots" class="flex justify-end gap-1.5 mt-1"></div>
+                        </div>
                     </div>
                 </div>
 
@@ -496,6 +685,7 @@
 
     <!-- Shared-format final results screen -->
     <div id="yachtEndScreen" class="yacht-end-screen" role="dialog" aria-modal="true" aria-label="ヨット最終結果">
+        <div id="yachtConfettiLayer" class="confetti-layer" aria-hidden="true"></div>
         <div class="yacht-result-bg-icons" aria-hidden="true"><span>♥</span><span>♠</span><span>♦</span><span>♣</span><span>🎲</span></div>
         <div class="end-viewport-shell">
             <header class="top-bar"></header>
@@ -524,7 +714,7 @@
           <li class="howto-item"><strong>1. サイコロを振る</strong>自分のターンでは5個のサイコロを振ります。通常は1ターンに3回まで振れます。</li>
           <li class="howto-item"><strong>2. サイコロをキープする</strong>残したいサイコロをタップして固定し、残りを振り直して役を作ります。</li>
           <li class="howto-item"><strong>3. 役を選んで得点する</strong>スコア表の役を選び、もう一度タップして得点を確定します。全員が各役を記入したらゲーム終了です。</li>
-          <li class="howto-item"><strong>4. 合計点で勝負</strong>各役の得点を合計し、最も高いプレイヤーが勝ちです。追加ロール設定のあるターンは4回目まで振れます。</li>
+          <li class="howto-item"><strong>4. 合計点で勝負</strong>各役の得点を合計し、最も高いプレイヤーが勝ちです。追加ロール設定時は各プレイヤーが設定回数分だけ4回目まで振れます。</li>
         </ul>
         <div class="start-modal-footer-actions"><button type="button" class="start-modal-btn start-modal-btn--save" onclick="closeYachtHowTo()">閉じる</button></div>
       </div>
@@ -537,12 +727,21 @@
           <li class="howto-item"><strong>前半ボーナス</strong>1〜6の合計が63点以上になると35点のボーナスを獲得します。</li>
           <li class="howto-item"><strong>ストレート</strong>4連続の目は15点、5連続の目は30点です。</li>
           <li class="howto-item"><strong>ヨット</strong>5個すべて同じ目なら50点です。</li>
-          <li class="howto-item"><strong>追加ルール</strong>スリーダイスを有効にすると同じ目が3個以上で全ダイスの合計点です。追加ロールは指定ターンだけ4回目を使えます。</li>
+          <li class="howto-item"><strong>追加ルール</strong>スリーダイスを有効にすると同じ目が3個以上で全ダイスの合計点です。追加ロールは各プレイヤーが同じ回数だけ4回目を使えます（1ターンにつき1回まで）。</li>
         </ul>
         <div class="start-modal-footer-actions"><button type="button" class="start-modal-btn start-modal-btn--save" onclick="toggleRules(false)">閉じる</button></div>
       </div>
     </div>
+    <script src="portal-common.js"></script>
     <script>
+        const Portal = window.PortalCommon;
+        const yachtBgStream = Portal.initBackgroundStream(document.getElementById('yachtBgIconsLayer'));
+        function syncYachtBgStream() {
+            if (!yachtBgStream) return;
+            const menuVisible = !document.getElementById('yachtMenuScreen')?.classList.contains('hidden');
+            yachtBgStream.setPaused(!menuVisible);
+        }
+
         // Category Definition
         const BASE_CATEGORIES = [
             { id: '1s', name: '1 (エース)', section: 'upper' },
@@ -569,9 +768,12 @@
         try {
             yachtRuleSettings = { ...yachtRuleSettings, ...JSON.parse(localStorage.getItem('yacht-rules') || '{}') };
         } catch (_) {}
-        yachtRuleSettings.additionalRolls = Math.max(0, Math.min(10, Number(yachtRuleSettings.additionalRolls) || 0));
+        function normalizeAdditionalRolls(value) {
+            const n = Math.trunc(Number(value));
+            return Number.isFinite(n) ? Math.max(0, Math.min(2, n)) : 0;
+        }
+        yachtRuleSettings.additionalRolls = normalizeAdditionalRolls(yachtRuleSettings.additionalRolls);
         let turnRollLimit = 3;
-        let extraRollsRemaining = 0;
         let extraRollUsedThisTurn = false;
         let isExtraRollActive = false;
 
@@ -611,6 +813,86 @@
         let selectedCategory = null; // 2段階タップ仮選択用
         let gameFinished = false;
 
+        let activeMultiMatchId = null;
+        let yachtAppliedMaxSeq = 0;
+        let yachtHandledOpIds = new Set();
+        let yachtOpSeq = 0;
+        let currentYachtMenuView = 'title';
+
+        function nextYachtOpId() {
+            yachtOpSeq += 1;
+            return `${Portal.Multi.getMySeat()}_${Date.now()}_${yachtOpSeq}`;
+        }
+
+        function buildYachtMultiConfig(viewOverride) {
+            return {
+                registeredPlayers: playerNames.slice(0, playerCount),
+                cpuLevels: cpuLevels.slice(),
+                rules: {
+                    threeDice: Boolean(yachtRuleSettings.threeDice),
+                    additionalRolls: normalizeAdditionalRolls(yachtRuleSettings.additionalRolls)
+                },
+                boardView: viewOverride || currentYachtMenuView
+            };
+        }
+
+        function pushYachtMultiConfig(toastMessage, viewOverride) {
+            if (!Portal.Multi.isActive() || !Portal.Multi.isHost()) return;
+            Portal.Multi.send('update_game_config', {
+                gameId: 'yacht',
+                config: buildYachtMultiConfig(viewOverride),
+                toast: toastMessage
+            });
+        }
+
+        function syncYachtMultiPermissionsUI() {
+            const isMulti = Portal.Multi.isActive();
+            const isGuest = isMulti && !Portal.Multi.isHost();
+
+            const backBtn = document.getElementById('yachtMenuBackButton');
+            const startBtn = document.getElementById('yachtMenuStart');
+            const settingsBtn = document.getElementById('yachtMenuSettings');
+            const quitBtn = document.getElementById('yachtMenuQuitButton');
+            const titleWait = document.getElementById('yachtTitleMultiWaitBanner');
+            const settingsWait = document.getElementById('yachtSettingsMultiWaitBanner');
+            const settingsButtons = document.querySelectorAll('#yachtSettingsView .yacht-settings-buttons button');
+
+            if (backBtn) backBtn.classList.toggle('hidden', isGuest);
+            if (startBtn) startBtn.classList.toggle('hidden', isGuest);
+            if (settingsBtn) settingsBtn.classList.toggle('hidden', isGuest);
+            if (quitBtn) quitBtn.classList.toggle('hidden', isGuest);
+            if (titleWait) titleWait.classList.toggle('hidden', !isGuest);
+            if (settingsWait) settingsWait.classList.toggle('hidden', !isGuest);
+            settingsButtons.forEach((btn) => btn.classList.toggle('hidden', isGuest));
+        }
+
+        function applyRemoteYachtConfig(remoteCfg) {
+            if (!remoteCfg || typeof remoteCfg !== 'object') return;
+            if (Array.isArray(remoteCfg.registeredPlayers) && remoteCfg.registeredPlayers.length) {
+                const registered = remoteCfg.registeredPlayers.slice(0, 4).map((n, i) => String(n || `プレイヤー${i + 1}`));
+                playerNames = registered.concat(['プレイヤー1', 'プレイヤー2', 'プレイヤー3', 'プレイヤー4']).slice(0, 4);
+                registered.forEach((n, idx) => { playerNames[idx] = n; });
+                setPlayerCount(registered.length);
+            }
+            if (Array.isArray(remoteCfg.cpuLevels)) {
+                const maxCpu = Math.max(0, 4 - playerCount);
+                cpuLevels = remoteCfg.cpuLevels.slice(0, maxCpu).map((lv) => Math.max(1, Math.min(5, Number(lv) || 3)));
+            }
+            if (remoteCfg.rules && typeof remoteCfg.rules === 'object') {
+                if (typeof remoteCfg.rules.threeDice === 'boolean') {
+                    yachtRuleSettings.threeDice = remoteCfg.rules.threeDice;
+                }
+                if (remoteCfg.rules.additionalRolls !== undefined) {
+                    yachtRuleSettings.additionalRolls = normalizeAdditionalRolls(remoteCfg.rules.additionalRolls);
+                }
+            }
+            updateYachtParticipantBadge();
+            if (remoteCfg.boardView === 'settings' || remoteCfg.boardView === 'title') {
+                const targetViewId = remoteCfg.boardView === 'settings' ? 'yachtSettingsView' : 'yachtTitleView';
+                setYachtMenuView(targetViewId);
+            }
+        }
+
         window.onload = function () {
             const params = new URLSearchParams(window.location.search);
             const requestedCount = Number(params.get('count'));
@@ -625,7 +907,11 @@
             const setup = document.getElementById('setup-screen');
             setup.classList.add('hidden');
             document.getElementById('yachtMenuScreen').classList.remove('hidden');
+            syncYachtBgStream();
+            Portal.notifyGameplayActive(false);
             updateYachtParticipantBadge();
+            syncYachtMultiPermissionsUI();
+            Portal.Multi.requestState();
         };
 
         function updateYachtParticipantBadge() {
@@ -634,13 +920,17 @@
         }
 
         function setYachtMenuView(viewId) {
+            if (viewId === 'yachtTitleView') currentYachtMenuView = 'title';
+            else if (viewId === 'yachtSettingsView') currentYachtMenuView = 'settings';
             document.querySelectorAll('#yachtMenuScreen .yacht-menu-view').forEach(view => {
                 view.classList.toggle('hidden', view.id !== viewId);
             });
         }
 
         function openYachtSettings() {
+            if (Portal.Multi.isActive() && !Portal.Multi.isHost()) return;
             setYachtMenuView('yachtSettingsView');
+            pushYachtMultiConfig(undefined, 'settings');
         }
 
         function renderYachtPlayerRoster() {
@@ -668,6 +958,7 @@
         }
 
         function openYachtPlayerSettings() {
+            if (Portal.Multi.isActive() && !Portal.Multi.isHost()) return;
             draftCpuLevels = cpuLevels.slice();
             renderYachtPlayerRoster();
             document.getElementById('yachtPlayerModal').classList.add('is-open');
@@ -676,43 +967,74 @@
         function closeYachtPlayerSettings() { document.getElementById('yachtPlayerModal').classList.remove('is-open'); }
 
         function saveYachtPlayerSettings() {
+            if (Portal.Multi.isActive() && !Portal.Multi.isHost()) return;
             cpuLevels = draftCpuLevels.slice();
-            try { localStorage.setItem('yacht-players', JSON.stringify(cpuLevels)); } catch (_) {}
-            updateYachtParticipantBadge(); closeYachtPlayerSettings();
+            if (!Portal.Multi.isActive()) {
+                try { localStorage.setItem('yacht-players', JSON.stringify(cpuLevels)); } catch (_) {}
+            }
+            updateYachtParticipantBadge();
+            closeYachtPlayerSettings();
+            pushYachtMultiConfig('プレイヤー設定を更新しました。');
         }
         function openYachtRuleSettings() {
+            if (Portal.Multi.isActive() && !Portal.Multi.isHost()) return;
             document.getElementById('ruleThreeDice').checked = Boolean(yachtRuleSettings.threeDice);
-            document.getElementById('ruleExtraRolls').value = String(yachtRuleSettings.additionalRolls);
+            document.getElementById('ruleExtraRolls').value = String(normalizeAdditionalRolls(yachtRuleSettings.additionalRolls));
             setYachtMenuView('yachtRuleSettingsView');
         }
 
         function saveYachtRuleSettings() {
+            if (Portal.Multi.isActive() && !Portal.Multi.isHost()) return;
             yachtRuleSettings.threeDice = document.getElementById('ruleThreeDice').checked;
-            yachtRuleSettings.additionalRolls = Math.max(0, Math.min(10, Number(document.getElementById('ruleExtraRolls').value) || 0));
+            yachtRuleSettings.additionalRolls = normalizeAdditionalRolls(document.getElementById('ruleExtraRolls').value);
             document.getElementById('ruleExtraRolls').value = String(yachtRuleSettings.additionalRolls);
-            try { localStorage.setItem('yacht-rules', JSON.stringify(yachtRuleSettings)); } catch (_) {}
+            if (!Portal.Multi.isActive()) {
+                try { localStorage.setItem('yacht-rules', JSON.stringify(yachtRuleSettings)); } catch (_) {}
+            }
             setYachtMenuView('yachtSettingsView');
+            pushYachtMultiConfig('ルール設定を更新しました。', 'settings');
         }
 
-        function saveYachtSettingsToMenu() { returnToYachtMenu(); }
+        function saveYachtSettingsToMenu() {
+            if (Portal.Multi.isActive() && !Portal.Multi.isHost()) return;
+            returnToYachtMenu();
+            pushYachtMultiConfig('設定を保存しました。', 'title');
+        }
 
         function returnToYachtMenu() {
             setYachtMenuView('yachtTitleView');
+            syncYachtBgStream();
             updateYachtParticipantBadge();
         }
 
         function returnToYachtSettings() { setYachtMenuView('yachtSettingsView'); }
         function handleYachtBack() {
+            if (Portal.Multi.isActive() && !Portal.Multi.isHost()) return;
             if (!document.getElementById('yachtRuleSettingsView').classList.contains('hidden')) { returnToYachtSettings(); return; }
-            if (!document.getElementById('yachtSettingsView').classList.contains('hidden')) { returnToYachtMenu(); return; }
+            if (!document.getElementById('yachtSettingsView').classList.contains('hidden')) {
+                returnToYachtMenu();
+                pushYachtMultiConfig(undefined, 'title');
+                return;
+            }
             returnToCollection(true);
         }
 
         document.getElementById('yachtAddCpu').addEventListener('click', () => { if (playerCount + draftCpuLevels.length < 4) draftCpuLevels.push(3); renderYachtPlayerRoster(); });
         document.getElementById('yachtRemoveCpu').addEventListener('click', () => { if (draftCpuLevels.length) draftCpuLevels.pop(); renderYachtPlayerRoster(); });
-        function requestYachtStart() { if (window.parent !== window) window.parent.postMessage({ type: 'table-games:start-yacht' }, '*'); else startGame(); }
+        function requestYachtStart() {
+            if (Portal.Multi.isActive()) {
+                if (!Portal.Multi.isHost()) return;
+                Portal.Multi.send('start_game', {
+                    gameId: 'yacht',
+                    config: buildYachtMultiConfig('title')
+                });
+                return;
+            }
+            if (window.parent !== window) window.parent.postMessage({ type: 'table-games:start-yacht' }, '*');
+            else startGame(false);
+        }
         window.addEventListener('message', event => {
-            if (event.data?.type === 'table-games:begin-yacht' || event.data?.type === 'table-games:restart-yacht') startGame();
+            if (event.data?.type === 'table-games:begin-yacht' || event.data?.type === 'table-games:restart-yacht') startGame(false);
             else if (event.data?.type === 'table-games:leave-yacht-results') returnToCollection(true);
         });
         document.getElementById('yachtMenuStart').addEventListener('click', requestYachtStart);
@@ -747,16 +1069,24 @@
             }
         }
 
-        function startGame() {
+        function startGame(fromMulti) {
+            clearTimeout(cpuTurnTimer);
+            clearAnimations();
             closeHamburgerMenu();
+            yachtHandledOpIds.clear();
             configureScoreCategories();
-            extraRollsRemaining = yachtRuleSettings.additionalRolls;
+            const perPlayerExtraRolls = normalizeAdditionalRolls(yachtRuleSettings.additionalRolls);
             turnRollLimit = 3;
             extraRollUsedThisTurn = false;
             isExtraRollActive = false;
-            for (let i = 0; i < playerCount; i++) {
-                const val = document.getElementById(`p-name-input-${i}`).value.trim();
-                playerNames[i] = val || `プレイヤー${i + 1}`;
+            isSpinning = false;
+            isStopping = false;
+            if (!fromMulti && !Portal.Multi.isActive()) {
+                for (let i = 0; i < playerCount; i++) {
+                    const el = document.getElementById(`p-name-input-${i}`);
+                    const val = el ? el.value.trim() : '';
+                    playerNames[i] = val || `プレイヤー${i + 1}`;
+                }
             }
 
             players = [];
@@ -764,16 +1094,18 @@
                 players.push({
                     name: playerNames[i],
                     isCpu: false,
+                    extraRollsRemaining: perPlayerExtraRolls,
                     scores: {}
                 });
             }
 
-            cpuLevels.forEach((level, index) => players.push({ name: `CPU${index + 1}`, isCpu: true, cpuLevel: level, scores: {} }));
+            cpuLevels.forEach((level, index) => players.push({ name: `CPU${index + 1}`, isCpu: true, cpuLevel: level, extraRollsRemaining: perPlayerExtraRolls, scores: {} }));
             currentPlayerIdx = 0;
             currentRound = 1;
             rollsLeft = turnRollLimit;
             diceHeld = [false, false, false, false, false];
             diceValues = [1, 2, 3, 4, 5];
+            spinAngles = [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }];
             selectedCategory = null;
             gameFinished = false;
             try {
@@ -786,19 +1118,45 @@
             document.getElementById('setup-screen').classList.add('hidden');
             document.getElementById('yachtMenuScreen').classList.add('hidden');
             document.getElementById('yachtEndScreen').classList.remove('is-open');
+            const confettiEl = document.getElementById('yachtConfettiLayer');
+            if (confettiEl) confettiEl.innerHTML = '';
             document.getElementById('game-screen').classList.remove('hidden');
+            syncYachtBgStream();
+            syncYachtMultiPermissionsUI();
+            Portal.notifyGameplayActive(true);
 
             initScorecardHeader();
             initScorecardBody();
             renderDice();
             updateUI();
             updateScoreDisplay();
+            if (Portal.Multi.isActive() && Portal.Multi.isHost()) {
+                syncYachtSnapshot();
+            }
             scheduleCpuTurn();
         }
 
-        function showQuitConfirmation() { closeHamburgerMenu(); document.getElementById('yachtQuitModal').classList.add('is-open'); }
+        function showQuitConfirmation() {
+            if (Portal.Multi.isActive() && !Portal.Multi.isHost()) return;
+            closeHamburgerMenu();
+            document.getElementById('yachtQuitModal').classList.add('is-open');
+        }
         function hideQuitConfirmation() { document.getElementById('yachtQuitModal').classList.remove('is-open'); }
-        function confirmQuitYacht() { hideQuitConfirmation(); returnToCollection(true); }
+        function confirmQuitYacht() {
+            if (Portal.Multi.isActive() && !Portal.Multi.isHost()) return;
+            hideQuitConfirmation();
+            if (Portal.Multi.isActive()) {
+                clearTimeout(cpuTurnTimer);
+                clearAnimations();
+                Portal.notifyGameplayActive(false);
+                Portal.Multi.send('quit_game', {
+                    target: 'gameSelect',
+                    toast: 'ゲームを終了し、試合データを破棄しました。'
+                });
+                return;
+            }
+            returnToCollection(true);
+        }
         function resetToSetup() {
             returnToCollection();
         }
@@ -808,6 +1166,7 @@
             if (!forceExit && !document.getElementById('yachtSettingsView').classList.contains('hidden')) { returnToYachtMenu(); return; }
             closeHamburgerMenu();
             clearAnimations();
+            Portal.notifyGameplayActive(false);
             for (let i = 0; i < playerCount; i++) {
                 const input = document.getElementById(`p-name-input-${i}`);
                 if (input) playerNames[i] = input.value.trim() || `プレイヤー${i + 1}`;
@@ -1002,7 +1361,44 @@
             }
         }
 
-        function toggleHold(index) {
+        function canLocalHumanActYacht() {
+            if (gameFinished || isStopping) return false;
+            const player = players[currentPlayerIdx];
+            if (!player || player.isCpu) return false;
+            return Portal.Multi.canAct(currentPlayerIdx);
+        }
+
+        function shouldHostRunCpuYacht() {
+            if (gameFinished) return false;
+            const player = players[currentPlayerIdx];
+            if (!player || !player.isCpu) return false;
+            return Portal.Multi.shouldHostRunCpu(currentPlayerIdx);
+        }
+
+        function buildYachtSnapshotData() {
+            return {
+                playerCount,
+                playerNames: playerNames.slice(),
+                cpuLevels: cpuLevels.slice(),
+                yachtRuleSettings: { ...yachtRuleSettings },
+                players: players.map((p) => ({ ...p, scores: { ...p.scores } })),
+                currentPlayerIdx,
+                currentRound,
+                rollsLeft,
+                extraRollUsedThisTurn,
+                isExtraRollActive,
+                diceValues: diceValues.slice(),
+                diceHeld: diceHeld.slice(),
+                gameFinished
+            };
+        }
+
+        function syncYachtSnapshot() {
+            if (!Portal.Multi.isActive() || !Portal.Multi.isHost()) return;
+            Portal.Multi.syncSnapshot(buildYachtSnapshotData(), currentPlayerIdx);
+        }
+
+        function execToggleHold(index) {
             if (rollsLeft === 3 || isSpinning || isStopping || gameFinished) return;
             diceHeld[index] = !diceHeld[index];
             const dice = document.getElementById(`dice-${index}`);
@@ -1013,13 +1409,65 @@
             arrangeDiceRows();
         }
 
-        function hasExtraRollAvailable() { return extraRollsRemaining > 0 && !extraRollUsedThisTurn; }
+        function toggleHold(index) {
+            if (!canLocalHumanActYacht()) return;
+            if (rollsLeft === 3 || isSpinning || isStopping || gameFinished) return;
+            execToggleHold(index);
+            if (Portal.Multi.isActive()) {
+                const opId = nextYachtOpId();
+                yachtHandledOpIds.add(opId);
+                Portal.Multi.sendAction({
+                    gameId: 'yacht',
+                    actionType: 'toggle_hold',
+                    payload: { index, _opId: opId },
+                    isCpuAction: false,
+                    nextActiveTurnSeat: currentPlayerIdx
+                });
+            }
+        }
+
+        function getCurrentPlayerExtraRolls() {
+            const player = players[currentPlayerIdx];
+            return Math.max(0, Number(player?.extraRollsRemaining) || 0);
+        }
+
+        function hasExtraRollAvailable() { return getCurrentPlayerExtraRolls() > 0 && !extraRollUsedThisTurn; }
 
         function handleRollButtonClick() {
-            if (players[currentPlayerIdx]?.isCpu || isStopping || gameFinished) return;
-            if (isSpinning) { stopSpinAndDetermineValues(); return; }
-            if (rollsLeft > 0) { isExtraRollActive = false; startHighSpeedSpin(); return; }
-            if (hasExtraRollAvailable()) { isExtraRollActive = true; startHighSpeedSpin(); }
+            if (!canLocalHumanActYacht()) return;
+            if (isSpinning) {
+                const rolledValues = diceValues.map((v, i) => (diceHeld[i] ? v : (Math.floor(Math.random() * 6) + 1)));
+                const wasExtra = isExtraRollActive;
+                execStopSpinAndDetermineValues(rolledValues, false, false);
+                if (Portal.Multi.isActive()) {
+                    const opId = nextYachtOpId();
+                    yachtHandledOpIds.add(opId);
+                    Portal.Multi.sendAction({
+                        gameId: 'yacht',
+                        actionType: 'roll_stop',
+                        payload: { diceValues: rolledValues, isExtraRoll: wasExtra, _opId: opId },
+                        isCpuAction: false,
+                        nextActiveTurnSeat: currentPlayerIdx
+                    });
+                }
+                return;
+            }
+            if (rollsLeft > 0 || hasExtraRollAvailable()) {
+                const useExtra = rollsLeft <= 0;
+                isExtraRollActive = useExtra;
+                startHighSpeedSpin();
+                if (Portal.Multi.isActive()) {
+                    const opId = nextYachtOpId();
+                    yachtHandledOpIds.add(opId);
+                    Portal.Multi.sendAction({
+                        gameId: 'yacht',
+                        actionType: 'roll_start',
+                        payload: { isExtraRoll: useExtra, _opId: opId },
+                        isCpuAction: false,
+                        nextActiveTurnSeat: currentPlayerIdx
+                    });
+                }
+            }
         }
         function startHighSpeedSpin() {
             isSpinning = true;
@@ -1049,7 +1497,7 @@
             animationReqId = requestAnimationFrame(loop);
         }
 
-        function cancelSpinToPreRoll() {
+        function execCancelSpinToPreRoll() {
             if (!isSpinning) return;
             clearAnimations();
             isSpinning = false;
@@ -1066,24 +1514,60 @@
             updateScoreDisplay();
         }
 
-        function stopSpinAndDetermineValues() {
-            if (!isSpinning) return;
+        function cancelSpinToPreRoll() {
+            if (!isSpinning || !canLocalHumanActYacht()) return;
+            execCancelSpinToPreRoll();
+            if (Portal.Multi.isActive()) {
+                const opId = nextYachtOpId();
+                yachtHandledOpIds.add(opId);
+                Portal.Multi.sendAction({
+                    gameId: 'yacht',
+                    actionType: 'roll_cancel',
+                    payload: { _opId: opId },
+                    isCpuAction: false,
+                    nextActiveTurnSeat: currentPlayerIdx
+                });
+            }
+        }
+
+        function execStopSpinAndDetermineValues(fixedDiceValues, isReplay, fromRemote) {
+            if (!isSpinning && !fromRemote && !isReplay) return;
             clearAnimations();
             isSpinning = false;
-            isStopping = true;
             if (isExtraRollActive) {
-                extraRollsRemaining = Math.max(0, extraRollsRemaining - 1);
+                if (players[currentPlayerIdx]) {
+                    players[currentPlayerIdx].extraRollsRemaining = Math.max(0, getCurrentPlayerExtraRolls() - 1);
+                }
                 extraRollUsedThisTurn = true;
             } else {
                 rollsLeft = Math.max(0, rollsLeft - 1);
             }
 
-            for (let i = 0; i < 5; i++) {
-                if (!diceHeld[i]) {
-                    diceValues[i] = Math.floor(Math.random() * 6) + 1;
+            if (Array.isArray(fixedDiceValues) && fixedDiceValues.length === 5) {
+                diceValues = fixedDiceValues.map((v) => Math.max(1, Math.min(6, Number(v) || 1)));
+            } else {
+                for (let i = 0; i < 5; i++) {
+                    if (!diceHeld[i]) {
+                        diceValues[i] = Math.floor(Math.random() * 6) + 1;
+                    }
                 }
             }
 
+            if (isReplay) {
+                isStopping = false;
+                isExtraRollActive = false;
+                const paired = diceValues.map((value, idx) => ({ value, held: diceHeld[idx], idx }))
+                    .sort((a, b) => a.value - b.value || a.idx - b.idx);
+                diceValues = paired.map((item) => item.value);
+                diceHeld = paired.map((item) => item.held);
+                spinAngles = diceValues.map((val) => ({ ...getTargetRotation(val) }));
+                renderDice();
+                updateUI();
+                updateScoreDisplay();
+                return;
+            }
+
+            isStopping = true;
             updateUI();
 
             const startTime = performance.now();
@@ -1127,6 +1611,9 @@
                     sortDiceByValueAnimated();
                     updateUI();
                     updateScoreDisplay();
+                    if (!fromRemote && Portal.Multi.isActive() && Portal.Multi.isHost()) {
+                        syncYachtSnapshot();
+                    }
                     scheduleCpuTurn();
                 }
             }
@@ -1226,7 +1713,30 @@
             }
         }
 
+        function computeYachtNextSeatAfterScore(catId) {
+            const simulatedFilled = players.every((p, idx) =>
+                SCORABLE_CATEGORIES.every((cat) => (idx === currentPlayerIdx && cat.id === catId) || p.scores[cat.id] !== undefined)
+            );
+            if (simulatedFilled) return currentPlayerIdx;
+            const nextIdx = (currentPlayerIdx + 1) % players.length;
+            const nextRound = nextIdx === 0 ? currentRound + 1 : currentRound;
+            if (nextRound > TOTAL_ROUNDS) return currentPlayerIdx;
+            return nextIdx;
+        }
+
+        function execScoreCategory(catId, scoreOverride, isReplay, fromRemote) {
+            clearAnimations();
+            isSpinning = false;
+            isStopping = false;
+            const player = players[currentPlayerIdx];
+            if (!player || player.scores[catId] !== undefined) return;
+            player.scores[catId] = typeof scoreOverride === 'number' ? scoreOverride : calculateScore(catId, diceValues);
+            selectedCategory = null;
+            nextTurn(isReplay, fromRemote);
+        }
+
         function selectCategory(catId) {
+            if (!canLocalHumanActYacht()) return;
             if (rollsLeft === 3 || isSpinning || isStopping || gameFinished) return;
             const player = players[currentPlayerIdx];
             if (!player || player.isCpu || player.scores[catId] !== undefined) return;
@@ -1238,9 +1748,20 @@
                 return;
             }
 
-            player.scores[catId] = calculateScore(catId, diceValues);
-            selectedCategory = null;
-            nextTurn();
+            const score = calculateScore(catId, diceValues);
+            const nextSeat = computeYachtNextSeatAfterScore(catId);
+            execScoreCategory(catId, score, false, false);
+            if (Portal.Multi.isActive()) {
+                const opId = nextYachtOpId();
+                yachtHandledOpIds.add(opId);
+                Portal.Multi.sendAction({
+                    gameId: 'yacht',
+                    actionType: 'score_category',
+                    payload: { catId, score, _opId: opId },
+                    isCpuAction: false,
+                    nextActiveTurnSeat: nextSeat
+                });
+            }
         }
 
         function isAllScoresFilled() {
@@ -1249,9 +1770,10 @@
             );
         }
 
-        function nextTurn() {
+        function nextTurn(isReplay, fromRemote) {
+            const lastActorSeat = currentPlayerIdx;
             selectedCategory = null;
-            if (isAllScoresFilled()) { updateScoreDisplay(); endGame(); return; }
+            if (isAllScoresFilled()) { updateScoreDisplay(); endGame(lastActorSeat); return; }
             diceHeld = [false, false, false, false, false];
             turnRollLimit = 3;
             rollsLeft = 3;
@@ -1259,14 +1781,19 @@
             isExtraRollActive = false;
             currentPlayerIdx++;
             if (currentPlayerIdx >= players.length) { currentPlayerIdx = 0; currentRound++; }
-            if (currentRound > TOTAL_ROUNDS) { endGame(); return; }
-            renderDice(); updateUI(); updateScoreDisplay(); scheduleCpuTurn();
+            if (currentRound > TOTAL_ROUNDS) { endGame(lastActorSeat); return; }
+            renderDice(); updateUI(); updateScoreDisplay();
+            if (!isReplay && !fromRemote && Portal.Multi.isActive() && Portal.Multi.isHost()) {
+                syncYachtSnapshot();
+            }
+            if (!isReplay) scheduleCpuTurn();
         }
         function scheduleCpuTurn() {
             clearTimeout(cpuTurnTimer);
             const cpu = players[currentPlayerIdx];
-            if (gameFinished || !cpu?.isCpu || isSpinning || isStopping) return;
+            if (!shouldHostRunCpuYacht() || isSpinning || isStopping) return;
             cpuTurnTimer = setTimeout(() => {
+                if (!shouldHostRunCpuYacht() || isSpinning || isStopping) return;
                 const needsStandardRoll = rollsLeft > 0;
                 const needsExtraRoll = rollsLeft === 0 && hasExtraRollAvailable();
                 if (needsStandardRoll || needsExtraRoll) {
@@ -1277,11 +1804,57 @@
                         diceHeld = diceValues.map(v => v === target || (cpu.cpuLevel >= 4 && v >= 5));
                     }
                     isExtraRollActive = needsExtraRoll;
-                    renderDice(); startHighSpeedSpin(); cpuTurnTimer = setTimeout(() => stopSpinAndDetermineValues(), 700); return;
+                    renderDice();
+                    startHighSpeedSpin();
+                    if (Portal.Multi.isActive()) {
+                        const opId = nextYachtOpId();
+                        yachtHandledOpIds.add(opId);
+                        Portal.Multi.sendAction({
+                            gameId: 'yacht',
+                            actionType: 'roll_start',
+                            payload: { isExtraRoll: needsExtraRoll, held: diceHeld.slice(), _opId: opId },
+                            isCpuAction: true,
+                            nextActiveTurnSeat: currentPlayerIdx
+                        });
+                    }
+                    cpuTurnTimer = setTimeout(() => {
+                        if (!shouldHostRunCpuYacht() || !isSpinning) return;
+                        const rolledValues = diceValues.map((v, i) => (diceHeld[i] ? v : (Math.floor(Math.random() * 6) + 1)));
+                        const wasExtra = isExtraRollActive;
+                        execStopSpinAndDetermineValues(rolledValues, false, false);
+                        if (Portal.Multi.isActive()) {
+                            const opId = nextYachtOpId();
+                            yachtHandledOpIds.add(opId);
+                            Portal.Multi.sendAction({
+                                gameId: 'yacht',
+                                actionType: 'roll_stop',
+                                payload: { diceValues: rolledValues, isExtraRoll: wasExtra, _opId: opId },
+                                isCpuAction: true,
+                                nextActiveTurnSeat: currentPlayerIdx
+                            });
+                        }
+                    }, 700);
+                    return;
                 }
                 const available = SCORABLE_CATEGORIES.filter(cat => cpu.scores[cat.id] === undefined);
                 available.sort((a,b) => calculateScore(b.id,diceValues)-calculateScore(a.id,diceValues));
-                const chosen = available[0]; if (chosen) { cpu.scores[chosen.id] = calculateScore(chosen.id,diceValues); nextTurn(); }
+                const chosen = available[0];
+                if (chosen) {
+                    const score = calculateScore(chosen.id, diceValues);
+                    const nextSeat = computeYachtNextSeatAfterScore(chosen.id);
+                    execScoreCategory(chosen.id, score, false, false);
+                    if (Portal.Multi.isActive()) {
+                        const opId = nextYachtOpId();
+                        yachtHandledOpIds.add(opId);
+                        Portal.Multi.sendAction({
+                            gameId: 'yacht',
+                            actionType: 'score_category',
+                            payload: { catId: chosen.id, score, _opId: opId },
+                            isCpuAction: true,
+                            nextActiveTurnSeat: nextSeat
+                        });
+                    }
+                }
             }, 650);
         }
         function getPlayerSummary(player) {
@@ -1332,7 +1905,7 @@
                             if (pIdx === currentPlayerIdx) {
                                 tr.classList.remove('selectable-row');
                             }
-                        } else if (pIdx === currentPlayerIdx && rollsLeft < 3 && !isSpinning && !isStopping && !gameFinished) {
+                        } else if (pIdx === currentPlayerIdx && rollsLeft < 3 && !isSpinning && !isStopping && !gameFinished && canLocalHumanActYacht()) {
                             const sc = calculateScore(cat.id, diceValues);
                             td.innerText = sc;
                             tr.classList.add('selectable-row');
@@ -1343,6 +1916,11 @@
                             } else {
                                 td.className = 'py-1 px-1 text-center score-num text-gold-light font-bold bg-gold/20';
                             }
+                        } else if (pIdx === currentPlayerIdx && rollsLeft < 3 && !isSpinning && !isStopping && !gameFinished) {
+                            const sc = calculateScore(cat.id, diceValues);
+                            td.innerText = sc;
+                            td.className = 'py-1 px-1 text-center score-num text-gold-light/70 font-bold bg-gold/10';
+                            tr.classList.remove('selectable-row');
                         } else {
                             td.innerText = '-';
                             td.className = 'py-1 px-1 text-center score-num text-gray-500';
@@ -1354,7 +1932,7 @@
                 });
             });
 
-            for (let i = 0; i < playerCount; i++) {
+            for (let i = 0; i < players.length; i++) {
                 const th = document.getElementById(`th-p${i}`);
                 if (th) {
                     if (i === currentPlayerIdx && !gameFinished) {
@@ -1366,6 +1944,23 @@
             }
 
             checkAchievedLowerHands();
+        }
+
+        function updateYachtTurnPill() {
+            const pill = document.getElementById('yachtTurnPill');
+            if (!pill) return;
+            if (!Portal.Multi.isActive() || gameFinished || !players.length) {
+                pill.classList.add('hidden');
+                return;
+            }
+            const cur = players[currentPlayerIdx];
+            Portal.Multi.renderTurnPill(pill, {
+                activeSeat: currentPlayerIdx,
+                isCpu: Boolean(cur?.isCpu),
+                activeName: cur?.name,
+                gameOver: gameFinished
+            });
+            pill.classList.remove('hidden');
         }
 
         function updateUI() {
@@ -1380,10 +1975,34 @@
                 dot.className = `w-3 h-3 rounded-full ${i < rollsLeft ? 'bg-gold shadow-md' : 'bg-white/20'}`;
                 dotsContainer.appendChild(dot);
             }
+            const playerExtraRolls = getCurrentPlayerExtraRolls();
+            const rollStatusGroup = document.getElementById('roll-status-group');
+            let extraRollStatus = document.getElementById('extra-rolls-status');
+            if (playerExtraRolls > 0 && rollStatusGroup) {
+                if (!extraRollStatus) {
+                    extraRollStatus = document.createElement('div');
+                    extraRollStatus.id = 'extra-rolls-status';
+                    extraRollStatus.className = 'text-right pl-3 border-l border-white/15';
+                    extraRollStatus.innerHTML = '<span class="text-[10px] text-gray-400 font-bold block uppercase tracking-wider">追加ロール</span><div id="extra-rolls-dots" class="flex flex-wrap justify-end gap-1.5 mt-1 max-w-[96px]"></div>';
+                    rollStatusGroup.appendChild(extraRollStatus);
+                }
+                const extraRollsDotsEl = document.getElementById('extra-rolls-dots');
+                if (extraRollsDotsEl) {
+                    extraRollsDotsEl.innerHTML = '';
+                    for (let i = 0; i < playerExtraRolls; i++) {
+                        const dot = document.createElement('div');
+                        dot.className = 'w-3 h-3 rounded-full bg-white shadow-md';
+                        extraRollsDotsEl.appendChild(dot);
+                    }
+                }
+            } else if (extraRollStatus) {
+                extraRollStatus.remove();
+            }
+            const canAct = canLocalHumanActYacht();
             const rollBtn = document.getElementById('btn-roll');
             const rollBtnText = document.getElementById('btn-roll-text');
             const cancelSpinBtn = document.getElementById('btn-cancel-spin');
-            const canCancelSpin = isSpinning && !players[currentPlayerIdx]?.isCpu;
+            const canCancelSpin = isSpinning && canAct;
             cancelSpinBtn.disabled = !canCancelSpin;
             cancelSpinBtn.classList.remove('hidden');
             cancelSpinBtn.classList.toggle('opacity-40', !canCancelSpin);
@@ -1392,35 +2011,43 @@
             const extraRollButtonState = isExtraRollActive || (rollsLeft === 0 && hasExtraRollAvailable() && !isSpinning && !isStopping);
             rollBtn.classList.toggle('yacht-extra-roll', extraRollButtonState);
             if (isSpinning) {
-                rollBtnText.innerText = isExtraRollActive ? `ストップ (追加ロール・残り${extraRollsRemaining}回)` : 'ストップ';
-                rollBtn.disabled = false;
-                rollBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                rollBtnText.innerText = isExtraRollActive ? `ストップ (追加ロール・残り${playerExtraRolls}回)` : 'ストップ';
+                rollBtn.disabled = !canAct;
+                rollBtn.classList.toggle('opacity-50', !canAct);
+                rollBtn.classList.toggle('cursor-not-allowed', !canAct);
             } else if (isStopping) {
                 rollBtnText.innerText = '停止中...';
                 rollBtn.disabled = true;
                 rollBtn.classList.add('opacity-50', 'cursor-not-allowed');
             } else if (rollsLeft === 3) {
                 rollBtnText.innerText = 'サイコロを振る';
-                rollBtn.disabled = false;
-                rollBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                rollBtn.disabled = !canAct;
+                rollBtn.classList.toggle('opacity-50', !canAct);
+                rollBtn.classList.toggle('cursor-not-allowed', !canAct);
             } else if (rollsLeft > 0) {
                 rollBtnText.innerText = `もう一度振る (残り${rollsLeft}回)`;
-                rollBtn.disabled = false;
-                rollBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                rollBtn.disabled = !canAct;
+                rollBtn.classList.toggle('opacity-50', !canAct);
+                rollBtn.classList.toggle('cursor-not-allowed', !canAct);
             } else if (hasExtraRollAvailable()) {
-                rollBtnText.innerText = `追加ロール (残り${extraRollsRemaining}回)`;
-                rollBtn.disabled = false;
-                rollBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                rollBtnText.innerText = `追加ロール (残り${playerExtraRolls}回)`;
+                rollBtn.disabled = !canAct;
+                rollBtn.classList.toggle('opacity-50', !canAct);
+                rollBtn.classList.toggle('cursor-not-allowed', !canAct);
             } else {
                 rollBtnText.innerText = '役を選択してください';
                 rollBtn.disabled = true;
                 rollBtn.classList.add('opacity-50', 'cursor-not-allowed');
             }
+            updateYachtTurnPill();
         }
 
-        function endGame() {
+        function endGame(lastActorSeat) {
+            clearTimeout(cpuTurnTimer);
             clearAnimations();
             gameFinished = true;
+            Portal.notifyGameplayActive(false);
+            updateYachtTurnPill();
 
             const summaries = players.map((p, idx) => ({
                 idx,
@@ -1442,6 +2069,16 @@
                 progress.lastScore = topScore;
                 localStorage.setItem('game-progress:yacht', JSON.stringify(progress));
             } catch (_) {}
+
+            if (Portal.Multi.isActive()) {
+                if (Portal.Multi.isHost() || Portal.Multi.canAct(lastActorSeat)) {
+                    Portal.Multi.finishMatch({
+                        scores: ranked.map(entry => ({ name: escapeHtml(entry.name), points: entry.total, unit: '点' })),
+                        lowestScoreWins: false
+                    });
+                }
+                return;
+            }
 
             if (window.parent !== window) {
                 window.parent.postMessage({
@@ -1502,9 +2139,7 @@
             });
 
             document.getElementById('yachtEndScreen').classList.add('is-open');
-            if (typeof confetti === 'function') {
-                confetti({ particleCount: 130, spread: 85, origin: { y: 0.6 } });
-            }
+            Portal.launchConfetti(document.getElementById('yachtConfettiLayer'));
         }
 
         function toggleRules(show) { closeHamburgerMenu(); document.getElementById('rules-modal').classList.toggle('is-open', show); }
@@ -1551,215 +2186,164 @@
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#039;');
         }
-    </script>
-    <script>if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('../service-worker.js');</script>
-    <script>
-const BOARD_CARD_ICONS = [
-                // サイコロ
-                `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <rect x="8" y="8" width="48" height="48" rx="12" stroke="#e2e8f0" stroke-width="3" fill="rgba(226,232,240,0.09)"/>
-                    <circle cx="21" cy="21" r="3.8" fill="#f8fafc"/>
-                    <circle cx="43" cy="21" r="3.8" fill="#f8fafc"/>
-                    <circle cx="32" cy="32" r="3.8" fill="#f8fafc"/>
-                    <circle cx="21" cy="43" r="3.8" fill="#f8fafc"/>
-                    <circle cx="43" cy="43" r="3.8" fill="#f8fafc"/>
-                </svg>`,
-                // トランプカード（スペード）
-                `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <rect x="13" y="6" width="38" height="52" rx="6" stroke="#cbd5e1" stroke-width="2.8" fill="rgba(203,213,225,0.09)"/>
-                    <path d="M32 17.5C24.5 26 18 30.8 18 37.2C18 41.5 21.3 44.2 25 44.2C27.8 44.2 30 42.8 31.2 40.8L28.5 48.8H35.5L32.8 40.8C34 42.8 36.2 44.2 39 44.2C42.7 44.2 46 41.5 46 37.2C46 30.8 39.5 26 32 17.5Z" fill="#e2e8f0"/>
-                </svg>`,
-                // トランプカード（ハート）
-                `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <rect x="13" y="6" width="38" height="52" rx="6" stroke="#fda4af" stroke-width="2.8" fill="rgba(253,164,175,0.09)"/>
-                    <path d="M32 46.5C32 46.5 18.5 37.4 18.5 27.6C18.5 23.4 21.8 20.5 25.6 20.5C28.4 20.5 30.8 22 32 24.3C33.2 22 35.6 20.5 38.4 20.5C42.2 20.5 45.5 23.4 45.5 27.6C45.5 37.4 32 46.5 32 46.5Z" fill="#fda4af"/>
-                </svg>`,
-                // トランプカード（ダイヤ）
-                `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <rect x="13" y="6" width="38" height="52" rx="6" stroke="#93c5fd" stroke-width="2.8" fill="rgba(147,197,253,0.09)"/>
-                    <path d="M32 16.5L43.5 32L32 47.5L20.5 32L32 16.5Z" fill="#93c5fd"/>
-                </svg>`,
-                // トランプカード（クラブ）
-                `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <rect x="13" y="6" width="38" height="52" rx="6" stroke="#86efac" stroke-width="2.8" fill="rgba(134,239,172,0.09)"/>
-                    <circle cx="32" cy="23.5" r="6.5" fill="#86efac"/>
-                    <circle cx="23.5" cy="34.5" r="6.5" fill="#86efac"/>
-                    <circle cx="40.5" cy="34.5" r="6.5" fill="#86efac"/>
-                    <path d="M29.2 35H34.8L36.8 48H27.2L29.2 35Z" fill="#86efac"/>
-                </svg>`,
-                // チェスの駒（ナイト/ポーン）
-                `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M22 49H42L39.5 41H24.5L22 49Z" stroke="#e2e8f0" stroke-width="3" stroke-linejoin="round" fill="rgba(226,232,240,0.1)"/>
-                    <path d="M26 41L28.5 27C28.5 27 22.5 26.5 22.5 21.5C22.5 17.5 26.5 14 32.5 14C38.5 14 42.5 18 42.5 24C42.5 29.5 37.5 32.5 36.5 41" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                    <circle cx="29" cy="20" r="1.8" fill="#f8fafc"/>
-                    <line x1="17" y1="53" x2="47" y2="53" stroke="#e2e8f0" stroke-width="3.2" stroke-linecap="round"/>
-                </svg>`,
-                // ボードタイル（市松・グリッド盤面）
-                `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <rect x="10" y="10" width="44" height="44" rx="7" stroke="#cbd5e1" stroke-width="2.8" fill="rgba(203,213,225,0.08)"/>
-                    <rect x="10" y="10" width="14.6" height="14.6" fill="rgba(226,232,240,0.36)"/>
-                    <rect x="39.4" y="10" width="14.6" height="14.6" fill="rgba(226,232,240,0.36)"/>
-                    <rect x="24.7" y="24.7" width="14.6" height="14.6" fill="rgba(226,232,240,0.36)"/>
-                    <rect x="10" y="39.4" width="14.6" height="14.6" fill="rgba(226,232,240,0.36)"/>
-                    <rect x="39.4" y="39.4" width="14.6" height="14.6" fill="rgba(226,232,240,0.36)"/>
-                </svg>`,
-                // トークン・パズルピース
-                `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <circle cx="32" cy="32" r="21" stroke="#fcd34d" stroke-width="2.9" fill="rgba(252,211,77,0.09)"/>
-                    <circle cx="32" cy="32" r="12.5" stroke="#fcd34d" stroke-width="2.3" stroke-dasharray="5 5"/>
-                    <circle cx="32" cy="32" r="4.2" fill="#fcd34d"/>
-                </svg>`
-            ];
 
-            /* ======================================================================
-               2. 多方向フローアニメーション（64px〜104px・高めの最小不透明度）
-               ====================================================================== */
-            const yachtBgIconsLayer = document.getElementById('yachtBgIconsLayer');
-            const STREAM_VECTORS = [
-                { dx: 1, dy: 0 },
-                { dx: -1, dy: 0 },
-                { dx: 0, dy: 1 },
-                { dx: 0, dy: -1 },
-                { dx: 0.78, dy: 0.62 },
-                { dx: -0.78, dy: 0.62 },
-                { dx: 0.78, dy: -0.62 },
-                { dx: -0.78, dy: -0.62 }
-            ];
+        function applyYachtAction(act, isReplay) {
+            if (!act || !act.actionType) return;
+            const p = act.payload || {};
+            if (p._opId && yachtHandledOpIds.has(p._opId)) return;
+            if (p._opId) yachtHandledOpIds.add(p._opId);
 
-            const particles = [];
-            let lastFrameTime = null;
+            if (act.actionType === 'roll_start') {
+                isExtraRollActive = Boolean(p.isExtraRoll);
+                if (Array.isArray(p.held) && p.held.length === 5) {
+                    diceHeld = p.held.map(Boolean);
+                    renderDice();
+                }
+                if (!isReplay) {
+                    startHighSpeedSpin();
+                }
+                return;
+            }
+            if (act.actionType === 'roll_cancel') {
+                execCancelSpinToPreRoll();
+                return;
+            }
+            if (act.actionType === 'roll_stop') {
+                isExtraRollActive = Boolean(p.isExtraRoll);
+                execStopSpinAndDetermineValues(p.diceValues, Boolean(isReplay), true);
+                return;
+            }
+            if (act.actionType === 'toggle_hold') {
+                execToggleHold(Number(p.index));
+                return;
+            }
+            if (act.actionType === 'score_category') {
+                execScoreCategory(p.catId, p.score, Boolean(isReplay), true);
+            }
+        }
 
-            function randBetween(min, max) {
-                return min + Math.random() * (max - min);
+        function restoreYachtSnapshot(match) {
+            clearTimeout(cpuTurnTimer);
+            clearAnimations();
+            closeHamburgerMenu();
+            yachtHandledOpIds.clear();
+            const snap = match?.snapshot?.data;
+            if (!snap) {
+                startGame(true);
+                return;
+            }
+            if (Array.isArray(snap.playerNames)) playerNames = snap.playerNames.slice();
+            if (typeof snap.playerCount === 'number') playerCount = snap.playerCount;
+            if (Array.isArray(snap.cpuLevels)) cpuLevels = snap.cpuLevels.slice();
+            if (snap.yachtRuleSettings) {
+                yachtRuleSettings = {
+                    threeDice: Boolean(snap.yachtRuleSettings.threeDice),
+                    additionalRolls: normalizeAdditionalRolls(snap.yachtRuleSettings.additionalRolls)
+                };
+            }
+            configureScoreCategories();
+            players = Array.isArray(snap.players)
+                ? snap.players.map((pl) => ({ ...pl, scores: { ...(pl.scores || {}) } }))
+                : [];
+            currentPlayerIdx = Math.max(0, Math.min(players.length - 1, Number(snap.currentPlayerIdx) || 0));
+            currentRound = Number(snap.currentRound) || 1;
+            rollsLeft = typeof snap.rollsLeft === 'number' ? snap.rollsLeft : 3;
+            extraRollUsedThisTurn = Boolean(snap.extraRollUsedThisTurn);
+            isExtraRollActive = Boolean(snap.isExtraRollActive);
+            diceValues = Array.isArray(snap.diceValues) && snap.diceValues.length === 5 ? snap.diceValues.slice() : [1, 2, 3, 4, 5];
+            diceHeld = Array.isArray(snap.diceHeld) && snap.diceHeld.length === 5 ? snap.diceHeld.map(Boolean) : [false, false, false, false, false];
+            gameFinished = Boolean(snap.gameFinished);
+            isSpinning = false;
+            isStopping = false;
+            selectedCategory = null;
+            spinAngles = diceValues.map((v) => ({ ...getTargetRotation(v) }));
+
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('yachtMenuScreen').classList.add('hidden');
+            document.getElementById('yachtEndScreen').classList.remove('is-open');
+            document.getElementById('game-screen').classList.remove('hidden');
+            syncYachtBgStream();
+            syncYachtMultiPermissionsUI();
+            Portal.notifyGameplayActive(!gameFinished);
+
+            initScorecardHeader();
+            initScorecardBody();
+            renderDice();
+            updateUI();
+            updateScoreDisplay();
+        }
+
+        Portal.Multi.on('state', ({ room, eventKind, resumed }) => {
+            if (!room || !room.roomId) return;
+            syncYachtMultiPermissionsUI();
+
+            if (room.activeGameId === 'yacht' && room.gameConfig) {
+                applyRemoteYachtConfig(room.gameConfig);
             }
 
-            function resetParticle(item, scatterInsideViewport) {
-                const vw = window.innerWidth;
-                const vh = window.innerHeight;
-                const vec = STREAM_VECTORS[Math.floor(Math.random() * STREAM_VECTORS.length)];
-                const size = Math.round(randBetween(64, 104));
-                const speed = randBetween(26, 62);
-                const opacity = randBetween(0.28, 0.44);
-                const rotation = randBetween(0, 360);
-                const rotationVel = randBetween(-22, 22);
-                const wavePhase = randBetween(0, Math.PI * 2);
-                const waveFreq = randBetween(1.1, 2.2);
-                const waveAmp = randBetween(8, 18);
-
-                const norm = Math.hypot(vec.dx, vec.dy) || 1;
-                const vx = (vec.dx / norm) * speed;
-                const vy = (vec.dy / norm) * speed;
-
-                const pad = size + 52;
-                let x = randBetween(-pad, vw + pad);
-                let y = randBetween(-pad, vh + pad);
-
-                if (vec.dx > 0.2) {
-                    x = -pad;
-                } else if (vec.dx < -0.2) {
-                    x = vw + pad;
-                }
-
-                if (vec.dy > 0.2) {
-                    y = -pad;
-                } else if (vec.dy < -0.2) {
-                    y = vh + pad;
-                }
-
-                if (scatterInsideViewport) {
-                    x = randBetween(-size * 0.4, vw + size * 0.4);
-                    y = randBetween(-size * 0.4, vh + size * 0.4);
-                }
-
-                item.size = size;
-                item.x = x;
-                item.y = y;
-                item.vx = vx;
-                item.vy = vy;
-                item.rotation = rotation;
-                item.rotationVel = rotationVel;
-                item.wavePhase = wavePhase;
-                item.waveFreq = waveFreq;
-                item.waveAmp = waveAmp;
-                item.age = randBetween(0, 12);
-
-                item.el.style.width = `${size}px`;
-                item.el.style.height = `${size}px`;
-                item.el.style.opacity = opacity.toFixed(3);
+            if (eventKind === 'match_quit' || (room.status === 'gameLobby' && activeMultiMatchId)) {
+                activeMultiMatchId = null;
+                yachtAppliedMaxSeq = 0;
+                clearTimeout(cpuTurnTimer);
+                clearAnimations();
+                closeHamburgerMenu();
+                document.getElementById('game-screen').classList.add('hidden');
+                document.getElementById('yachtEndScreen').classList.remove('is-open');
+                document.getElementById('yachtMenuScreen').classList.remove('hidden');
+                setYachtMenuView('yachtTitleView');
+                syncYachtBgStream();
+                Portal.notifyGameplayActive(false);
+                updateYachtParticipantBadge();
+                return;
             }
 
-            function renderParticle(item) {
-                const perpX = -item.vy;
-                const perpY = item.vx;
-                const perpLen = Math.hypot(perpX, perpY) || 1;
-                const offset = Math.sin(item.age * item.waveFreq + item.wavePhase) * item.waveAmp;
-
-                const drawX = item.x + (perpX / perpLen) * offset;
-                const drawY = item.y + (perpY / perpLen) * offset;
-
-                item.el.style.transform = `translate3d(${drawX.toFixed(1)}px, ${drawY.toFixed(1)}px, 0) rotate(${item.rotation.toFixed(1)}deg)`;
-            }
-
-            function isOutside(item) {
-                const vw = window.innerWidth;
-                const vh = window.innerHeight;
-                const bound = item.size + 120;
-                return (
-                    item.x < -bound ||
-                    item.x > vw + bound ||
-                    item.y < -bound ||
-                    item.y > vh + bound
-                );
-            }
-
-            function initBackgroundStream() {
-                yachtBgIconsLayer.innerHTML = '';
-                particles.length = 0;
-
-                const total = window.innerWidth < 640 ? 14 : 22;
-                for (let i = 0; i < total; i++) {
-                    const el = document.createElement('div');
-                    el.className = 'stream-icon';
-                    el.innerHTML = BOARD_CARD_ICONS[i % BOARD_CARD_ICONS.length];
-                    yachtBgIconsLayer.appendChild(el);
-
-                    const item = { el };
-                    resetParticle(item, true);
-                    particles.push(item);
-                    renderParticle(item);
-                }
-            }
-
-            function tickStream(now) {
-                if (lastFrameTime === null) {
-                    lastFrameTime = now;
-                }
-                const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
-                lastFrameTime = now;
-
-                for (let i = 0; i < particles.length; i++) {
-                    const p = particles[i];
-                    p.age += dt;
-                    p.x += p.vx * dt;
-                    p.y += p.vy * dt;
-                    p.rotation += p.rotationVel * dt;
-
-                    if (isOutside(p)) {
-                        resetParticle(p, false);
+            if (room.status === 'playing' && room.match && room.match.gameId === 'yacht') {
+                const match = room.match;
+                if (activeMultiMatchId !== match.matchId) {
+                    activeMultiMatchId = match.matchId;
+                    applyRemoteYachtConfig(match.config || room.gameConfig);
+                    const hasPriorProgress = Boolean(match.snapshot) || (Array.isArray(match.actions) && match.actions.length > 0);
+                    if (hasPriorProgress) {
+                        yachtAppliedMaxSeq = match.snapshot ? Number(match.snapshot.seq) || 0 : 0;
+                        restoreYachtSnapshot(match);
+                        if (Array.isArray(match.actions)) {
+                            match.actions.forEach((act) => {
+                                if (act && typeof act.seq === 'number' && act.seq > yachtAppliedMaxSeq) {
+                                    yachtAppliedMaxSeq = act.seq;
+                                    applyYachtAction(act, true);
+                                }
+                            });
+                        }
+                        if (!gameFinished) scheduleCpuTurn();
+                    } else {
+                        yachtAppliedMaxSeq = 0;
+                        if (resumed) {
+                            startGame(true);
+                        } else {
+                            Portal.runBlackFadeTransition(() => startGame(true));
+                        }
                     }
-                    renderParticle(p);
                 }
-
-                window.requestAnimationFrame(tickStream);
             }
+        });
 
-            /* ======================================================================
-               3. 画面切替・プレイヤー（CPU増減・Lv.1〜5）・ルール・遊び方制御
-               ====================================================================== */
-            
-window.addEventListener('resize', initBackgroundStream);
-initBackgroundStream();
-window.requestAnimationFrame(tickStream);
+        Portal.Multi.on('action', (data) => {
+            const match = Portal.Multi.getMatch();
+            if (!match || data.matchId !== match.matchId) return;
+            const act = data.action;
+            if (!act || typeof act.seq !== 'number') return;
+            if (act.seq <= yachtAppliedMaxSeq) return;
+            yachtAppliedMaxSeq = act.seq;
+            applyYachtAction(act, false);
+        });
+
+        Portal.Multi.on('turn_synced', () => {
+            syncYachtMultiPermissionsUI();
+            if (!document.getElementById('game-screen').classList.contains('hidden')) {
+                updateUI();
+                updateScoreDisplay();
+            }
+        });
     </script>
 </body>
 </html>

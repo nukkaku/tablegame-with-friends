@@ -25,12 +25,43 @@ export interface RuleSettings {
   insurance: boolean;
 }
 
+export interface MultiActionRecord {
+  seq: number;
+  seatIndex: number;
+  actionType: string;
+  payload: Record<string, unknown>;
+  isCpuAction: boolean;
+}
+
+export interface BlackjackMultiBridge {
+  isMulti: boolean;
+  isHost: boolean;
+  mySeat: number;
+  humanCount: number;
+  matchId: string;
+  seed: number;
+  sendAction: (
+    actionType: string,
+    payload: Record<string, unknown>,
+    opts?: { isCpuAction?: boolean; nextActiveTurnSeat?: number }
+  ) => void;
+  syncSnapshot: (snapshot: unknown, activeTurnSeat: number) => void;
+  finishMatch: (scores: { name: string; points: number; unit: string }[]) => void;
+}
+
 export interface GameSettings {
   registeredPlayers: string[];
   cpuLevels: number[];
   initialChips: number;
   maxRounds: number; // 0 = unlimited
   rules: RuleSettings;
+  multi?: BlackjackMultiBridge;
+  initialSnapshot?: {
+    seq?: number;
+    activeTurnSeat?: number;
+    data?: unknown;
+  } | null;
+  initialActions?: MultiActionRecord[];
 }
 
 export interface SubHand {
